@@ -11,6 +11,7 @@ import '../modules/prospection/prospection_module.dart';
 import '../modules/patrimoine/models/building.dart';
 import '../modules/patrimoine/patrimoine_module.dart';
 import '../modules/societes/societes_module.dart';
+import '../modules/travaux/travaux_module.dart';
 
 /// Rubrique de la barre latérale.
 enum NavSection {
@@ -85,6 +86,7 @@ final List<AppModule> appModules = [
   accueilModule,
   prospectionModule,
   acquisitionModule,
+  travauxModule,
   patrimoineModule,
   locationModule,
   societesModule,
