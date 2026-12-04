@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../modules/accueil/accueil_module.dart';
 import '../modules/acquisition/acquisition_module.dart';
+import '../modules/annuaire/annuaire_module.dart';
 import '../modules/financement/financement_module.dart';
 import '../modules/location/location_module.dart';
 import '../modules/parametres/parametres_module.dart';
@@ -88,6 +89,7 @@ final List<AppModule> appModules = [
   locationModule,
   societesModule,
   financementModule,
+  annuaireModule,
   parametresModule,
 ];
 

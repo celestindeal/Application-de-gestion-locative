@@ -48,8 +48,13 @@ void _download(Uint8List bytes, String filename, String mimeType) {
 }
 
 void openUrl(String url) {
-  final u = url.startsWith('http') ? url : 'https://$url';
-  web.window.open(u, '_blank');
+  // Téléphone et e-mail : ouverts dans l'onglet courant (l'app concernée
+  // prend la main), sans laisser d'onglet vide.
+  if (RegExp(r'^(tel|mailto):').hasMatch(url)) {
+    web.window.location.href = url;
+    return;
+  }
+  web.window.open(url.startsWith('http') ? url : 'https://$url', '_blank');
 }
 
 void openInNewTab(Future<Uint8List> bytes, String mimeType) {

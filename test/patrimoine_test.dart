@@ -6,6 +6,7 @@ import 'package:gestion_locative/domain/finance/rentability.dart';
 import 'package:gestion_locative/data/settings_repository.dart';
 import 'package:gestion_locative/data/sync/sync_queue.dart';
 import 'package:gestion_locative/modules/acquisition/models/acquisition.dart';
+import 'package:gestion_locative/modules/annuaire/models/contact.dart';
 import 'package:gestion_locative/modules/entities.dart';
 import 'package:gestion_locative/modules/financement/models/loan.dart';
 import 'package:gestion_locative/modules/location/models/lease.dart';
@@ -111,6 +112,15 @@ void main() {
           years: 20,
           insuranceRatePct: 0.3,
           startDate: DateTime(2026, 3, 5),
+        ),
+        contactType: Contact(
+          id: 'ct',
+          name: 'Paul Martin',
+          company: 'Martin Plomberie',
+          role: ContactRole.artisan,
+          trades: 'plomberie, chauffage',
+          phone: '06 00 00 00 00',
+          rating: 4,
         ),
         acquisitionType: Acquisition(
           id: 'acq',
