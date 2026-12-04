@@ -14,6 +14,7 @@ import '../patrimoine/models/property.dart';
 import '../patrimoine/patrimoine_providers.dart';
 import '../patrimoine/ui/building_style.dart';
 import '../societes/societes_providers.dart';
+import 'upcoming_card.dart';
 
 /// Accueil : chiffres clés du périmètre et loyers du mois (le geste du
 /// quotidien reste en un clic).
@@ -83,7 +84,8 @@ class HomePage extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
+            const UpcomingCard(),
             const RentMonthView(),
           ],
         ),
