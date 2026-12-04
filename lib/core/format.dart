@@ -54,3 +54,30 @@ abstract final class Dates {
   /// Date sans heure, au format ISO "2026-11-17".
   static String isoDate(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 }
+
+abstract final class Pct {
+  /// 0.0789 -> "7,9 %" (ratio).
+  static String ratio(double? r, {int digits = 1}) => r == null || r.isNaN
+      ? '—'
+      : '${(r * 100).toStringAsFixed(digits).replaceAll('.', ',')} %';
+
+  /// 3.5 -> "3,5" (pour pré-remplir un champ de saisie d'un taux en %).
+  static String toInput(double v) {
+    final s = v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
+    return s.replaceAll('.', ',');
+  }
+
+  /// "3,5" -> 3.5 ; null si invalide.
+  static double? parse(String? input) {
+    if (input == null) return null;
+    final c = input.replaceAll(RegExp(r'[\s %]'), '').replaceAll(',', '.');
+    return c.isEmpty ? null : double.tryParse(c);
+  }
+}
+
+/// Montant sans centimes : 1234567 -> "12 346 €".
+String moneyShort(int cents) => NumberFormat.currency(
+  locale: 'fr_FR',
+  symbol: '€',
+  decimalDigits: 0,
+).format(cents / 100);

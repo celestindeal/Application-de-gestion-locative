@@ -18,6 +18,7 @@ class AppTextField extends StatelessWidget {
     this.inputFormatters,
     this.suffixText,
     this.autofillHints,
+    this.onChanged,
   });
 
   final TextEditingController controller;
@@ -30,6 +31,7 @@ class AppTextField extends StatelessWidget {
   final List<TextInputFormatter>? inputFormatters;
   final String? suffixText;
   final Iterable<String>? autofillHints;
+  final ValueChanged<String>? onChanged;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -41,6 +43,7 @@ class AppTextField extends StatelessWidget {
       minLines: maxLines > 1 ? 2 : 1,
       inputFormatters: inputFormatters,
       autofillHints: autofillHints,
+      onChanged: onChanged,
       decoration: InputDecoration(
         labelText: required ? '$label *' : label,
         hintText: hint,
