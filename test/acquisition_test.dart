@@ -43,7 +43,7 @@ void main() {
       expect(a.steps.map((s) => s.kind), AcquisitionStepKind.values);
       expect(a.completed, isTrue);
       expect(a.doneCount, 1);
-      expect(a.nextStep?.kind, AcquisitionStepKind.offre);
+      expect(a.nextStep, isNull, reason: 'acte signé : achat terminé');
     });
 
     test('dates usuelles déduites du compromis', () {

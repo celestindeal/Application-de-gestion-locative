@@ -123,8 +123,9 @@ class Acquisition implements Entity {
   int get doneCount => steps.where((s) => s.done).length;
   bool get completed => step(AcquisitionStepKind.acte).done;
 
-  /// Prochain jalon non réalisé.
-  AcquisitionStep? get nextStep => steps.where((s) => !s.done).firstOrNull;
+  /// Prochain jalon non réalisé (aucun une fois l'acte signé).
+  AcquisitionStep? get nextStep =>
+      completed ? null : steps.where((s) => !s.done).firstOrNull;
 
   int get totalCostCents =>
       (priceCents ?? 0) + (agencyFeesCents ?? 0) + (notaryFeesCents ?? 0);

@@ -103,12 +103,13 @@ class _StepsCard extends ConsumerWidget {
                 final expected = a.expectedDate(s.kind);
                 final late =
                     !s.done &&
+                    !a.completed &&
                     expected != null &&
                     expected.isBefore(DateUtils.dateOnly(DateTime.now()));
                 final subtitle = [
                   if (s.done)
                     'Fait le ${Dates.day(s.doneDate!)}'
-                  else if (expected != null)
+                  else if (expected != null && !a.completed)
                     '${s.plannedDate == null ? 'Estimé' : 'Prévu'} le '
                         '${Dates.day(expected)} (${relativeDays(expected)})',
                   if (s.notes.isNotEmpty) s.notes,

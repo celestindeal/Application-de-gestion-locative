@@ -94,6 +94,8 @@ class _LoanFormPageState extends ConsumerState<LoanFormPage> {
       _companyId ??= b.companyId;
       if (_label.text.isEmpty) _label.text = 'Prêt ${b.name}';
     }
+    // Nom propre : valeur null dans la liste (pas de société).
+    if (_companyId == Company.personalId) _companyId = null;
     if (_companyId != null && !_companies.any((c) => c.id == _companyId)) {
       _companyId = null;
     }
