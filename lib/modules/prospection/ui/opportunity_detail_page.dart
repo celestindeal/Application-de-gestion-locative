@@ -33,7 +33,7 @@ class OpportunityDetailPage extends ConsumerWidget {
       );
     }
     final sims = ref.watch(simulationsOfOpportunityProvider(o.id));
-    final wide = context.isWide;
+    final wide = MediaQuery.sizeOf(context).width >= 1200;
 
     final main = [
       _StageCard(opportunity: o),

@@ -71,11 +71,13 @@ final patrimoineModule = AppModule(
   buildingTabs: [
     BuildingTab(
       label: 'Synthèse',
+      order: 0,
       icon: Icons.insights_outlined,
       builder: (_, b) => BuildingOverviewTab(building: b),
     ),
     BuildingTab(
       label: 'Lots',
+      order: 10,
       icon: Icons.door_front_door_outlined,
       builder: (_, b) => BuildingLotsTab(building: b),
     ),

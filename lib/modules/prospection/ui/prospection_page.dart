@@ -148,24 +148,64 @@ class _Board extends ConsumerWidget {
           ...OpportunityStatus.pipeline,
           if (showAbandoned) OpportunityStatus.abandonne,
         ];
-        final wide = context.isWide;
-        return ListView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(8, 8, 8, 88),
-          children: [
-            for (final s in statuses)
-              _Column(
-                status: s,
-                items: filtered.where((o) => o.status == s).toList(),
-                simulations: sims,
-                width: wide ? 270 : 250,
-                touch: !wide,
+        final touch = !context.isWide;
+        return LayoutBuilder(
+          builder: (context, c) {
+            // Toutes les colonnes tiennent : pas de défilement horizontal.
+            final fit = (c.maxWidth - 16) / statuses.length - 8;
+            final width = fit >= 200 ? fit : (touch ? 250.0 : 260.0);
+            return _HorizontalScroll(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final s in statuses)
+                    _Column(
+                      status: s,
+                      items: filtered.where((o) => o.status == s).toList(),
+                      simulations: sims,
+                      width: width,
+                      touch: touch,
+                    ),
+                ],
               ),
-          ],
+            );
+          },
         );
       },
     );
   }
+}
+
+/// Défilement horizontal avec barre visible (la molette ne défile que
+/// verticalement sur ordinateur).
+class _HorizontalScroll extends StatefulWidget {
+  const _HorizontalScroll({required this.child});
+  final Widget child;
+
+  @override
+  State<_HorizontalScroll> createState() => _HorizontalScrollState();
+}
+
+class _HorizontalScrollState extends State<_HorizontalScroll> {
+  final _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scrollbar(
+    controller: _controller,
+    thumbVisibility: true,
+    child: SingleChildScrollView(
+      controller: _controller,
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 88),
+      child: widget.child,
+    ),
+  );
 }
 
 class _Column extends ConsumerWidget {

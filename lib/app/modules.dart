@@ -27,8 +27,13 @@ class BuildingTab {
     required this.label,
     required this.icon,
     required this.builder,
+    this.order = 50,
   });
   final String label;
+
+  /// Position dans la fiche (Synthèse 0, Lots 10, Achat 20, Emprunts 30,
+  /// Travaux 40, Location 50, Rentabilité 60).
+  final int order;
   final IconData icon;
   final Widget Function(BuildContext context, Building building) builder;
 }
@@ -83,6 +88,6 @@ final List<AppModule> appModules = [
 ];
 
 /// Onglets de la fiche immeuble, tous modules confondus.
-List<BuildingTab> get allBuildingTabs => [
-  for (final m in appModules) ...m.buildingTabs,
-];
+List<BuildingTab> get allBuildingTabs =>
+    [for (final m in appModules) ...m.buildingTabs]
+      ..sort((a, b) => a.order.compareTo(b.order));

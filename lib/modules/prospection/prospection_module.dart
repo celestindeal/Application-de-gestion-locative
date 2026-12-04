@@ -58,6 +58,7 @@ final prospectionModule = AppModule(
   buildingTabs: [
     BuildingTab(
       label: 'Rentabilité',
+      order: 60,
       icon: Icons.query_stats,
       builder: (_, b) => BuildingRentabilityTab(building: b),
     ),

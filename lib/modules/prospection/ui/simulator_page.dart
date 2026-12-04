@@ -278,7 +278,8 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
       if (opp != null) (opp.title, '/prospection/pistes/${opp.id}'),
     ];
 
-    if (context.isWide) {
+    // Côte à côte seulement si la place suffit (barre latérale comprise).
+    if (MediaQuery.sizeOf(context).width >= 1200) {
       return PageScaffold(
         title: _name.text.isEmpty ? 'Simulation' : _name.text,
         breadcrumbs: crumbs,
@@ -377,7 +378,9 @@ class SimulationResultView extends StatelessWidget {
               value: Pct.ratio(r.irr),
               icon: Icons.show_chart,
               color: AppTokens.prospection,
-              caption: 'Sur ${i.holdYears} ans, revente incluse',
+              caption: r.irr == null && i.downPaymentCents == 0
+                  ? 'Sans apport : non calculable'
+                  : 'Sur ${i.holdYears} ans, revente incluse',
             ),
             StatCard(
               label: 'Enrichissement',
