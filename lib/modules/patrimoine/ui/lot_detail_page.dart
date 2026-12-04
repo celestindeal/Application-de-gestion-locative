@@ -9,7 +9,9 @@ import '../models/property.dart';
 import '../../location/models/rent_payment.dart';
 import '../../location/models/tenant.dart';
 import '../../location/receipts/payment_tile.dart';
+import '../cost_basis_providers.dart';
 import '../patrimoine_providers.dart';
+import 'cost_breakdown_card.dart';
 import '../../location/location_providers.dart';
 
 /// Fiche d'un lot : caractéristiques, baux, quittances.
@@ -149,6 +151,7 @@ class LotDetailPage extends ConsumerWidget {
                   ),
                 ),
               ),
+              _LotRentability(lot: p, leases: leases),
               SectionTitle(
                 'Baux',
                 trailing: TextButton.icon(
@@ -193,6 +196,69 @@ class LotDetailPage extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Rendement réel du lot : loyer du bail en cours sur son coût de revient
+/// (achat, frais et travaux, communs répartis entre les lots).
+class _LotRentability extends ConsumerWidget {
+  const _LotRentability({required this.lot, required this.leases});
+  final Property lot;
+  final List<Lease> leases;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lc = ref.watch(lotCostProvider(lot.id));
+    if (lc == null) return const SizedBox.shrink();
+    final rent = leases
+        .where((l) => l.isActive)
+        .fold<int>(0, (s, l) => s + l.rentCents);
+    final y = lc.cost.grossYield(rent);
+    final pct = (lc.share * 100).toStringAsFixed(
+      lc.share * 100 % 1 == 0 ? 0 : 1,
+    );
+    final note = lot.buildingId == null
+        ? null
+        : lc.ownPurchase
+        ? "Prix d'achat propre au lot ; frais et travaux communs de "
+              "l'immeuble répartis : $pct % pour ce lot"
+              "${lc.bySurface ? ' (au prorata des surfaces).' : ' (parts égales).'}"
+        : "Quote-part de l'immeuble (achat, frais, travaux communs) : "
+              "$pct % ${lc.bySurface ? 'au prorata des surfaces' : 'à parts égales (surfaces des lots incomplètes)'}, "
+              'plus les travaux propres au lot.';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionTitle('Rentabilité'),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: StatGrid(
+            children: [
+              StatCard(
+                label: 'Loyer hors charges',
+                value: rent == 0 ? '—' : '${Money.format(rent)}/mois',
+                icon: Icons.payments_outlined,
+                color: AppTokens.location,
+                caption: rent == 0
+                    ? 'Pas de bail en cours'
+                    : '${moneyShort(rent * 12)} par an',
+              ),
+              StatCard(
+                label: 'Rendement brut réel',
+                value: Pct.ratio(y),
+                icon: Icons.percent,
+                color: AppTokens.acquisition,
+                caption: lc.cost.totalCents == 0
+                    ? 'Coût inconnu'
+                    : 'Sur ${moneyShort(lc.cost.totalCents)}, travaux compris',
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        CostBreakdownCard(cost: lc.cost, note: note),
+      ],
     );
   }
 }

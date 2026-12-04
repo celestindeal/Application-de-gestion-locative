@@ -158,7 +158,7 @@ class WorkBudget {
         .where((e) => !e.isQuote && e.quoteId != null)
         .map((e) => e.quoteId)
         .toSet();
-    var committed = 0, paid = 0, pending = 0;
+    var committed = 0, paid = 0, pending = 0, invoiced = 0;
     for (final e in expenses) {
       switch (e.status) {
         case ExpenseStatus.accepte:
@@ -167,8 +167,10 @@ class WorkBudget {
           pending += e.amountCents;
         case ExpenseStatus.aPayer:
           committed += e.amountCents;
+          invoiced += e.amountCents;
         case ExpenseStatus.paye:
           committed += e.amountCents;
+          invoiced += e.amountCents;
           paid += e.amountCents;
         case ExpenseStatus.refuse:
           break;
@@ -178,7 +180,14 @@ class WorkBudget {
     committedCents = committed;
     paidCents = paid;
     pendingQuotesCents = pending;
+    invoicedCents = invoiced;
   }
+
+  /// Factures reçues (payées ou non) : la dépense réalisée.
+  late final int invoicedCents;
+
+  /// Devis acceptés pas encore facturés : la dépense à venir.
+  int get uninvoicedCommittedCents => committedCents - invoicedCents;
 
   late final int plannedCents;
   late final int committedCents;

@@ -8,7 +8,9 @@ import '../../location/location_providers.dart';
 import '../../location/models/lease.dart';
 import '../../location/models/tenant.dart';
 import '../models/building.dart';
+import '../cost_basis_providers.dart';
 import '../patrimoine_providers.dart';
+import 'cost_breakdown_card.dart';
 import 'building_style.dart';
 
 /// Onglet « Synthèse » : chiffres clés et informations de l'immeuble.
@@ -22,10 +24,8 @@ class BuildingOverviewTab extends ConsumerWidget {
     final lots = ref.watch(lotsOfBuildingProvider(b.id));
     final leases = ref.watch(leasesProvider).value ?? const <Lease>[];
     final stats = OccupancyStats(lots, leases);
-    final cost = b.totalCostCents;
-    final grossYield = cost == null || cost == 0 || stats.monthlyRentCents == 0
-        ? null
-        : stats.monthlyRentCents * 12 / cost;
+    final cost = ref.watch(buildingCostProvider(b.id));
+    final grossYield = cost.grossYield(stats.monthlyRentCents);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
@@ -58,9 +58,11 @@ class BuildingOverviewTab extends ConsumerWidget {
                   : '${(grossYield * 100).toStringAsFixed(1).replaceAll('.', ',')} %',
               icon: Icons.trending_up,
               color: AppTokens.acquisition,
-              caption: cost == null
+              caption: cost.totalCents == 0
                   ? "Renseignez le prix d'achat"
-                  : 'Loyers HC annuels / coût total',
+                  : cost.worksCents > 0
+                  ? 'Sur ${moneyShort(cost.totalCents)}, travaux compris'
+                  : 'Sur ${moneyShort(cost.totalCents)} (achat + frais)',
             ),
           ],
         ),
@@ -78,23 +80,11 @@ class BuildingOverviewTab extends ConsumerWidget {
                 "Date d'achat",
                 b.purchaseDate == null ? '' : Dates.day(b.purchaseDate!),
               ),
-              InfoRow(
-                'Prix net vendeur',
-                b.purchasePriceCents == null
-                    ? ''
-                    : Money.format(b.purchasePriceCents!),
-              ),
-              InfoRow(
-                'Frais d\'acquisition',
-                b.acquisitionCostsCents == null
-                    ? ''
-                    : Money.format(b.acquisitionCostsCents!),
-              ),
-              InfoRow('Coût total', cost == null ? '' : Money.format(cost)),
               InfoRow('Notes', b.notes),
             ],
           ),
         ),
+        CostBreakdownCard(cost: cost),
       ],
     );
   }

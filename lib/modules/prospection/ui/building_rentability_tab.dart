@@ -7,7 +7,9 @@ import '../../../core/ui/ui.dart';
 import '../../location/location_providers.dart';
 import '../../location/models/lease.dart';
 import '../../patrimoine/models/building.dart';
+import '../../patrimoine/cost_basis_providers.dart';
 import '../../patrimoine/patrimoine_providers.dart';
+import '../../patrimoine/ui/cost_breakdown_card.dart';
 import '../../patrimoine/ui/building_style.dart';
 import '../prospection_providers.dart';
 import 'prospection_actions.dart';
@@ -25,10 +27,9 @@ class BuildingRentabilityTab extends ConsumerWidget {
     final lots = ref.watch(lotsOfBuildingProvider(b.id));
     final leases = ref.watch(leasesProvider).value ?? const <Lease>[];
     final stats = OccupancyStats(lots, leases);
-    final cost = b.totalCostCents;
-    final realYield = cost == null || cost == 0 || stats.monthlyRentCents == 0
-        ? null
-        : stats.monthlyRentCents * 12 / cost;
+    final basis = ref.watch(buildingCostProvider(b.id));
+    final cost = basis.totalCents == 0 ? null : basis.totalCents;
+    final realYield = basis.grossYield(stats.monthlyRentCents);
     final plan = sims.firstOrNull?.result;
     final theme = Theme.of(context);
 
@@ -58,15 +59,15 @@ class BuildingRentabilityTab extends ConsumerWidget {
               icon: Icons.percent,
               color: AppTokens.location,
               caption: plan == null
-                  ? 'Sur prix + frais'
+                  ? 'Sur le coût de revient'
                   : 'Prévu ${Pct.ratio(plan.grossYield)}',
             ),
             StatCard(
-              label: 'Coût réel',
+              label: 'Coût de revient réel',
               value: cost == null ? '—' : moneyShort(cost),
               icon: Icons.account_balance_wallet_outlined,
               caption: plan == null || cost == null
-                  ? 'Prix + frais'
+                  ? 'Achat, frais et travaux'
                   : delta(cost, plan.inputs.totalCostCents),
             ),
             StatCard(
@@ -81,6 +82,14 @@ class BuildingRentabilityTab extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 12),
+        CostBreakdownCard(
+          cost: basis,
+          note: plan == null
+              ? null
+              : 'Prévu dans « ${sims.first.name} » : '
+                    '${moneyShort(plan.inputs.totalCostCents)} dont '
+                    '${moneyShort(plan.inputs.worksCents)} de travaux.',
+        ),
         SectionCard(
           title: 'Simulations (prévisionnel)',
           trailing: TextButton.icon(
