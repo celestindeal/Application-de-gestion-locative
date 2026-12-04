@@ -289,15 +289,22 @@ Phase 0 livrée en décembre 2026 (voir CLAUDE.md pour les conventions qui en
 découlent). Reste de la phase 0 à reprendre au fil de l'eau : formulaires lot,
 bail et locataire encore sur l'ancien en-tête (sans `PageScaffold`).
 
+Phases 2, 3 et 4 (hors journal photo, qui attend les documents de la phase 1)
+et l'annuaire livrés sur `test` le 4 décembre 2026, à valider avant la prod.
+Restent à faire : documents et pièces jointes (devis PDF, actes), tâches et
+échéances transverses sur l'Accueil (prochain jalon d'achat, tâches de
+chantier en retard, factures à payer), emprunts dans le simulateur et la
+compta (intérêts déductibles).
+
 Chaque phase est utilisable seule et passe par `test` avant la prod.
 
 | Phase | Contenu | Résultat visible |
 | --- | --- | --- |
 | **0. Fondations** ✅ | Registre de modules et d'entités (synchro + sauvegarde génériques), nouvelle arborescence, système de design, nouvelle navigation, sociétés + immeubles + migration des biens, quittances au nom de la société | Même usage qu'aujourd'hui, nouvelle coque, plusieurs SCI possibles |
-| **1. Transverse** | Annuaire, tâches & échéances, documents (fichiers sur le serveur), journal | Accueil « À faire », pièces jointes partout |
-| **2. Prospection** | Recherches, pistes, visites, Kanban, **simulateur de rentabilité** | Suivi de recherche complet |
-| **3. Acquisition** | Jalons, intervenants, emprunts et échéancier, conversion piste → immeuble | Achat suivi de l'offre à l'acte |
-| **4. Travaux** | Chantiers, devis, budget, planning Gantt, journal photo | Pilotage de chantier |
+| **1. Transverse** | Annuaire ✅, tâches & échéances, documents (fichiers sur le serveur), journal | Accueil « À faire », pièces jointes partout |
+| **2. Prospection** ✅ | Recherches, pistes, visites, Kanban, **simulateur de rentabilité**, onglet Rentabilité (prévu / réel) | Suivi de recherche complet |
+| **3. Acquisition** ✅ | Jalons, intervenants, emprunts et échéancier, conversion piste → immeuble | Achat suivi de l'offre à l'acte |
+| **4. Travaux** ✅ (sauf journal photo) | Chantiers, devis, factures, budget, planning Gantt, journal photo | Pilotage de chantier |
 | **5. Location avancée** | Bail PDF, EDL, IRL, régularisation de charges, impayés, candidats | Gestion locative complète |
 | **6. Comptabilité** | Écritures auto, import bancaire, rapprochement, 2072 / IS, FEC | Compta de la SCI |
 | **7. Juridique** | Associés, comptes courants, AG et PV, calendrier fiscal | Vie sociale de la SCI |

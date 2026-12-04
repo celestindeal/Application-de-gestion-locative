@@ -56,10 +56,22 @@ route par phases (phase 0 « fondations » faite).
   `<module>_module.dart`). Le module se déclare (`AppModule` : entrée de
   navigation, routes, onglets de la fiche immeuble) et s'ajoute à `appModules`
   dans `lib/app/modules.dart` ; le routeur et la navigation en découlent.
+  Onglets de la fiche immeuble triés par `BuildingTab.order` (Synthèse 0, Lots 10,
+  Achat 20, Emprunts 30, Travaux 40, Location 50, Rentabilité 60) ; `?onglet=`
+  = libellé en minuscules.
+- Calculs financiers purs dans `lib/domain/finance/` (prêt, rentabilité,
+  fiscalité, TRI), testés dans `test/finance_test.dart`. Jours calendaires :
+  `DateUtils.addDaysToDate` / `DateTime(y, m, d + n)`, jamais `Duration(days:)`
+  (décalage d'une heure au changement d'heure).
+- Listes déroulantes de formulaire : `AppDropdown` (`core/ui/form_fields.dart`).
+- Mise en page côte à côte : tester `MediaQuery.sizeOf(context).width >= 1200`
+  (la barre latérale prend de la place) ; `context.isWide` (≥ 900) sert à la
+  navigation et au tactile.
 - **Nouvelle entité** : classe `Entity` + constante `EntityType` à côté de la
   classe (store, `SyncType(code, préfixe)`), ajoutée à `allEntityTypes`
   (`lib/modules/entities.dart`). Stockage, synchro et sauvegarde JSON sont alors
-  automatiques. Préfixe serveur des nouveaux types : chiffre + lettre (`0c`, `0d`…).
+  automatiques. Préfixe serveur des nouveaux types : chiffre + lettre ; pris :
+  `0a` à `0k` (voir `allEntityTypes`), prochain libre `0l`.
   Ajouter un échantillon dans `test/patrimoine_test.dart` (aller-retour JSON).
   Ne jamais changer un store, un code ou un préfixe existant.
 - Provider typé d'un repository : `final xRepositoryProvider = typedRepository(xType);`.

@@ -70,6 +70,22 @@ Première utilisation : suivre le guide « Pour bien démarrer » de l'accueil, 
 5. **Location › Quittances** : historique complet, groupé par année. Le sélecteur de
    société (barre latérale, ou « Plus » sur iPhone) filtre tous les écrans.
 
+Projets (de la recherche à la mise en location) :
+
+6. **Prospection** : recherches (objectif, secteur, budget, rendement visé) et
+   pistes en tableau Kanban (glisser une carte d'une étape à l'autre ; appui long
+   sur iPhone). Sur une piste : visites, **simulateur de rentabilité** (rendements,
+   cash-flow avant/après impôt selon le régime, TRI, projection), puis
+   **« On l'achète »** qui crée l'immeuble à l'étape Acquisition.
+7. **Acquisitions** (onglet *Achat* de l'immeuble) : jalons de l'offre à l'acte,
+   avec échéances usuelles calculées depuis le compromis ; à l'acte, l'immeuble
+   reçoit prix, frais et date, et passe en Travaux ou En location.
+8. **Emprunts** : prêts réels, capital restant dû, tableau d'amortissement.
+9. **Travaux** : chantiers avec planning (Gantt sur ordinateur), devis et factures
+   (accepter, facturer, payer) et budget prévu / engagé / payé par corps de métier.
+10. **Annuaire** : artisans, notaire, banque, courtier… (appel et e-mail en un clic).
+11. Onglet *Rentabilité* de l'immeuble : simulation (prévu) comparée au réel.
+
 ## Données
 
 Chaque appareil garde ses données dans le navigateur (l'app marche sans
@@ -107,13 +123,19 @@ de route : [docs/REFONTE.md](docs/REFONTE.md).
 lib/
   main.dart              Démarrage : base locale, SDK Google, ProviderScope
   app/                   Thème, routeur, navigation, registre des modules (modules.dart)
-  core/                  Formats (€, dates), accès fichiers web
+  core/                  Formats (€, %, dates), accès fichiers web
+  domain/finance/        Calculs purs : prêt, rentabilité, fiscalité, TRI
     ui/                  Système de design : PageScaffold, StatCard, StatusChip, frise…
   data/                  Repository<T>, EntityType, Sembast, synchronisation, sauvegarde
   services/              Gmail (OAuth navigateur + API REST), construction MIME
   modules/
     entities.dart        Liste de toutes les entités (stockage + synchro + sauvegarde)
     accueil/             Tableau de bord
+    prospection/         Recherches, pistes (Kanban), simulateur de rentabilité
+    acquisition/         Suivi de l'achat (jalons, prix, intervenants)
+    travaux/             Chantiers, planning, devis et factures, budget
+    financement/         Emprunts et tableaux d'amortissement
+    annuaire/            Contacts professionnels
     societes/            Sociétés (SCI, nom propre), périmètre affiché
     patrimoine/          Immeubles, lots, fiche immeuble à onglets
     location/            Loyers, locataires, baux, quittances
