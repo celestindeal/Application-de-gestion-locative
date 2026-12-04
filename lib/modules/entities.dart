@@ -4,6 +4,9 @@ import 'location/models/rent_payment.dart';
 import 'location/models/tenant.dart';
 import 'patrimoine/models/building.dart';
 import 'patrimoine/models/property.dart';
+import 'prospection/models/opportunity.dart';
+import 'prospection/models/search_mandate.dart';
+import 'prospection/models/simulation.dart';
 import 'societes/models/company.dart';
 
 /// Toutes les entités persistées de l'application.
@@ -18,4 +21,7 @@ const allEntityTypes = <EntityType>[
   tenantType,
   leaseType,
   paymentType,
+  searchMandateType,
+  opportunityType,
+  simulationType,
 ];

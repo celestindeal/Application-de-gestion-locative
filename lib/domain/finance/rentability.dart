@@ -414,7 +414,7 @@ class RentabilityResult {
   }
 
   void _compute() {
-    final loan = i.loan;
+    final rows = i.loan.schedule();
     final n = math.max(1, i.holdYears);
     final list = <ProjectionYear>[];
     for (var y = 1; y <= n; y++) {
@@ -422,31 +422,32 @@ class RentabilityResult {
       final rents = (annualRentCents * rentIdx * (1 - i.vacancyPct / 100))
           .round();
       final charges = _annualCharges(y, rents);
-      final lt = y <= i.loanYears
-          ? loan.yearTotals(y)
-          : (interest: 0, principal: 0, insurance: 0, payments: 0);
+      var interest = 0, insurance = 0, payments = 0;
+      for (final r in rows.skip((y - 1) * 12).take(12)) {
+        interest += r.interestCents;
+        insurance += r.insuranceCents;
+        payments += r.totalCents;
+      }
+      final paid = math.min(y * 12, rows.length);
+      final remaining = paid == 0
+          ? i.loanCents
+          : (y * 12 >= rows.length ? 0 : rows[paid - 1].remainingCents);
       final amort = _amortization(y);
-      final tax = _tax(rents, charges, lt.interest, lt.insurance, amort);
-      final before = rents - charges - lt.payments;
+      final tax = _tax(rents, charges, interest, insurance, amort);
+      final before = rents - charges - payments;
       list.add(
         ProjectionYear(
           year: y,
           rents: rents,
           charges: charges,
-          interest: lt.interest,
-          loanPayments: lt.payments,
+          interest: interest,
+          loanPayments: payments,
           amortization: amort,
-          taxableIncome: _taxable(
-            rents,
-            charges,
-            lt.interest,
-            lt.insurance,
-            amort,
-          ),
+          taxableIncome: _taxable(rents, charges, interest, insurance, amort),
           tax: tax,
           cashflowBeforeTax: before,
           cashflowAfterTax: before - tax,
-          remainingLoan: loan.remainingAfter(y * 12),
+          remainingLoan: rows.isEmpty ? 0 : remaining,
         ),
       );
     }

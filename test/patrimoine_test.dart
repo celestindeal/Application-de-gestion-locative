@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gestion_locative/data/entity.dart';
+import 'package:gestion_locative/data/entity_type.dart';
 import 'package:gestion_locative/data/sembast_repository.dart';
+import 'package:gestion_locative/domain/finance/rentability.dart';
 import 'package:gestion_locative/data/settings_repository.dart';
 import 'package:gestion_locative/data/sync/sync_queue.dart';
 import 'package:gestion_locative/modules/entities.dart';
@@ -11,6 +14,9 @@ import 'package:gestion_locative/modules/parametres/models/landlord_settings.dar
 import 'package:gestion_locative/modules/patrimoine/lot_migration.dart';
 import 'package:gestion_locative/modules/patrimoine/models/building.dart';
 import 'package:gestion_locative/modules/patrimoine/models/property.dart';
+import 'package:gestion_locative/modules/prospection/models/opportunity.dart';
+import 'package:gestion_locative/modules/prospection/models/search_mandate.dart';
+import 'package:gestion_locative/modules/prospection/models/simulation.dart';
 import 'package:gestion_locative/modules/societes/models/company.dart';
 import 'package:gestion_locative/services/gmail_service.dart';
 import 'package:sembast/sembast_memory.dart';
@@ -46,19 +52,20 @@ void main() {
     });
 
     test('chaque entité fait l\'aller-retour JSON', () {
-      final samples = <Object>[
-        Company(id: 'c', name: 'SCI Test', kind: CompanyKind.sciIs),
-        Building(id: 'b', name: 'Immeuble', companyId: 'c'),
-        Property(id: 'p', name: 'Lot', buildingId: 'b'),
-        Tenant(id: 't', lastName: 'Durand'),
-        Lease(
+      // Une nouvelle entité du registre doit avoir son échantillon ici.
+      final samples = <EntityType, Entity>{
+        companyType: Company(id: 'c', name: 'SCI', kind: CompanyKind.sciIs),
+        buildingType: Building(id: 'b', name: 'Immeuble', companyId: 'c'),
+        propertyType: Property(id: 'p', name: 'Lot', buildingId: 'b'),
+        tenantType: Tenant(id: 't', lastName: 'Durand'),
+        leaseType: Lease(
           id: 'l',
           propertyId: 'p',
           tenantIds: const ['t'],
           startDate: DateTime(2026),
           rentCents: 50000,
         ),
-        RentPayment(
+        paymentType: RentPayment(
           id: 'r',
           leaseId: 'l',
           propertyId: 'p',
@@ -70,19 +77,32 @@ void main() {
           paymentDate: DateTime(2026, 1, 5),
           receiptNumber: '2026-001',
         ),
-      ];
-      // Une nouvelle entité dans le registre doit être ajoutée ici.
-      expect(samples.length, allEntityTypes.length);
-      for (final e in [
-        (companyType, samples[0]),
-        (buildingType, samples[1]),
-        (propertyType, samples[2]),
-        (tenantType, samples[3]),
-        (leaseType, samples[4]),
-        (paymentType, samples[5]),
-      ]) {
-        final json = (e.$2 as dynamic).toJson() as Map<String, Object?>;
-        expect(e.$1.fromJson(json).toJson(), json);
+        searchMandateType: SearchMandate(
+          id: 's',
+          name: 'Rapport Nantes',
+          budgetMaxCents: 30000000,
+          minYieldPct: 8,
+        ),
+        opportunityType: Opportunity(
+          id: 'o',
+          title: 'Immeuble 4 lots',
+          searchId: 's',
+          status: OpportunityStatus.visite,
+          askingPriceCents: 25000000,
+          surface: 180,
+          visits: [Visit(date: DateTime(2026, 12, 1), notes: 'Toiture OK')],
+        ),
+        simulationType: Simulation(
+          id: 'sim',
+          name: 'Prix affiché',
+          opportunityId: 'o',
+          inputs: const RentabilityInputs(priceCents: 25000000),
+        ),
+      };
+      expect(samples.keys.toSet(), allEntityTypes.toSet());
+      for (final e in samples.entries) {
+        final json = e.value.toJson();
+        expect(e.key.fromJson(json).toJson(), json, reason: e.key.store);
       }
     });
   });
