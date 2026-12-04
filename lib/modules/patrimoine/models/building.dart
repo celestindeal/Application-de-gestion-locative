@@ -1,0 +1,148 @@
+import '../../../core/format.dart';
+import '../../../data/entity.dart';
+import '../../../data/entity_type.dart';
+import '../../../data/sync/sync_queue.dart';
+
+/// Étape du cycle de vie d'un immeuble, de la recherche à la location.
+enum BuildingStatus {
+  prospection('Prospection'),
+  acquisition('Acquisition'),
+  travaux('Travaux'),
+  location('En location'),
+  vendu('Vendu');
+
+  const BuildingStatus(this.label);
+  final String label;
+
+  static BuildingStatus fromName(Object? name) => BuildingStatus.values
+      .firstWhere((t) => t.name == name, orElse: () => BuildingStatus.location);
+}
+
+/// Un immeuble (ou une maison seule) détenu par une société, découpé en lots.
+class Building implements Entity {
+  Building({
+    required this.id,
+    required this.name,
+    required this.companyId,
+    this.status = BuildingStatus.location,
+    this.address = '',
+    this.postalCode = '',
+    this.city = '',
+    this.constructionYear,
+    this.coOwnership = false,
+    this.purchaseDate,
+    this.purchasePriceCents,
+    this.acquisitionCostsCents,
+    this.notes = '',
+    DateTime? createdAt,
+  }) : createdAt = createdAt ?? DateTime.now();
+
+  @override
+  final String id;
+
+  /// Nom court, ex. « 12 rue Victor Hugo ».
+  final String name;
+
+  /// Société propriétaire ([Company]).
+  final String companyId;
+  final BuildingStatus status;
+  final String address;
+  final String postalCode;
+  final String city;
+  final int? constructionYear;
+
+  /// En copropriété (syndic) ou en monopropriété.
+  final bool coOwnership;
+
+  final DateTime? purchaseDate;
+
+  /// Prix net vendeur, en centimes.
+  final int? purchasePriceCents;
+
+  /// Frais de notaire, d'agence, de dossier…, en centimes.
+  final int? acquisitionCostsCents;
+  final String notes;
+  final DateTime createdAt;
+
+  String get fullAddress => [
+    address,
+    [postalCode, city].where((s) => s.isNotEmpty).join(' '),
+  ].where((s) => s.trim().isNotEmpty).join(', ');
+
+  /// Coût d'acquisition total (prix + frais), null si le prix est inconnu.
+  int? get totalCostCents => purchasePriceCents == null
+      ? null
+      : purchasePriceCents! + (acquisitionCostsCents ?? 0);
+
+  Building copyWith({
+    String? name,
+    String? companyId,
+    BuildingStatus? status,
+    String? address,
+    String? postalCode,
+    String? city,
+    int? constructionYear,
+    bool? coOwnership,
+    DateTime? purchaseDate,
+    int? purchasePriceCents,
+    int? acquisitionCostsCents,
+    String? notes,
+  }) => Building(
+    id: id,
+    name: name ?? this.name,
+    companyId: companyId ?? this.companyId,
+    status: status ?? this.status,
+    address: address ?? this.address,
+    postalCode: postalCode ?? this.postalCode,
+    city: city ?? this.city,
+    constructionYear: constructionYear ?? this.constructionYear,
+    coOwnership: coOwnership ?? this.coOwnership,
+    purchaseDate: purchaseDate ?? this.purchaseDate,
+    purchasePriceCents: purchasePriceCents ?? this.purchasePriceCents,
+    acquisitionCostsCents: acquisitionCostsCents ?? this.acquisitionCostsCents,
+    notes: notes ?? this.notes,
+    createdAt: createdAt,
+  );
+
+  @override
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'companyId': companyId,
+    'status': status.name,
+    'address': address,
+    'postalCode': postalCode,
+    'city': city,
+    'constructionYear': constructionYear,
+    'coOwnership': coOwnership,
+    'purchaseDate': purchaseDate == null ? null : Dates.isoDate(purchaseDate!),
+    'purchasePriceCents': purchasePriceCents,
+    'acquisitionCostsCents': acquisitionCostsCents,
+    'notes': notes,
+    'createdAt': createdAt.toIso8601String(),
+  };
+
+  factory Building.fromJson(Map<String, Object?> json) => Building(
+    id: json['id'] as String,
+    name: json['name'] as String? ?? '',
+    companyId: json['companyId'] as String? ?? '',
+    status: BuildingStatus.fromName(json['status']),
+    address: json['address'] as String? ?? '',
+    postalCode: json['postalCode'] as String? ?? '',
+    city: json['city'] as String? ?? '',
+    constructionYear: (json['constructionYear'] as num?)?.toInt(),
+    coOwnership: json['coOwnership'] as bool? ?? false,
+    purchaseDate: Dates.tryParseIso(json['purchaseDate']),
+    purchasePriceCents: (json['purchasePriceCents'] as num?)?.toInt(),
+    acquisitionCostsCents: (json['acquisitionCostsCents'] as num?)?.toInt(),
+    notes: json['notes'] as String? ?? '',
+    createdAt: Dates.tryParseIso(json['createdAt']),
+  );
+}
+
+const buildingType = EntityType<Building>(
+  store: 'buildings',
+  sync: SyncType('immeuble', '0b'),
+  fromJson: Building.fromJson,
+  label: 'Immeubles',
+);

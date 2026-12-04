@@ -1,8 +1,10 @@
 # CLAUDE.md
 
-Application Flutter **web uniquement** (PWA) de gestion locative, en français.
-Utilisateur : propriétaire bailleur, usage personnel sur PC et iPhone (Safari).
-Voir README.md pour la vision produit et la feuille de route.
+Application Flutter **web uniquement** (PWA) de gestion de patrimoine immobilier
+(SCI, immeubles, lots, location…), en français. Utilisateur : propriétaire
+bailleur, usage personnel sur PC et iPhone (Safari).
+Voir README.md, et **docs/REFONTE.md** pour l'architecture cible et la feuille de
+route par phases (phase 0 « fondations » faite).
 
 ## Commandes
 
@@ -35,8 +37,8 @@ Voir README.md pour la vision produit et la feuille de route.
   `version` dans `serveur/config.yaml`.
 - App : base locale + file d'attente (`lib/data/sync/`). Les repositories des
   providers sont des `SyncedRepository` : toute écriture passe par eux pour être
-  envoyée. Nouvelle entité synchronisée = nouveau `SyncType` + repository dans
-  `syncServiceProvider`.
+  envoyée. Le serveur stocke n'importe quel type : rien à y changer pour une
+  nouvelle entité.
 - La clé n'est jamais dans le code ni le build (site public) : saisie par
   appareil dans Paramètres › Synchronisation (`SyncConfig`, store `device`).
 
@@ -50,12 +52,31 @@ Voir README.md pour la vision produit et la feuille de route.
 - Chaque entité implémente `Entity` (`id` UUID v4 + `toJson`/`fromJson`). Le JSON est
   le futur format d'échange avec le serveur Raspberry Pi : ajouter des champs avec
   valeur par défaut dans `fromJson`, ne jamais renommer/supprimer une clé sans migration.
-- Accès aux données uniquement via `Repository<T>` et les providers de
-  `lib/data/providers.dart` — jamais Sembast directement dans un écran.
-- État : Riverpod 3 (`Provider`, `StreamProvider`, `ConsumerWidget`). Pas de codegen.
-- Navigation : go_router, `StatefulShellRoute` dans `lib/app/router.dart`. Un nouveau
-  module = un dossier `lib/features/<module>/` + une branche (et une entrée dans
-  `lib/app/shell.dart`).
+- **Modules** : `lib/modules/<module>/` (`models/`, `ui/`, `<module>_providers.dart`,
+  `<module>_module.dart`). Le module se déclare (`AppModule` : entrée de
+  navigation, routes, onglets de la fiche immeuble) et s'ajoute à `appModules`
+  dans `lib/app/modules.dart` ; le routeur et la navigation en découlent.
+- **Nouvelle entité** : classe `Entity` + constante `EntityType` à côté de la
+  classe (store, `SyncType(code, préfixe)`), ajoutée à `allEntityTypes`
+  (`lib/modules/entities.dart`). Stockage, synchro et sauvegarde JSON sont alors
+  automatiques. Préfixe serveur des nouveaux types : chiffre + lettre (`0c`, `0d`…).
+  Ajouter un échantillon dans `test/patrimoine_test.dart` (aller-retour JSON).
+  Ne jamais changer un store, un code ou un préfixe existant.
+- Provider typé d'un repository : `final xRepositoryProvider = typedRepository(xType);`.
+  Accès aux données uniquement via ces providers — jamais Sembast dans un écran.
+- Patrimoine : `Company` (société, nom propre = `Company.personalId`) › `Building`
+  (immeuble, avec étape du cycle de vie) › `Property` (= le **lot** ; nom de
+  classe, store `properties` et code `bien` historiques conservés). Un lot sans
+  immeuble est rangé automatiquement (`lot_migration.dart`, ids déterministes).
+- Périmètre : `scopeProvider` (société choisie dans la navigation) ; utiliser les
+  providers `scoped…` pour les listes et chiffres.
+- UI : composants communs dans `lib/core/ui/` (`import '…/core/ui/ui.dart'`) :
+  `PageScaffold` (titre, fil d'Ariane), `SectionCard`, `StatCard`/`StatGrid`,
+  `StatusChip`, `LifecycleStepper`, `AppTokens` (couleurs par phase, largeurs).
+- État : Riverpod 3 (`Provider`, `StreamProvider`, `Notifier`, `ConsumerWidget`). Pas de codegen.
+- Navigation : go_router, `StatefulShellRoute` (une branche par module). Barre
+  latérale à rubriques ≥ 900 px, barre du bas + « Plus » sur iPhone. Les
+  anciennes adresses (`/biens`, `/locataires`, `/quittances`) sont redirigées.
 - Code dépendant du navigateur (`package:web`, `dart:js_interop`) uniquement derrière
   un import conditionnel (`*_stub.dart` / `*_web.dart`) pour que `flutter test` tourne
   sur la VM.
@@ -69,8 +90,9 @@ Voir README.md pour la vision produit et la feuille de route.
 - **PDF** : les polices standard (Helvetica) n'ont pas le symbole €. On embarque Roboto
   (`assets/fonts/`, licence Apache 2.0) chargée via `rootBundle`.
 - Quittance vs reçu : paiement partiel ⇒ « reçu », jamais « quittance » (loi 89-462, art. 21).
-- Données locales au navigateur : l'export/import JSON (`BackupService`) est la seule
-  sauvegarde tant que le serveur n'existe pas — le maintenir à jour à chaque nouvelle
-  entité.
+- Sauvegarde JSON (`BackupService`, format v2) : générée depuis `allEntityTypes`,
+  le format v1 reste lisible. Rien à faire par entité, sauf la déclarer.
+- Quittances : le bailleur est la société propriétaire de l'immeuble (signée par
+  son gérant), ou la personne des Paramètres en nom propre (`ReceiptIssuer`).
 - Le projet est dans un dossier Google Drive : `build/` et `.dart_tool/` y sont
   synchronisés (lent). Ne pas s'inquiéter de fichiers verrouillés pendant un build.

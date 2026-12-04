@@ -1,13 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sembast/sembast.dart';
 
-import '../models/entity.dart';
-import '../models/landlord_settings.dart';
-import '../models/lease.dart';
-import '../models/property.dart';
-import '../models/rent_payment.dart';
-import '../models/tenant.dart';
-import 'sembast_repository.dart';
+import '../modules/entities.dart';
+import '../modules/parametres/models/landlord_settings.dart';
+import 'backup_service.dart';
+import 'entity.dart';
+import 'entity_type.dart';
 import 'settings_repository.dart';
 import 'sync/sync_config.dart';
 import 'sync/sync_queue.dart';
@@ -23,43 +21,46 @@ final databaseProvider = Provider<Database>(
 // ---- Repositories ---------------------------------------------------------
 // Base locale (IndexedDB) + file d'attente de synchronisation avec le serveur
 // de la Raspberry Pi (voir docs/SERVEUR.md). Les écrans ne voient que
-// l'interface Repository.
+// l'interface Repository, via les providers typés de chaque module
+// (ex. `buildingRepositoryProvider`).
 
 final syncQueueProvider = Provider<SyncQueue>(
   (ref) => SyncQueue(ref.watch(databaseProvider)),
 );
 
-SyncedRepository<T> _synced<T extends Entity>(
-  Ref ref,
-  String store,
-  T Function(Map<String, Object?>) fromJson,
-  SyncType type,
-) => SyncedRepository(
-  SembastRepository(ref.watch(databaseProvider), store, fromJson),
-  ref.watch(syncQueueProvider),
-  type,
-);
+/// Repository d'un type d'entité déclaré dans `lib/modules/entities.dart`.
+final repositoryProvider =
+    Provider.family<SyncedRepository<Entity>, EntityType<Entity>>(
+      (ref, type) => type.createRepository(
+        ref.watch(databaseProvider),
+        ref.watch(syncQueueProvider),
+      ),
+    );
 
-final propertyRepositoryProvider = Provider<SyncedRepository<Property>>(
-  (ref) => _synced(ref, 'properties', Property.fromJson, SyncType.property),
-);
-
-final tenantRepositoryProvider = Provider<SyncedRepository<Tenant>>(
-  (ref) => _synced(ref, 'tenants', Tenant.fromJson, SyncType.tenant),
-);
-
-final leaseRepositoryProvider = Provider<SyncedRepository<Lease>>(
-  (ref) => _synced(ref, 'leases', Lease.fromJson, SyncType.lease),
-);
-
-final paymentRepositoryProvider = Provider<SyncedRepository<RentPayment>>(
-  (ref) => _synced(ref, 'payments', RentPayment.fromJson, SyncType.payment),
+/// Raccourci typé : `final xRepositoryProvider = typedRepository(xType);`.
+Provider<SyncedRepository<T>> typedRepository<T extends Entity>(
+  EntityType<T> type,
+) => Provider<SyncedRepository<T>>(
+  (ref) => ref.watch(repositoryProvider(type)) as SyncedRepository<T>,
 );
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(
   (ref) => SettingsRepository(
     ref.watch(databaseProvider),
     ref.watch(syncQueueProvider),
+  ),
+);
+
+final settingsProvider = StreamProvider<LandlordSettings>(
+  (ref) => ref.watch(settingsRepositoryProvider).watch(),
+);
+
+final backupServiceProvider = Provider<BackupService>(
+  (ref) => BackupService(
+    repositories: {
+      for (final t in allEntityTypes) t: ref.watch(repositoryProvider(t)),
+    },
+    settings: ref.watch(settingsRepositoryProvider),
   ),
 );
 
@@ -74,10 +75,7 @@ final syncServiceProvider = Provider<SyncService>((ref) {
     config: ref.watch(syncConfigRepositoryProvider),
     queue: ref.watch(syncQueueProvider),
     repositories: {
-      SyncType.property: ref.watch(propertyRepositoryProvider),
-      SyncType.tenant: ref.watch(tenantRepositoryProvider),
-      SyncType.lease: ref.watch(leaseRepositoryProvider),
-      SyncType.payment: ref.watch(paymentRepositoryProvider),
+      for (final t in allEntityTypes) t.sync: ref.watch(repositoryProvider(t)),
     },
     settings: ref.watch(settingsRepositoryProvider),
     remoteFactory: (c) =>
@@ -102,58 +100,4 @@ final syncPendingCountProvider = StreamProvider<int>(
 
 final syncConfigProvider = StreamProvider<SyncConfig?>(
   (ref) => ref.watch(syncConfigRepositoryProvider).watch(),
-);
-
-// ---- Flux de données ------------------------------------------------------
-
-final propertiesProvider = StreamProvider<List<Property>>(
-  (ref) => ref
-      .watch(propertyRepositoryProvider)
-      .watchAll()
-      .map(
-        (l) => l
-          ..sort(
-            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-          ),
-      ),
-);
-
-final tenantsProvider = StreamProvider<List<Tenant>>(
-  (ref) => ref
-      .watch(tenantRepositoryProvider)
-      .watchAll()
-      .map(
-        (l) => l
-          ..sort(
-            (a, b) => a.displayName.toLowerCase().compareTo(
-              b.displayName.toLowerCase(),
-            ),
-          ),
-      ),
-);
-
-final leasesProvider = StreamProvider<List<Lease>>(
-  (ref) => ref
-      .watch(leaseRepositoryProvider)
-      .watchAll()
-      .map((l) => l..sort((a, b) => b.startDate.compareTo(a.startDate))),
-);
-
-final paymentsProvider = StreamProvider<List<RentPayment>>(
-  (ref) => ref
-      .watch(paymentRepositoryProvider)
-      .watchAll()
-      .map(
-        (l) => l
-          ..sort((a, b) {
-            final c = (b.year * 100 + b.month).compareTo(
-              a.year * 100 + a.month,
-            );
-            return c != 0 ? c : b.createdAt.compareTo(a.createdAt);
-          }),
-      ),
-);
-
-final settingsProvider = StreamProvider<LandlordSettings>(
-  (ref) => ref.watch(settingsRepositoryProvider).watch(),
 );

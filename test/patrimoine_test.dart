@@ -1,0 +1,239 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gestion_locative/data/sembast_repository.dart';
+import 'package:gestion_locative/data/settings_repository.dart';
+import 'package:gestion_locative/data/sync/sync_queue.dart';
+import 'package:gestion_locative/modules/entities.dart';
+import 'package:gestion_locative/modules/location/models/lease.dart';
+import 'package:gestion_locative/modules/location/models/rent_payment.dart';
+import 'package:gestion_locative/modules/location/models/tenant.dart';
+import 'package:gestion_locative/modules/location/receipts/receipt_service.dart';
+import 'package:gestion_locative/modules/parametres/models/landlord_settings.dart';
+import 'package:gestion_locative/modules/patrimoine/lot_migration.dart';
+import 'package:gestion_locative/modules/patrimoine/models/building.dart';
+import 'package:gestion_locative/modules/patrimoine/models/property.dart';
+import 'package:gestion_locative/modules/societes/models/company.dart';
+import 'package:gestion_locative/services/gmail_service.dart';
+import 'package:sembast/sembast_memory.dart';
+
+void main() {
+  group('Registre des entités', () {
+    test('codes et préfixes serveur uniques, codes historiques intacts', () {
+      final codes = allEntityTypes.map((t) => t.sync.code).toList();
+      final prefixes = allEntityTypes.map((t) => t.sync.prefix).toList();
+      final stores = allEntityTypes.map((t) => t.store).toList();
+      expect(codes.toSet().length, codes.length);
+      expect(prefixes.toSet().length, prefixes.length);
+      expect(stores.toSet().length, stores.length);
+      expect(codes, isNot(contains(SyncType.settings.code)));
+      // Ne jamais changer : ce sont les valeurs déjà enregistrées.
+      expect(propertyType.store, 'properties');
+      expect(propertyType.sync.code, 'bien');
+      expect(tenantType.sync.code, 'locataire');
+      expect(leaseType.sync.code, 'bail');
+      expect(paymentType.sync.code, 'paiement');
+      for (final t in allEntityTypes) {
+        expect(SyncType.fromCode(t.sync.code), same(t.sync));
+        // Préfixe d'une lettre (historique) ou chiffre + lettre (nouveau).
+        expect(t.sync.prefix, matches(RegExp(r'^([a-z]|[0-9][a-z])$')));
+      }
+    });
+
+    test('identifiant serveur à préfixe de 2 caractères : 15 caractères', () {
+      const uuid = '0e302948-9fb5-4ae6-b930-a096a99e52ad';
+      final id = remoteId(buildingType.sync, uuid);
+      expect(id, '0b0e3029489fb54');
+      expect(id.length, 15);
+    });
+
+    test('chaque entité fait l\'aller-retour JSON', () {
+      final samples = <Object>[
+        Company(id: 'c', name: 'SCI Test', kind: CompanyKind.sciIs),
+        Building(id: 'b', name: 'Immeuble', companyId: 'c'),
+        Property(id: 'p', name: 'Lot', buildingId: 'b'),
+        Tenant(id: 't', lastName: 'Durand'),
+        Lease(
+          id: 'l',
+          propertyId: 'p',
+          tenantIds: const ['t'],
+          startDate: DateTime(2026),
+          rentCents: 50000,
+        ),
+        RentPayment(
+          id: 'r',
+          leaseId: 'l',
+          propertyId: 'p',
+          year: 2026,
+          month: 1,
+          rentCents: 50000,
+          chargesCents: 0,
+          paidCents: 50000,
+          paymentDate: DateTime(2026, 1, 5),
+          receiptNumber: '2026-001',
+        ),
+      ];
+      // Une nouvelle entité dans le registre doit être ajoutée ici.
+      expect(samples.length, allEntityTypes.length);
+      for (final e in [
+        (companyType, samples[0]),
+        (buildingType, samples[1]),
+        (propertyType, samples[2]),
+        (tenantType, samples[3]),
+        (leaseType, samples[4]),
+        (paymentType, samples[5]),
+      ]) {
+        final json = (e.$2 as dynamic).toJson() as Map<String, Object?>;
+        expect(e.$1.fromJson(json).toJson(), json);
+      }
+    });
+  });
+
+  group('Migration des biens vers les immeubles', () {
+    late Database db;
+    late SembastRepository<Property> lots;
+    late SembastRepository<Building> buildings;
+    late SembastRepository<Company> companies;
+
+    setUp(() async {
+      db = await newDatabaseFactoryMemory().openDatabase('migration');
+      lots = SembastRepository(db, 'properties', Property.fromJson);
+      buildings = SembastRepository(db, 'buildings', Building.fromJson);
+      companies = SembastRepository(db, 'companies', Company.fromJson);
+    });
+
+    Future<int> migrate() => assignLotsToBuildings(
+      lots: lots,
+      buildings: buildings,
+      companies: companies,
+    );
+
+    test('un immeuble en nom propre par ancien bien, idempotent', () async {
+      await lots.save(
+        Property(
+          id: 'p1',
+          name: 'T2 Centre',
+          address: '12 rue Victor Hugo',
+          city: 'Nantes',
+          purchasePriceCents: 15000000,
+        ),
+      );
+      await lots.save(Property(id: 'p2', name: 'Studio'));
+
+      expect(await migrate(), 2);
+      final all = await buildings.getAll();
+      expect(all.length, 2);
+      final b1 = all.firstWhere((b) => b.name == 'T2 Centre');
+      expect(b1.companyId, Company.personalId);
+      expect(b1.address, '12 rue Victor Hugo');
+      expect(b1.purchasePriceCents, 15000000);
+      expect((await lots.getById('p1'))!.buildingId, b1.id);
+      final personal = await companies.getById(Company.personalId);
+      expect(personal!.isPersonal, isTrue);
+
+      expect(await migrate(), 0);
+      expect((await buildings.getAll()).length, 2);
+    });
+
+    test('même identifiant d\'immeuble sur tous les appareils', () {
+      expect(buildingIdForLegacyLot('p1'), buildingIdForLegacyLot('p1'));
+      expect(buildingIdForLegacyLot('p1'), isNot(buildingIdForLegacyLot('p2')));
+    });
+
+    test(
+      'lot perdu par une ancienne version : rattaché au même immeuble',
+      () async {
+        await lots.save(Property(id: 'p1', name: 'T2'));
+        await migrate();
+        final id = (await lots.getById('p1'))!.buildingId;
+        // Une ancienne version réenregistre le bien sans buildingId.
+        await lots.save(Property(id: 'p1', name: 'T2 modifié'));
+        await migrate();
+        expect((await lots.getById('p1'))!.buildingId, id);
+        expect((await buildings.getAll()).length, 1);
+      },
+    );
+
+    test('rien à faire sans ancien bien : pas de société créée', () async {
+      await lots.save(Property(id: 'p1', name: 'T2', buildingId: 'b'));
+      expect(await migrate(), 0);
+      expect(await companies.getAll(), isEmpty);
+    });
+  });
+
+  group('Bailleur des quittances', () {
+    late ReceiptService service;
+    late SembastRepository<Company> companies;
+    const landlord = LandlordSettings(
+      name: 'Jean Bailleur',
+      address: '1 rue du Port',
+      postalCode: '44000',
+      city: 'Nantes',
+    );
+
+    setUp(() async {
+      final db = await newDatabaseFactoryMemory().openDatabase('issuer');
+      final settings = SettingsRepository(db);
+      await settings.save(landlord);
+      companies = SembastRepository(db, 'companies', Company.fromJson);
+      final buildings = SembastRepository(db, 'buildings', Building.fromJson);
+      await companies.save(
+        Company(
+          id: 'sci',
+          name: 'SCI Les Tilleuls',
+          address: '5 place Royale',
+          postalCode: '44000',
+          city: 'Nantes',
+          managerName: 'Jean Bailleur',
+        ),
+      );
+      await companies.save(
+        Company(
+          id: Company.personalId,
+          name: 'Nom propre',
+          kind: CompanyKind.personal,
+        ),
+      );
+      await buildings.save(Building(id: 'b-sci', name: 'A', companyId: 'sci'));
+      await buildings.save(
+        Building(id: 'b-perso', name: 'B', companyId: Company.personalId),
+      );
+      service = ReceiptService(
+        payments: SembastRepository(db, 'payments', RentPayment.fromJson),
+        properties: SembastRepository(db, 'properties', Property.fromJson),
+        tenants: SembastRepository(db, 'tenants', Tenant.fromJson),
+        leases: SembastRepository(db, 'leases', Lease.fromJson),
+        buildings: buildings,
+        companies: companies,
+        settings: settings,
+        gmail: GmailService(settings),
+      );
+    });
+
+    test('immeuble d\'une SCI : la société, signée par son gérant', () async {
+      final issuer = await service.issuerFor(
+        Property(id: 'p', name: 'T2', buildingId: 'b-sci'),
+        landlord,
+      );
+      expect(issuer.name, 'SCI Les Tilleuls');
+      expect(issuer.address, '5 place Royale');
+      expect(
+        issuer.signatory,
+        'Je soussigné(e) Jean Bailleur, agissant pour le compte de '
+        'SCI Les Tilleuls',
+      );
+    });
+
+    test(
+      'nom propre ou lot sans immeuble : la personne des Paramètres',
+      () async {
+        for (final p in [
+          Property(id: 'p', name: 'T2', buildingId: 'b-perso'),
+          Property(id: 'p', name: 'T2'),
+        ]) {
+          final issuer = await service.issuerFor(p, landlord);
+          expect(issuer.name, 'Jean Bailleur');
+          expect(issuer.signatory, 'Je soussigné(e) Jean Bailleur');
+        }
+      },
+    );
+  });
+}

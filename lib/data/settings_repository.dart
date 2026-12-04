@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:sembast/sembast.dart';
 
-import '../models/landlord_settings.dart';
+import '../modules/parametres/models/landlord_settings.dart';
 import 'sync/sync_queue.dart';
 
 class SettingsRepository {

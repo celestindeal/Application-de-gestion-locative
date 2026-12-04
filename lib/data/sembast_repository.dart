@@ -1,6 +1,6 @@
 import 'package:sembast/sembast.dart';
 
-import '../models/entity.dart';
+import 'entity.dart';
 import 'repository.dart';
 
 /// Stockage local (IndexedDB sur le web) basé sur Sembast.

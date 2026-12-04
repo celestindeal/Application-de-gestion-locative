@@ -3,9 +3,11 @@
 Application web (Flutter) de gestion locative, utilisable sur ordinateur et sur iPhone
 sans passer par les stores (application web installable / PWA).
 
-**Version actuelle (MVP)** : saisir ses biens, ses locataires et ses baux, puis, en un
-clic sur « Paiement reçu », enregistrer le loyer du mois et envoyer automatiquement la
-quittance PDF au locataire depuis son propre compte Gmail.
+**Version actuelle** : sociétés (SCI, nom propre), immeubles et lots, locataires et
+baux, puis, en un clic sur « Paiement reçu », enregistrer le loyer du mois et envoyer
+automatiquement la quittance PDF (au nom de la société propriétaire) depuis son
+propre compte Gmail. Prochaines étapes : prospection et rentabilité, acquisition,
+travaux, comptabilité (voir [docs/REFONTE.md](docs/REFONTE.md)).
 
 ## Version en ligne
 
@@ -54,15 +56,19 @@ Première utilisation : suivre le guide « Pour bien démarrer » de l'accueil, 
 ## Utilisation
 
 1. **Paramètres** : nom et adresse du bailleur (en-tête des quittances), Gmail.
-2. **Biens** → *Ajouter un bien* → sur la fiche du bien, *Nouveau bail* (locataire(s),
-   loyer hors charges, provision pour charges, date de début).
-3. **Accueil** : chaque mois, cliquez **Paiement reçu** → la quittance part par mail.
+2. **Sociétés** (facultatif) : vos SCI, avec leur gérant (signataire des quittances).
+   Sans société, le patrimoine est « en nom propre ».
+3. **Immeubles & lots** → *Ajouter un immeuble* → onglet *Lots* → *Ajouter un lot* →
+   sur la fiche du lot, *Nouveau bail* (locataire(s), loyer hors charges, provision
+   pour charges, date de début). Une maison seule = un immeuble à un lot.
+4. **Accueil** (ou **Location › Loyers**) : chaque mois, cliquez **Paiement reçu** → la quittance part par mail.
    - L'icône ⚙ à côté permet de saisir un autre montant ou une autre date. Un montant
      inférieur au dû génère un **reçu de paiement partiel** (et non une quittance,
      conformément à la loi du 6 juillet 1989).
    - Le menu ⋮ d'un loyer payé permet de voir, télécharger, renvoyer la quittance ou
      annuler le paiement.
-4. **Quittances** : historique complet, groupé par année.
+5. **Location › Quittances** : historique complet, groupé par année. Le sélecteur de
+   société (barre latérale, ou « Plus » sur iPhone) filtre tous les écrans.
 
 ## Données
 
@@ -93,39 +99,36 @@ plein écran comme une app native. Ne pas oublier d'ajouter l'adresse HTTPS aux
 
 ## Architecture
 
+L'application évolue vers l'outil de gestion complet d'une SCI (recherche de
+biens, achat, travaux, location, comptabilité, vie sociale). Conception et feuille
+de route : [docs/REFONTE.md](docs/REFONTE.md).
+
 ```
 lib/
   main.dart              Démarrage : base locale, SDK Google, ProviderScope
-  app/                   MaterialApp, thème, routes (go_router), navigation adaptative
-  core/                  Formats (€, dates), widgets et champs communs, accès fichiers web
-  models/                Entités métier sérialisables en JSON (montants en centimes)
-  data/                  Repository<T> abstrait + implémentation locale (Sembast/IndexedDB)
-                         + providers Riverpod + sauvegarde JSON
+  app/                   Thème, routeur, navigation, registre des modules (modules.dart)
+  core/                  Formats (€, dates), accès fichiers web
+    ui/                  Système de design : PageScaffold, StatCard, StatusChip, frise…
+  data/                  Repository<T>, EntityType, Sembast, synchronisation, sauvegarde
   services/              Gmail (OAuth navigateur + API REST), construction MIME
-  features/<module>/     Un dossier par fonctionnalité (écrans + logique)
-    dashboard/ properties/ tenants/ leases/ receipts/ settings/
-test/                    Tests unitaires (montants, baux, MIME, PDF, sauvegarde)
+  modules/
+    entities.dart        Liste de toutes les entités (stockage + synchro + sauvegarde)
+    accueil/             Tableau de bord
+    societes/            Sociétés (SCI, nom propre), périmètre affiché
+    patrimoine/          Immeubles, lots, fiche immeuble à onglets
+    location/            Loyers, locataires, baux, quittances
+    parametres/          Bailleur, Gmail, synchronisation, sauvegarde
+test/                    Tests unitaires (montants, baux, quittances, synchro, registre, migration)
 tool/serve.dart          Petit serveur statique pour build/web
 ```
 
-Choix structurants, pensés pour la suite :
+Choix structurants :
 
-- **Repository abstrait** (`data/repository.dart`) : les écrans ne connaissent pas le
-  stockage. Passer au serveur Raspberry Pi = écrire un `HttpRepository` et le brancher
-  dans `data/providers.dart`, sans toucher aux écrans.
-- **Modèles JSON** avec identifiants UUID : prêts pour une API REST et pour la
-  synchronisation multi-appareils.
-- **Montants en centimes (int)** : aucune erreur d'arrondi, indispensable pour la
-  comptabilité.
-- **Un dossier par fonctionnalité** + une branche de navigation par module.
-
-## Feuille de route (idées)
-
-- [x] Biens, locataires, baux
-- [x] Paiement en un clic + quittance PDF envoyée par Gmail
-- [ ] Relances de loyers impayés, révision annuelle (IRL)
-- [ ] Documents (bail signé, états des lieux, diagnostics)
-- [ ] Suivi des chantiers (devis, factures, avancement)
-- [ ] Étude de rentabilité à l'achat (rendement, cash-flow, fiscalité)
-- [ ] Comptabilité (recettes/dépenses par bien, export déclaration 2044 / LMNP)
-- [x] Serveur sur Raspberry Pi 5 : base partagée (prod et test séparées), synchronisation
+- **Modules déclarés** : chaque module fournit son entrée de navigation, ses routes
+  et ses onglets de fiche immeuble ; ajouter un module ne touche pas aux autres.
+- **Entités déclarées** (`EntityType`) : une entité ajoutée à `modules/entities.dart`
+  est stockée, synchronisée et sauvegardée sans autre code.
+- **Société › Immeuble › Lot** : les anciens « biens » sont devenus des lots, rangés
+  automatiquement dans un immeuble en nom propre.
+- **Montants en centimes (int)**, **modèles JSON** à identifiants UUID, stables et
+  rétro-compatibles.

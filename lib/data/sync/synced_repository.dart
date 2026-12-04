@@ -1,4 +1,4 @@
-import '../../models/entity.dart';
+import '../entity.dart';
 import '../repository.dart';
 import '../sembast_repository.dart';
 import 'sync_queue.dart';

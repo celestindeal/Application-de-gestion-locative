@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../data/providers.dart';
 import '../data/settings_repository.dart';
-import '../models/landlord_settings.dart';
+import '../modules/parametres/models/landlord_settings.dart';
 import 'mime_message.dart';
 
 final gmailServiceProvider = Provider<GmailService>(

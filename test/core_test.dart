@@ -5,15 +5,17 @@ import 'package:gestion_locative/core/format.dart';
 import 'package:gestion_locative/data/backup_service.dart';
 import 'package:gestion_locative/data/sembast_repository.dart';
 import 'package:gestion_locative/data/settings_repository.dart';
-import 'package:gestion_locative/features/receipts/receipt_pdf.dart';
-import 'package:gestion_locative/features/receipts/receipt_service.dart';
-import 'package:gestion_locative/models/landlord_settings.dart';
-import 'package:gestion_locative/models/lease.dart';
-import 'package:gestion_locative/models/property.dart';
-import 'package:gestion_locative/models/rent_payment.dart';
-import 'package:gestion_locative/models/tenant.dart';
+import 'package:gestion_locative/modules/location/receipts/receipt_pdf.dart';
+import 'package:gestion_locative/modules/location/receipts/receipt_service.dart';
+import 'package:gestion_locative/modules/parametres/models/landlord_settings.dart';
+import 'package:gestion_locative/modules/location/models/lease.dart';
+import 'package:gestion_locative/modules/patrimoine/models/property.dart';
+import 'package:gestion_locative/modules/location/models/rent_payment.dart';
+import 'package:gestion_locative/modules/location/models/tenant.dart';
 import 'package:gestion_locative/services/gmail_service.dart';
 import 'package:gestion_locative/services/mime_message.dart';
+import 'package:gestion_locative/modules/entities.dart';
+import 'package:gestion_locative/modules/societes/models/company.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:sembast/sembast_memory.dart';
@@ -228,28 +230,46 @@ void main() {
       expect(pdf2.length, greaterThan(1000));
     });
 
-    test('sauvegarde : export puis import', () async {
+    test('sauvegarde : export puis import (toutes les entités)', () async {
       final db = await newDatabaseFactoryMemory().openDatabase('backup');
       final backup = BackupService(
-        properties: service.properties,
-        tenants: service.tenants,
-        leases: service.leases,
-        payments: payments,
+        repositories: {
+          propertyType: service.properties,
+          tenantType: service.tenants,
+          leaseType: service.leases,
+          paymentType: payments,
+        },
         settings: settingsRepo,
       );
       final json = await backup.exportJson();
+      expect(jsonDecode(json)['formatVersion'], 2);
 
+      final targetRepos = {
+        for (final t in allEntityTypes)
+          t: SembastRepository(db, t.store, t.fromJson),
+      };
       final target = BackupService(
-        properties: SembastRepository(db, 'properties', Property.fromJson),
-        tenants: SembastRepository(db, 'tenants', Tenant.fromJson),
-        leases: SembastRepository(db, 'leases', Lease.fromJson),
-        payments: SembastRepository(db, 'payments', RentPayment.fromJson),
+        repositories: targetRepos,
         settings: SettingsRepository(db),
       );
       await target.importJson(json);
-      expect((await target.properties.getAll()).single.name, 'T2 Centre');
+      expect(
+        (await targetRepos[propertyType]!.getAll())
+            .cast<Property>()
+            .single
+            .name,
+        'T2 Centre',
+      );
       expect((await target.settings.get()).name, 'Jean Bailleur');
-      expect((await target.leases.getAll()).single.totalCents, 65000);
+      expect(
+        (await targetRepos[leaseType]!.getAll())
+            .cast<Lease>()
+            .single
+            .totalCents,
+        65000,
+      );
+      // Entités absentes du fichier : vides, sans erreur.
+      expect(await targetRepos[companyType]!.getAll(), isEmpty);
     });
   });
 }

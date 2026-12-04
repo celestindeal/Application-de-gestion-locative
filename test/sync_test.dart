@@ -6,8 +6,8 @@ import 'package:gestion_locative/data/sync/sync_queue.dart';
 import 'package:gestion_locative/data/sync/sync_remote.dart';
 import 'package:gestion_locative/data/sync/sync_service.dart';
 import 'package:gestion_locative/data/sync/synced_repository.dart';
-import 'package:gestion_locative/models/landlord_settings.dart';
-import 'package:gestion_locative/models/property.dart';
+import 'package:gestion_locative/modules/parametres/models/landlord_settings.dart';
+import 'package:gestion_locative/modules/patrimoine/models/property.dart';
 import 'package:sembast/sembast_memory.dart';
 
 /// Faux serveur reproduisant les règles PocketBase de

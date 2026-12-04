@@ -4,6 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/env.dart';
 import '../data/providers.dart';
+import '../core/ui/tokens.dart';
+import '../modules/patrimoine/lot_migration.dart';
+import '../modules/patrimoine/models/property.dart';
+import '../modules/patrimoine/patrimoine_providers.dart';
+import '../modules/societes/societes_providers.dart';
 import 'router.dart';
 
 class GestionLocativeApp extends ConsumerStatefulWidget {
@@ -25,17 +30,33 @@ class _GestionLocativeAppState extends ConsumerState<GestionLocativeApp> {
     _lifecycle = AppLifecycleListener(onResume: sync.syncNow);
   }
 
+  bool _migrating = false;
+
+  /// Range dans un immeuble tout lot qui n'en a pas (anciens biens, ou
+  /// bien reçu d'un appareil resté sur une ancienne version).
+  Future<void> _assignLots(List<Property> lots) async {
+    if (_migrating || lots.every((l) => l.buildingId != null)) return;
+    _migrating = true;
+    try {
+      await assignLotsToBuildings(
+        lots: ref.read(propertyRepositoryProvider),
+        buildings: ref.read(buildingRepositoryProvider),
+        companies: ref.read(companyRepositoryProvider),
+      );
+    } finally {
+      _migrating = false;
+    }
+  }
+
   @override
   void dispose() {
     _lifecycle.dispose();
     super.dispose();
   }
 
-  static const _seed = Color(0xFF1F4E79);
-
   ThemeData _theme(Brightness brightness) {
     final scheme = ColorScheme.fromSeed(
-      seedColor: _seed,
+      seedColor: AppTokens.brand,
       brightness: brightness,
     );
     return ThemeData(
@@ -55,26 +76,32 @@ class _GestionLocativeAppState extends ConsumerState<GestionLocativeApp> {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp.router(
-    title: AppEnv.isTest ? 'Gestion locative (TEST)' : 'Gestion locative',
-    debugShowCheckedModeBanner: false,
-    builder: AppEnv.isTest
-        ? (context, child) => Banner(
-            message: 'TEST',
-            location: BannerLocation.topEnd,
-            color: Colors.deepOrange,
-            child: child!,
-          )
-        : null,
-    theme: _theme(Brightness.light),
-    darkTheme: _theme(Brightness.dark),
-    routerConfig: appRouter,
-    locale: const Locale('fr', 'FR'),
-    supportedLocales: const [Locale('fr', 'FR')],
-    localizationsDelegates: const [
-      GlobalMaterialLocalizations.delegate,
-      GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
-    ],
-  );
+  Widget build(BuildContext context) {
+    ref.listen(propertiesProvider, (_, next) {
+      final lots = next.value;
+      if (lots != null) _assignLots(lots);
+    });
+    return MaterialApp.router(
+      title: AppEnv.isTest ? 'Gestion locative (TEST)' : 'Gestion locative',
+      debugShowCheckedModeBanner: false,
+      builder: AppEnv.isTest
+          ? (context, child) => Banner(
+              message: 'TEST',
+              location: BannerLocation.topEnd,
+              color: Colors.deepOrange,
+              child: child!,
+            )
+          : null,
+      theme: _theme(Brightness.light),
+      darkTheme: _theme(Brightness.dark),
+      routerConfig: appRouter,
+      locale: const Locale('fr', 'FR'),
+      supportedLocales: const [Locale('fr', 'FR')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+    );
+  }
 }

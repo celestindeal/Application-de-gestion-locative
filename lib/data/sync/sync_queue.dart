@@ -2,32 +2,48 @@ import 'dart:async';
 
 import 'package:sembast/sembast.dart';
 
-/// Types d'éléments synchronisés avec le serveur.
-enum SyncType {
-  property('bien', 'b'),
-  tenant('locataire', 'l'),
-  lease('bail', 'c'),
-  payment('paiement', 'p'),
-  settings('parametres', 's');
+import '../../modules/entities.dart';
 
+/// Type d'élément synchronisé avec le serveur.
+///
+/// Les types sont déclarés avec leur entité ([EntityType]) et regroupés dans
+/// `lib/modules/entities.dart`. Les codes et préfixes ne doivent jamais
+/// changer : ce sont ceux enregistrés sur le serveur.
+class SyncType {
   const SyncType(this.code, this.prefix);
+
+  // Types historiques (préfixe d'une lettre). Les nouveaux types prennent un
+  // préfixe de 2 caractères commençant par un chiffre : aucune collision.
+  static const property = SyncType('bien', 'b');
+  static const tenant = SyncType('locataire', 'l');
+  static const lease = SyncType('bail', 'c');
+  static const payment = SyncType('paiement', 'p');
+  static const settings = SyncType('parametres', 's');
 
   /// Valeur du champ « type » sur le serveur.
   final String code;
 
-  /// Première lettre de l'identifiant serveur.
+  /// Début de l'identifiant serveur.
   final String prefix;
 
-  static SyncType? fromCode(Object? code) =>
-      values.where((t) => t.code == code).firstOrNull;
+  static final Map<String, SyncType> _byCode = {
+    settings.code: settings,
+    for (final t in allEntityTypes) t.sync.code: t.sync,
+  };
+
+  static SyncType? fromCode(Object? code) => _byCode[code];
+
+  @override
+  String toString() => 'SyncType($code)';
 }
 
 /// Identifiant de l'enregistrement sur le serveur : 15 caractères [a-z0-9]
 /// (format imposé par PocketBase), toujours le même pour un élément :
-/// la lettre du type + les 14 premiers caractères de l'UUID sans tirets.
+/// le préfixe du type + le début de l'UUID sans tirets.
 String remoteId(SyncType type, String id) {
   final clean = id.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
-  return '${type.prefix}${clean.padRight(14, '0').substring(0, 14)}';
+  final n = 15 - type.prefix.length;
+  return '${type.prefix}${clean.padRight(n, '0').substring(0, n)}';
 }
 
 /// Un changement local pas encore envoyé au serveur.

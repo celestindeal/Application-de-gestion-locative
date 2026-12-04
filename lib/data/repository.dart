@@ -1,4 +1,4 @@
-import '../models/entity.dart';
+import 'entity.dart';
 
 /// Contrat d'accès aux données, indépendant du stockage.
 ///
