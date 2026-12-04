@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/ui/ui.dart';
 import '../../../domain/finance/rentability.dart';
+import '../../acquisition/ui/acquisition_actions.dart';
 import '../../patrimoine/models/building.dart';
 import '../../patrimoine/patrimoine_providers.dart';
 import '../../societes/models/company.dart';
@@ -157,7 +158,8 @@ Future<void> convertToBuilding(
               : null,
         ),
       );
+  await startAcquisition(ref, building);
   if (!context.mounted) return;
-  showMessage(context, 'Immeuble créé : suivez l\'achat dans Acquisitions');
-  context.go('/patrimoine/${building.id}');
+  showMessage(context, "Immeuble créé : suivez l'achat étape par étape");
+  context.go('/patrimoine/${building.id}?onglet=achat');
 }

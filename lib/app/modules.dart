@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../modules/accueil/accueil_module.dart';
+import '../modules/acquisition/acquisition_module.dart';
+import '../modules/financement/financement_module.dart';
 import '../modules/location/location_module.dart';
 import '../modules/parametres/parametres_module.dart';
 import '../modules/prospection/prospection_module.dart';
@@ -81,9 +83,11 @@ class AppModule {
 final List<AppModule> appModules = [
   accueilModule,
   prospectionModule,
+  acquisitionModule,
   patrimoineModule,
   locationModule,
   societesModule,
+  financementModule,
   parametresModule,
 ];
 
