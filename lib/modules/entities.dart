@@ -11,6 +11,9 @@ import 'prospection/models/opportunity.dart';
 import 'prospection/models/search_mandate.dart';
 import 'prospection/models/simulation.dart';
 import 'societes/models/company.dart';
+import 'travaux/models/work_expense.dart';
+import 'travaux/models/work_project.dart';
+import 'travaux/models/work_task.dart';
 
 /// Toutes les entités persistées de l'application.
 ///
@@ -30,4 +33,7 @@ const allEntityTypes = <EntityType>[
   loanType,
   acquisitionType,
   contactType,
+  workProjectType,
+  workTaskType,
+  workExpenseType,
 ];

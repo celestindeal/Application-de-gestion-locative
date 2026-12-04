@@ -21,6 +21,9 @@ import 'package:gestion_locative/modules/prospection/models/opportunity.dart';
 import 'package:gestion_locative/modules/prospection/models/search_mandate.dart';
 import 'package:gestion_locative/modules/prospection/models/simulation.dart';
 import 'package:gestion_locative/modules/societes/models/company.dart';
+import 'package:gestion_locative/modules/travaux/models/work_expense.dart';
+import 'package:gestion_locative/modules/travaux/models/work_project.dart';
+import 'package:gestion_locative/modules/travaux/models/work_task.dart';
 import 'package:gestion_locative/services/gmail_service.dart';
 import 'package:sembast/sembast_memory.dart';
 
@@ -112,6 +115,38 @@ void main() {
           years: 20,
           insuranceRatePct: 0.3,
           startDate: DateTime(2026, 3, 5),
+        ),
+        workProjectType: WorkProject(
+          id: 'ch',
+          buildingId: 'b',
+          propertyId: 'p',
+          name: 'Rénovation T2',
+          status: WorkProjectStatus.enCours,
+          budgetCents: 3000000,
+          startDate: DateTime(2026, 2, 1),
+          endDate: DateTime(2026, 4, 30),
+        ),
+        workTaskType: WorkTask(
+          id: 'ta',
+          projectId: 'ch',
+          name: 'Salle de bains',
+          trade: 'Plomberie',
+          contactId: 'ct',
+          startDate: DateTime(2026, 2, 1),
+          endDate: DateTime(2026, 2, 20),
+          progress: 40,
+          budgetCents: 800000,
+        ),
+        workExpenseType: WorkExpense(
+          id: 'dv',
+          projectId: 'ch',
+          label: 'Devis salle de bains',
+          kind: ExpenseKind.devis,
+          status: ExpenseStatus.accepte,
+          taskId: 'ta',
+          contactId: 'ct',
+          amountCents: 750000,
+          date: DateTime(2026, 1, 20),
         ),
         contactType: Contact(
           id: 'ct',
