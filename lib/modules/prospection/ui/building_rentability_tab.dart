@@ -1,0 +1,134 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/format.dart';
+import '../../../core/ui/ui.dart';
+import '../../location/location_providers.dart';
+import '../../location/models/lease.dart';
+import '../../patrimoine/models/building.dart';
+import '../../patrimoine/patrimoine_providers.dart';
+import '../../patrimoine/ui/building_style.dart';
+import '../prospection_providers.dart';
+import 'prospection_actions.dart';
+
+/// Onglet « Rentabilité » de la fiche immeuble : prévisionnel (simulations)
+/// comparé au réel (baux en cours, prix d'achat).
+class BuildingRentabilityTab extends ConsumerWidget {
+  const BuildingRentabilityTab({super.key, required this.building});
+  final Building building;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final b = building;
+    final sims = ref.watch(simulationsOfBuildingProvider(b.id));
+    final lots = ref.watch(lotsOfBuildingProvider(b.id));
+    final leases = ref.watch(leasesProvider).value ?? const <Lease>[];
+    final stats = OccupancyStats(lots, leases);
+    final cost = b.totalCostCents;
+    final realYield = cost == null || cost == 0 || stats.monthlyRentCents == 0
+        ? null
+        : stats.monthlyRentCents * 12 / cost;
+    final plan = sims.firstOrNull?.result;
+    final theme = Theme.of(context);
+
+    String delta(int real, int planned) {
+      if (planned == 0) return '';
+      final d = real - planned;
+      return '${d >= 0 ? '+' : ''}${moneyShort(d)} vs prévu';
+    }
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+      children: [
+        StatGrid(
+          children: [
+            StatCard(
+              label: 'Loyers réels',
+              value: '${moneyShort(stats.monthlyRentCents)}/mois',
+              icon: Icons.payments_outlined,
+              color: AppTokens.location,
+              caption: plan == null
+                  ? '${stats.occupied}/${stats.lotCount} lots loués'
+                  : delta(stats.monthlyRentCents, plan.inputs.monthlyRentCents),
+            ),
+            StatCard(
+              label: 'Rendement brut réel',
+              value: Pct.ratio(realYield),
+              icon: Icons.percent,
+              color: AppTokens.location,
+              caption: plan == null
+                  ? 'Sur prix + frais'
+                  : 'Prévu ${Pct.ratio(plan.grossYield)}',
+            ),
+            StatCard(
+              label: 'Coût réel',
+              value: cost == null ? '—' : moneyShort(cost),
+              icon: Icons.account_balance_wallet_outlined,
+              caption: plan == null || cost == null
+                  ? 'Prix + frais'
+                  : delta(cost, plan.inputs.totalCostCents),
+            ),
+            StatCard(
+              label: 'Cash-flow prévu',
+              value: plan == null
+                  ? '—'
+                  : '${moneyShort(plan.monthlyCashflowAfterTax)}/mois',
+              icon: Icons.trending_up,
+              color: AppTokens.acquisition,
+              caption: plan == null ? 'Aucune simulation' : 'Après impôt, an 1',
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        SectionCard(
+          title: 'Simulations (prévisionnel)',
+          trailing: TextButton.icon(
+            onPressed: () => openNewSimulation(context, ref, building: b),
+            icon: const Icon(Icons.add),
+            label: const Text('Simuler'),
+          ),
+          padding: const EdgeInsets.only(bottom: 8),
+          child: sims.isEmpty
+              ? const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Text(
+                    'Aucune simulation rattachée. Les simulations d\'une piste '
+                    'y sont rattachées automatiquement à l\'achat.',
+                  ),
+                )
+              : Column(
+                  children: [
+                    for (final s in sims)
+                      Builder(
+                        builder: (context) {
+                          final r = s.result;
+                          final cf = r.monthlyCashflowAfterTax;
+                          return ListTile(
+                            leading: const Icon(Icons.calculate_outlined),
+                            title: Text(s.name),
+                            subtitle: Text(
+                              'brut ${Pct.ratio(r.grossYield)} · '
+                              'net ${Pct.ratio(r.netYield)} · '
+                              'TRI ${Pct.ratio(r.irr)}',
+                            ),
+                            trailing: Text(
+                              '${Money.format(cf)}/mois',
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: cf >= 0
+                                    ? AppTokens.location
+                                    : theme.colorScheme.error,
+                              ),
+                            ),
+                            onTap: () =>
+                                context.go('/prospection/simulations/${s.id}'),
+                          );
+                        },
+                      ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+}

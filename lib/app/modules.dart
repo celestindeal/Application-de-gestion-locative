@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../modules/accueil/accueil_module.dart';
 import '../modules/location/location_module.dart';
 import '../modules/parametres/parametres_module.dart';
+import '../modules/prospection/prospection_module.dart';
 import '../modules/patrimoine/models/building.dart';
 import '../modules/patrimoine/patrimoine_module.dart';
 import '../modules/societes/societes_module.dart';
@@ -74,6 +75,7 @@ class AppModule {
 /// Modules dans l'ordre de la navigation.
 final List<AppModule> appModules = [
   accueilModule,
+  prospectionModule,
   patrimoineModule,
   locationModule,
   societesModule,
