@@ -5,7 +5,9 @@ import 'package:gestion_locative/data/sembast_repository.dart';
 import 'package:gestion_locative/domain/finance/rentability.dart';
 import 'package:gestion_locative/data/settings_repository.dart';
 import 'package:gestion_locative/data/sync/sync_queue.dart';
+import 'package:gestion_locative/modules/acquisition/models/acquisition.dart';
 import 'package:gestion_locative/modules/entities.dart';
+import 'package:gestion_locative/modules/financement/models/loan.dart';
 import 'package:gestion_locative/modules/location/models/lease.dart';
 import 'package:gestion_locative/modules/location/models/rent_payment.dart';
 import 'package:gestion_locative/modules/location/models/tenant.dart';
@@ -97,6 +99,30 @@ void main() {
           name: 'Prix affiché',
           opportunityId: 'o',
           inputs: const RentabilityInputs(priceCents: 25000000),
+        ),
+        loanType: Loan(
+          id: 'pret',
+          label: 'Prêt immeuble',
+          bank: 'Banque',
+          companyId: 'sci',
+          buildingId: 'b',
+          principalCents: 20000000,
+          annualRatePct: 3.6,
+          years: 20,
+          insuranceRatePct: 0.3,
+          startDate: DateTime(2026, 3, 5),
+        ),
+        acquisitionType: Acquisition(
+          id: 'acq',
+          buildingId: 'b',
+          priceCents: 25000000,
+          steps: [
+            AcquisitionStep(
+              kind: AcquisitionStepKind.compromis,
+              doneDate: DateTime(2026, 1, 15),
+              notes: 'Chez le notaire',
+            ),
+          ],
         ),
       };
       expect(samples.keys.toSet(), allEntityTypes.toSet());

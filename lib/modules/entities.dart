@@ -1,4 +1,6 @@
 import '../data/entity_type.dart';
+import 'acquisition/models/acquisition.dart';
+import 'financement/models/loan.dart';
 import 'location/models/lease.dart';
 import 'location/models/rent_payment.dart';
 import 'location/models/tenant.dart';
@@ -24,4 +26,6 @@ const allEntityTypes = <EntityType>[
   searchMandateType,
   opportunityType,
   simulationType,
+  loanType,
+  acquisitionType,
 ];
