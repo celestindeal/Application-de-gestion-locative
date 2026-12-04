@@ -21,6 +21,9 @@ abstract final class FileIO {
   static void openInNewTab(Future<Uint8List> bytes, String mimeType) =>
       impl.openInNewTab(bytes, mimeType);
 
+  /// Ouvre une adresse web (annonce…) dans un nouvel onglet.
+  static void openUrl(String url) => impl.openUrl(url);
+
   /// Laisse l'utilisateur choisir un fichier texte (ex. sauvegarde JSON).
   static Future<String?> pickTextFile({String accept = '.json'}) =>
       impl.pickTextFile(accept: accept);

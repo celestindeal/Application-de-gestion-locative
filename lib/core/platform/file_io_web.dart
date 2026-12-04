@@ -47,6 +47,11 @@ void _download(Uint8List bytes, String filename, String mimeType) {
   Timer(const Duration(minutes: 1), () => web.URL.revokeObjectURL(url));
 }
 
+void openUrl(String url) {
+  final u = url.startsWith('http') ? url : 'https://$url';
+  web.window.open(u, '_blank');
+}
+
 void openInNewTab(Future<Uint8List> bytes, String mimeType) {
   // Ouverture synchrone pendant le clic, puis chargement du contenu.
   final tab = web.window.open('', '_blank');
