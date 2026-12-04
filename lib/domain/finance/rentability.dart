@@ -1,0 +1,467 @@
+import 'dart:math' as math;
+
+import 'loan_math.dart';
+
+/// Régime fiscal de l'investissement (simplifié).
+enum TaxRegime {
+  microFoncier('Micro-foncier (nu)'),
+  reelFoncier('Réel foncier (nu)'),
+  lmnpMicro('LMNP micro-BIC (meublé)'),
+  lmnpReel('LMNP réel (meublé)'),
+  sciIs('SCI à l\'IS');
+
+  const TaxRegime(this.label);
+  final String label;
+
+  static TaxRegime fromName(Object? name) => TaxRegime.values.firstWhere(
+    (t) => t.name == name,
+    orElse: () => TaxRegime.reelFoncier,
+  );
+
+  /// Les amortissements ne s'appliquent qu'en LMNP réel et à l'IS.
+  bool get amortizes => this == lmnpReel || this == sciIs;
+}
+
+/// Hypothèses d'une simulation. Montants en centimes, taux en %.
+/// Sérialisées en JSON dans la simulation enregistrée : ajouter des champs
+/// avec valeur par défaut, ne jamais en renommer.
+class RentabilityInputs {
+  const RentabilityInputs({
+    this.priceCents = 0,
+    this.notaryFeesCents,
+    this.agencyFeesCents = 0,
+    this.worksCents = 0,
+    this.furnitureCents = 0,
+    this.bankFeesCents = 0,
+    this.downPaymentCents = 0,
+    this.loanRatePct = 3.5,
+    this.loanYears = 20,
+    this.loanInsurancePct = 0.3,
+    this.monthlyRentCents = 0,
+    this.vacancyPct = 4,
+    this.propertyTaxCents = 0,
+    this.insuranceCents = 0,
+    this.coproChargesCents = 0,
+    this.managementPct = 0,
+    this.maintenanceCents = 0,
+    this.otherChargesCents = 0,
+    this.regime = TaxRegime.reelFoncier,
+    this.marginalTaxPct = 30,
+    this.rentIndexPct = 1.5,
+    this.chargesIndexPct = 2,
+    this.appreciationPct = 1,
+    this.holdYears = 20,
+    this.landSharePct = 15,
+  });
+
+  final int priceCents;
+
+  /// Frais de notaire ; null = estimation à 8 % du prix (ancien).
+  final int? notaryFeesCents;
+  final int agencyFeesCents;
+  final int worksCents;
+  final int furnitureCents;
+
+  /// Frais de dossier, de garantie, de courtier.
+  final int bankFeesCents;
+
+  /// Apport personnel ; le reste du coût total est emprunté.
+  final int downPaymentCents;
+  final double loanRatePct;
+  final int loanYears;
+  final double loanInsurancePct;
+
+  /// Loyers mensuels hors charges, tous lots confondus.
+  final int monthlyRentCents;
+
+  /// Vacance locative et impayés, en % des loyers.
+  final double vacancyPct;
+
+  // Charges annuelles non récupérables.
+  final int propertyTaxCents;
+  final int insuranceCents;
+  final int coproChargesCents;
+
+  /// Frais de gestion, en % des loyers encaissés.
+  final double managementPct;
+  final int maintenanceCents;
+  final int otherChargesCents;
+
+  final TaxRegime regime;
+
+  /// Tranche marginale d'imposition (régimes à l'IR).
+  final double marginalTaxPct;
+
+  /// Revalorisation annuelle des loyers et des charges.
+  final double rentIndexPct;
+  final double chargesIndexPct;
+
+  /// Revalorisation annuelle du bien (revente).
+  final double appreciationPct;
+
+  /// Durée de détention pour la projection et le TRI.
+  final int holdYears;
+
+  /// Part du terrain (non amortissable), en % du prix.
+  final double landSharePct;
+
+  /// Prélèvements sociaux sur les revenus du patrimoine.
+  static const socialTaxPct = 17.2;
+
+  int get effectiveNotaryFeesCents =>
+      notaryFeesCents ?? (priceCents * 0.08).round();
+
+  /// Coût total de l'opération (prix + frais + travaux + mobilier).
+  int get totalCostCents =>
+      priceCents +
+      effectiveNotaryFeesCents +
+      agencyFeesCents +
+      worksCents +
+      furnitureCents +
+      bankFeesCents;
+
+  int get loanCents => math.max(0, totalCostCents - downPaymentCents);
+
+  LoanMath get loan => LoanMath(
+    principalCents: loanCents,
+    annualRatePct: loanRatePct,
+    years: loanYears,
+    insuranceRatePct: loanInsurancePct,
+  );
+
+  RentabilityInputs copyWith({
+    int? priceCents,
+    int? notaryFeesCents,
+    bool clearNotaryFees = false,
+    int? agencyFeesCents,
+    int? worksCents,
+    int? furnitureCents,
+    int? bankFeesCents,
+    int? downPaymentCents,
+    double? loanRatePct,
+    int? loanYears,
+    double? loanInsurancePct,
+    int? monthlyRentCents,
+    double? vacancyPct,
+    int? propertyTaxCents,
+    int? insuranceCents,
+    int? coproChargesCents,
+    double? managementPct,
+    int? maintenanceCents,
+    int? otherChargesCents,
+    TaxRegime? regime,
+    double? marginalTaxPct,
+    double? rentIndexPct,
+    double? chargesIndexPct,
+    double? appreciationPct,
+    int? holdYears,
+    double? landSharePct,
+  }) => RentabilityInputs(
+    priceCents: priceCents ?? this.priceCents,
+    notaryFeesCents: clearNotaryFees
+        ? null
+        : (notaryFeesCents ?? this.notaryFeesCents),
+    agencyFeesCents: agencyFeesCents ?? this.agencyFeesCents,
+    worksCents: worksCents ?? this.worksCents,
+    furnitureCents: furnitureCents ?? this.furnitureCents,
+    bankFeesCents: bankFeesCents ?? this.bankFeesCents,
+    downPaymentCents: downPaymentCents ?? this.downPaymentCents,
+    loanRatePct: loanRatePct ?? this.loanRatePct,
+    loanYears: loanYears ?? this.loanYears,
+    loanInsurancePct: loanInsurancePct ?? this.loanInsurancePct,
+    monthlyRentCents: monthlyRentCents ?? this.monthlyRentCents,
+    vacancyPct: vacancyPct ?? this.vacancyPct,
+    propertyTaxCents: propertyTaxCents ?? this.propertyTaxCents,
+    insuranceCents: insuranceCents ?? this.insuranceCents,
+    coproChargesCents: coproChargesCents ?? this.coproChargesCents,
+    managementPct: managementPct ?? this.managementPct,
+    maintenanceCents: maintenanceCents ?? this.maintenanceCents,
+    otherChargesCents: otherChargesCents ?? this.otherChargesCents,
+    regime: regime ?? this.regime,
+    marginalTaxPct: marginalTaxPct ?? this.marginalTaxPct,
+    rentIndexPct: rentIndexPct ?? this.rentIndexPct,
+    chargesIndexPct: chargesIndexPct ?? this.chargesIndexPct,
+    appreciationPct: appreciationPct ?? this.appreciationPct,
+    holdYears: holdYears ?? this.holdYears,
+    landSharePct: landSharePct ?? this.landSharePct,
+  );
+
+  Map<String, Object?> toJson() => {
+    'priceCents': priceCents,
+    'notaryFeesCents': notaryFeesCents,
+    'agencyFeesCents': agencyFeesCents,
+    'worksCents': worksCents,
+    'furnitureCents': furnitureCents,
+    'bankFeesCents': bankFeesCents,
+    'downPaymentCents': downPaymentCents,
+    'loanRatePct': loanRatePct,
+    'loanYears': loanYears,
+    'loanInsurancePct': loanInsurancePct,
+    'monthlyRentCents': monthlyRentCents,
+    'vacancyPct': vacancyPct,
+    'propertyTaxCents': propertyTaxCents,
+    'insuranceCents': insuranceCents,
+    'coproChargesCents': coproChargesCents,
+    'managementPct': managementPct,
+    'maintenanceCents': maintenanceCents,
+    'otherChargesCents': otherChargesCents,
+    'regime': regime.name,
+    'marginalTaxPct': marginalTaxPct,
+    'rentIndexPct': rentIndexPct,
+    'chargesIndexPct': chargesIndexPct,
+    'appreciationPct': appreciationPct,
+    'holdYears': holdYears,
+    'landSharePct': landSharePct,
+  };
+
+  factory RentabilityInputs.fromJson(Map<String, Object?>? j) {
+    if (j == null) return const RentabilityInputs();
+    int i(String k, [int d = 0]) => (j[k] as num?)?.toInt() ?? d;
+    double f(String k, double d) => (j[k] as num?)?.toDouble() ?? d;
+    return RentabilityInputs(
+      priceCents: i('priceCents'),
+      notaryFeesCents: (j['notaryFeesCents'] as num?)?.toInt(),
+      agencyFeesCents: i('agencyFeesCents'),
+      worksCents: i('worksCents'),
+      furnitureCents: i('furnitureCents'),
+      bankFeesCents: i('bankFeesCents'),
+      downPaymentCents: i('downPaymentCents'),
+      loanRatePct: f('loanRatePct', 3.5),
+      loanYears: i('loanYears', 20),
+      loanInsurancePct: f('loanInsurancePct', 0.3),
+      monthlyRentCents: i('monthlyRentCents'),
+      vacancyPct: f('vacancyPct', 4),
+      propertyTaxCents: i('propertyTaxCents'),
+      insuranceCents: i('insuranceCents'),
+      coproChargesCents: i('coproChargesCents'),
+      managementPct: f('managementPct', 0),
+      maintenanceCents: i('maintenanceCents'),
+      otherChargesCents: i('otherChargesCents'),
+      regime: TaxRegime.fromName(j['regime']),
+      marginalTaxPct: f('marginalTaxPct', 30),
+      rentIndexPct: f('rentIndexPct', 1.5),
+      chargesIndexPct: f('chargesIndexPct', 2),
+      appreciationPct: f('appreciationPct', 1),
+      holdYears: i('holdYears', 20),
+      landSharePct: f('landSharePct', 15),
+    );
+  }
+}
+
+/// Une année de la projection (centimes).
+class ProjectionYear {
+  const ProjectionYear({
+    required this.year,
+    required this.rents,
+    required this.charges,
+    required this.interest,
+    required this.loanPayments,
+    required this.amortization,
+    required this.taxableIncome,
+    required this.tax,
+    required this.cashflowBeforeTax,
+    required this.cashflowAfterTax,
+    required this.remainingLoan,
+  });
+
+  final int year;
+
+  /// Loyers encaissés (après vacance).
+  final int rents;
+
+  /// Charges non récupérables (gestion incluse).
+  final int charges;
+  final int interest;
+
+  /// Échéances du prêt (capital + intérêts + assurance).
+  final int loanPayments;
+  final int amortization;
+  final int taxableIncome;
+  final int tax;
+  final int cashflowBeforeTax;
+  final int cashflowAfterTax;
+  final int remainingLoan;
+}
+
+/// Résultats d'une simulation.
+class RentabilityResult {
+  RentabilityResult(this.inputs) {
+    _compute();
+  }
+
+  final RentabilityInputs inputs;
+  late final List<ProjectionYear> years;
+
+  /// Prix de revente estimé en fin de détention.
+  late final int resaleCents;
+
+  /// Enrichissement net en fin de détention : revente − capital restant dû
+  /// + cash-flows cumulés − apport.
+  late final int netGainCents;
+
+  /// Taux de rendement interne sur l'apport (null si non calculable).
+  late final double? irr;
+
+  RentabilityInputs get i => inputs;
+
+  int get annualRentCents => i.monthlyRentCents * 12;
+
+  /// Rendement brut : loyers annuels / coût total.
+  double get grossYield =>
+      i.totalCostCents == 0 ? 0 : annualRentCents / i.totalCostCents;
+
+  ProjectionYear get firstYear => years.first;
+
+  /// Rendement net de charges (année 1).
+  double get netYield => i.totalCostCents == 0
+      ? 0
+      : (firstYear.rents - firstYear.charges) / i.totalCostCents;
+
+  /// Rendement net d'impôt (année 1).
+  double get netNetYield => i.totalCostCents == 0
+      ? 0
+      : (firstYear.rents - firstYear.charges - firstYear.tax) /
+            i.totalCostCents;
+
+  int get monthlyCashflowBeforeTax =>
+      (firstYear.cashflowBeforeTax / 12).round();
+  int get monthlyCashflowAfterTax => (firstYear.cashflowAfterTax / 12).round();
+
+  /// Prix au-delà duquel le cash-flow avant impôt devient négatif, à
+  /// financement identique (prix « d'équilibre »), null si non pertinent.
+  int? get breakEvenPriceCents {
+    if (i.priceCents == 0) return null;
+    var lo = 0, hi = i.priceCents * 3;
+    int cf(int price) =>
+        RentabilityResult._firstYearCashflow(i.copyWith(priceCents: price));
+    if (cf(lo) < 0) return null;
+    for (var k = 0; k < 40; k++) {
+      final mid = (lo + hi) ~/ 2;
+      if (cf(mid) >= 0) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    return lo;
+  }
+
+  static int _firstYearCashflow(RentabilityInputs i) =>
+      RentabilityResult(i).firstYear.cashflowBeforeTax;
+
+  int _annualCharges(int year, int rents) {
+    final idx = math.pow(1 + i.chargesIndexPct / 100, year - 1);
+    final fixed =
+        (i.propertyTaxCents +
+            i.insuranceCents +
+            i.coproChargesCents +
+            i.maintenanceCents +
+            i.otherChargesCents) *
+        idx;
+    return (fixed + rents * i.managementPct / 100).round();
+  }
+
+  /// Amortissements de l'année (LMNP réel, IS) : bâti sur 30 ans, travaux sur
+  /// 15 ans, mobilier sur 7 ans, frais d'acquisition sur 1 an... simplifié :
+  /// frais de notaire et d'agence amortis avec le bâti.
+  int _amortization(int year) {
+    if (!i.regime.amortizes) return 0;
+    final building =
+        (i.priceCents + i.effectiveNotaryFeesCents + i.agencyFeesCents) *
+        (1 - i.landSharePct / 100);
+    var a = 0.0;
+    if (year <= 30) a += building / 30;
+    if (year <= 15) a += i.worksCents / 15;
+    if (year <= 7) a += i.furnitureCents / 7;
+    return a.round();
+  }
+
+  int _tax(int rents, int charges, int interest, int insurance, int amort) {
+    final irRate = (i.marginalTaxPct + RentabilityInputs.socialTaxPct) / 100;
+    switch (i.regime) {
+      case TaxRegime.microFoncier:
+        return (rents * 0.7 * irRate).round();
+      case TaxRegime.lmnpMicro:
+        return (rents * 0.5 * irRate).round();
+      case TaxRegime.reelFoncier:
+        final base = rents - charges - interest - insurance;
+        return base <= 0 ? 0 : (base * irRate).round();
+      case TaxRegime.lmnpReel:
+        final base = rents - charges - interest - insurance - amort;
+        return base <= 0 ? 0 : (base * irRate).round();
+      case TaxRegime.sciIs:
+        final base = rents - charges - interest - insurance - amort;
+        if (base <= 0) return 0;
+        const threshold = 4250000; // 42 500 € à 15 %
+        final low = math.min(base, threshold);
+        return (low * 0.15 + (base - low) * 0.25).round();
+    }
+  }
+
+  /// Valeur de l'impôt dans un tableau « avant/après » : base imposable.
+  int _taxable(int rents, int charges, int interest, int insurance, int amort) {
+    switch (i.regime) {
+      case TaxRegime.microFoncier:
+        return (rents * 0.7).round();
+      case TaxRegime.lmnpMicro:
+        return (rents * 0.5).round();
+      case TaxRegime.reelFoncier:
+        return rents - charges - interest - insurance;
+      case TaxRegime.lmnpReel:
+      case TaxRegime.sciIs:
+        return math.max(0, rents - charges - interest - insurance - amort);
+    }
+  }
+
+  void _compute() {
+    final loan = i.loan;
+    final n = math.max(1, i.holdYears);
+    final list = <ProjectionYear>[];
+    for (var y = 1; y <= n; y++) {
+      final rentIdx = math.pow(1 + i.rentIndexPct / 100, y - 1);
+      final rents = (annualRentCents * rentIdx * (1 - i.vacancyPct / 100))
+          .round();
+      final charges = _annualCharges(y, rents);
+      final lt = y <= i.loanYears
+          ? loan.yearTotals(y)
+          : (interest: 0, principal: 0, insurance: 0, payments: 0);
+      final amort = _amortization(y);
+      final tax = _tax(rents, charges, lt.interest, lt.insurance, amort);
+      final before = rents - charges - lt.payments;
+      list.add(
+        ProjectionYear(
+          year: y,
+          rents: rents,
+          charges: charges,
+          interest: lt.interest,
+          loanPayments: lt.payments,
+          amortization: amort,
+          taxableIncome: _taxable(
+            rents,
+            charges,
+            lt.interest,
+            lt.insurance,
+            amort,
+          ),
+          tax: tax,
+          cashflowBeforeTax: before,
+          cashflowAfterTax: before - tax,
+          remainingLoan: loan.remainingAfter(y * 12),
+        ),
+      );
+    }
+    years = list;
+    resaleCents = (i.priceCents * math.pow(1 + i.appreciationPct / 100, n))
+        .round();
+    final cumulated = list.fold(0, (s, y) => s + y.cashflowAfterTax);
+    netGainCents =
+        resaleCents - list.last.remainingLoan + cumulated - i.downPaymentCents;
+    final flows = <double>[
+      -i.downPaymentCents.toDouble(),
+      for (final y in list) y.cashflowAfterTax.toDouble(),
+    ];
+    flows[flows.length - 1] += (resaleCents - list.last.remainingLoan)
+        .toDouble();
+    irr = i.downPaymentCents <= 0 ? null : internalRateOfReturn(flows);
+  }
+}
