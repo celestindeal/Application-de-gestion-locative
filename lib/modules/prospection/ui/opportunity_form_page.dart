@@ -177,7 +177,7 @@ class _OpportunityFormPageState extends ConsumerState<OpportunityFormPage> {
                   ),
                   FieldRow(
                     children: [
-                      _dropdown<OpportunityStatus>(
+                      AppDropdown<OpportunityStatus>(
                         label: 'Étape',
                         value: _status,
                         items: {
@@ -185,7 +185,7 @@ class _OpportunityFormPageState extends ConsumerState<OpportunityFormPage> {
                         },
                         onChanged: (v) => setState(() => _status = v!),
                       ),
-                      _dropdown<String?>(
+                      AppDropdown<String?>(
                         label: 'Recherche',
                         value: _searchId,
                         items: {
@@ -290,29 +290,4 @@ class _OpportunityFormPageState extends ConsumerState<OpportunityFormPage> {
             ),
     );
   }
-
-  Widget _dropdown<T>({
-    required String label,
-    required T value,
-    required Map<T, String> items,
-    required ValueChanged<T?> onChanged,
-  }) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
-    child: DropdownButtonFormField<T>(
-      initialValue: value,
-      isExpanded: true,
-      decoration: InputDecoration(
-        labelText: label,
-        border: const OutlineInputBorder(),
-      ),
-      items: [
-        for (final e in items.entries)
-          DropdownMenuItem(
-            value: e.key,
-            child: Text(e.value, overflow: TextOverflow.ellipsis),
-          ),
-      ],
-      onChanged: onChanged,
-    ),
-  );
 }
