@@ -6,7 +6,12 @@ import 'shell.dart';
 
 /// Toutes les routes de l'application : une branche de navigation par
 /// module déclaré dans [appModules].
+/// Navigateur racine (boîtes de dialogue hors d'un écran, ex. envoi de
+/// mail en version de test).
+final rootNavigatorKey = GlobalKey<NavigatorState>();
+
 final appRouter = GoRouter(
+  navigatorKey: rootNavigatorKey,
   initialLocation: '/',
   redirect: (context, state) {
     // Anciennes adresses (avant la refonte) : marque-pages, liens.

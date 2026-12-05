@@ -9,7 +9,9 @@ import '../modules/patrimoine/lot_migration.dart';
 import '../modules/patrimoine/models/property.dart';
 import '../modules/patrimoine/patrimoine_providers.dart';
 import '../modules/societes/societes_providers.dart';
+import '../services/gmail_service.dart';
 import 'router.dart';
+import 'test_mail_guard.dart';
 
 class GestionLocativeApp extends ConsumerStatefulWidget {
   const GestionLocativeApp({super.key});
@@ -27,6 +29,13 @@ class _GestionLocativeAppState extends ConsumerState<GestionLocativeApp> {
     // Synchronisation avec le serveur : au démarrage, toutes les 30 s, et au
     // retour dans l'app.
     final sync = ref.read(syncServiceProvider)..start();
+    if (AppEnv.isTest) {
+      ref.read(gmailServiceProvider).testGuard = (message, self) async {
+        final context = rootNavigatorKey.currentContext;
+        if (context == null) return null;
+        return confirmTestMail(context, message, self);
+      };
+    }
     _lifecycle = AppLifecycleListener(onResume: sync.syncNow);
   }
 

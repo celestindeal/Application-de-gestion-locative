@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 
+import '../core/env.dart';
 import '../data/providers.dart';
 import '../data/settings_repository.dart';
 import '../modules/parametres/models/landlord_settings.dart';
@@ -88,8 +89,32 @@ class GmailService {
     }
   }
 
-  Future<void> send(MimeMessage message, {String? token}) async {
+  /// Version de test : appelé avant chaque envoi à quelqu'un d'autre que
+  /// soi. Renvoie le message à envoyer (redirigé vers [self]) ou null pour
+  /// ne rien envoyer. Branché sur une boîte de dialogue par l'application.
+  Future<MimeMessage?> Function(MimeMessage message, String self)? testGuard;
+
+  /// Envoie [message] et renvoie les destinataires réels.
+  ///
+  /// En version de test, aucun mail ne part chez un locataire : on propose
+  /// de l'envoyer à sa propre adresse Gmail, ou de ne pas l'envoyer.
+  Future<List<String>> send(MimeMessage message, {String? token}) async {
     token ??= await accessToken();
+    if (AppEnv.isTest) {
+      final self = (await _settings.get()).email.trim().toLowerCase();
+      final others = [
+        ...message.to,
+        ...message.bcc,
+      ].any((a) => a.trim().toLowerCase() != self);
+      if (others) {
+        final guard = testGuard;
+        final redirected = guard == null ? null : await guard(message, self);
+        if (redirected == null) {
+          throw GmailException('Envoi annulé (version de test).');
+        }
+        message = redirected;
+      }
+    }
     var response = await _post(token, message);
     if (response.statusCode == 401) {
       // Jeton expiré ou révoqué : on en redemande un.
@@ -108,6 +133,7 @@ class GmailService {
         'Échec de l\'envoi (${response.statusCode}) : $detail',
       );
     }
+    return message.to;
   }
 
   Future<http.Response> _post(String token, MimeMessage message) => http.post(

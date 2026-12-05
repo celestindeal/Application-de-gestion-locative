@@ -180,11 +180,8 @@ class ReceiptService {
         ),
       ],
     );
-    await gmail.send(message, token: token);
-    final updated = payment.copyWith(
-      sentAt: DateTime.now(),
-      sentTo: recipients,
-    );
+    final sentTo = await gmail.send(message, token: token);
+    final updated = payment.copyWith(sentAt: DateTime.now(), sentTo: sentTo);
     await payments.save(updated);
     return updated;
   }
