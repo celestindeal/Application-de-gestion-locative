@@ -2,6 +2,7 @@ import '../../../core/format.dart';
 import '../../../data/entity.dart';
 import '../../../data/entity_type.dart';
 import '../../../data/sync/sync_queue.dart';
+import 'lease_contract.dart';
 
 /// Un bail : relie un bien à un ou plusieurs locataires, avec les montants.
 class Lease implements Entity {
@@ -30,6 +31,7 @@ class Lease implements Entity {
     this.previousRentCents,
     this.worksDescription = '',
     this.specialConditions = '',
+    this.contract = const LeaseContract(),
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
@@ -62,7 +64,7 @@ class Lease implements Entity {
   // Clauses du contrat de bail (document généré). Vide = laissé en blanc
   // sur le document, à compléter à la main.
 
-  /// Durée du bail en mois (null = durée légale : 3 ans, 1 an meublé).
+  /// Durée du bail en mois (null = durée minimale légale du régime).
   final int? durationMonths;
 
   /// Trimestre de référence de l'IRL (ex. « 2e trimestre 2026 »).
@@ -89,14 +91,10 @@ class Lease implements Entity {
 
   /// Conditions particulières.
   final String specialConditions;
-  final DateTime createdAt;
 
-  /// Durée effective : celle du bail, sinon la durée légale minimale
-  /// (meublé 1 an ; vide 3 ans, 6 ans si le bailleur est une société).
-  int effectiveDurationMonths({
-    required bool furnished,
-    required bool companyLandlord,
-  }) => durationMonths ?? (furnished ? 12 : (companyLandlord ? 72 : 36));
+  /// Autres clauses du contrat de bail généré.
+  final LeaseContract contract;
+  final DateTime createdAt;
 
   int get totalCents => rentCents + chargesCents;
 
@@ -201,6 +199,47 @@ class Lease implements Entity {
     previousRentCents: previousRentCents,
     worksDescription: worksDescription,
     specialConditions: specialConditions,
+    contract: contract,
+    createdAt: createdAt,
+  );
+
+  /// Même bail avec d'autres clauses de contrat.
+  Lease withDocumentTerms({
+    required int? durationMonths,
+    required String irlQuarter,
+    required double? irlValue,
+    required bool chargesFlat,
+    required String paymentMethod,
+    required int? previousRentCents,
+    required String worksDescription,
+    required String specialConditions,
+    required LeaseContract contract,
+  }) => Lease(
+    id: id,
+    propertyId: propertyId,
+    tenantIds: tenantIds,
+    startDate: startDate,
+    endDate: endDate,
+    rentCents: rentCents,
+    chargesCents: chargesCents,
+    dueDay: dueDay,
+    paymentDay: paymentDay,
+    sendReceipts: sendReceipts,
+    depositCents: depositCents,
+    notes: notes,
+    durationMonths: durationMonths,
+    irlQuarter: irlQuarter,
+    irlValue: irlValue,
+    chargesFlat: chargesFlat,
+    paymentMethod: paymentMethod,
+    tenseZone: tenseZone,
+    referenceRentCents: referenceRentCents,
+    majoredReferenceRentCents: majoredReferenceRentCents,
+    rentSupplementCents: rentSupplementCents,
+    previousRentCents: previousRentCents,
+    worksDescription: worksDescription,
+    specialConditions: specialConditions,
+    contract: contract,
     createdAt: createdAt,
   );
 
@@ -230,6 +269,7 @@ class Lease implements Entity {
     'previousRentCents': previousRentCents,
     'worksDescription': worksDescription,
     'specialConditions': specialConditions,
+    'contract': contract.toJson(),
     'createdAt': createdAt.toIso8601String(),
   };
 
@@ -260,6 +300,7 @@ class Lease implements Entity {
     previousRentCents: (json['previousRentCents'] as num?)?.toInt(),
     worksDescription: json['worksDescription'] as String? ?? '',
     specialConditions: json['specialConditions'] as String? ?? '',
+    contract: LeaseContract.fromJson(json['contract']),
     createdAt: Dates.tryParseIso(json['createdAt']),
   );
 }

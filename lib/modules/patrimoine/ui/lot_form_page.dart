@@ -7,12 +7,22 @@ import '../../../core/ui/form_fields.dart';
 import '../../../core/format.dart';
 import '../../../core/ui/widgets.dart';
 import '../models/building.dart';
+import '../models/lease_info.dart';
 import '../models/property.dart';
 import '../patrimoine_providers.dart';
+import 'furniture_editor.dart';
 
 class LotFormPage extends ConsumerStatefulWidget {
-  const LotFormPage({super.key, this.propertyId, this.buildingId});
+  const LotFormPage({
+    super.key,
+    this.propertyId,
+    this.buildingId,
+    this.returnTo,
+  });
   final String? propertyId;
+
+  /// Page où revenir après l'enregistrement (sinon la fiche du lot).
+  final String? returnTo;
 
   /// Immeuble proposé à la création (depuis la fiche immeuble).
   final String? buildingId;
@@ -38,6 +48,20 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
   final _privateAnnexes = TextEditingController();
   final _commonAreas = TextEditingController();
   final _itAccess = TextEditingController();
+  final _fiscalId = TextEditingController();
+  final _buildingPart = TextEditingController();
+  final _staircase = TextEditingController();
+  final _heatingSplit = TextEditingController();
+  final _hotWaterSplit = TextEditingController();
+  final _dpeNumber = TextEditingController();
+  final _energyMin = TextEditingController();
+  final _energyMax = TextEditingController();
+  final _energyYear = TextEditingController();
+  final _height = TextEditingController();
+  DateTime? _dpeDate;
+  bool? _electricityOld;
+  GasInstallation _gas = GasInstallation.unknown;
+  List<FurnitureItem> _furniture = const [];
   String _heating = '';
   String _hotWater = '';
   String _energyClass = '';
@@ -84,9 +108,26 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
         _privateAnnexes.text = p.privateAnnexes;
         _commonAreas.text = p.commonAreas;
         _itAccess.text = p.itAccess;
-        _heating = p.heating;
-        _hotWater = p.hotWater;
-        _energyClass = p.energyClass;
+        final li = p.leaseInfo;
+        _fiscalId.text = li.fiscalId;
+        _buildingPart.text = li.buildingPart;
+        _staircase.text = li.staircase;
+        _heatingSplit.text = li.heatingSplit;
+        _hotWaterSplit.text = li.hotWaterSplit;
+        _dpeNumber.text = li.dpeNumber;
+        _energyMin.text = li.energyCostMinEuros?.toString() ?? '';
+        _energyMax.text = li.energyCostMaxEuros?.toString() ?? '';
+        _energyYear.text = li.energyPriceYear?.toString() ?? '';
+        _height.text = li.ceilingHeight?.toString().replaceAll('.', ',') ?? '';
+        _dpeDate = li.dpeDate;
+        _electricityOld = li.electricityOver15Years;
+        _gas = li.gas;
+        _furniture = li.furniture;
+        String keep(String v, Set<String> allowed) =>
+            allowed.contains(v) ? v : '';
+        _heating = keep(p.heating, {'individuel', 'collectif'});
+        _hotWater = keep(p.hotWater, {'individuelle', 'collective'});
+        _energyClass = keep(p.energyClass, {...'ABCDEFG'.split('')});
         _type = p.type;
         _furnished = p.furnished;
         _purchaseDate = p.purchaseDate;
@@ -122,6 +163,16 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
       _privateAnnexes,
       _commonAreas,
       _itAccess,
+      _fiscalId,
+      _buildingPart,
+      _staircase,
+      _heatingSplit,
+      _hotWaterSplit,
+      _dpeNumber,
+      _energyMin,
+      _energyMax,
+      _energyYear,
+      _height,
     ]) {
       c.dispose();
     }
@@ -154,12 +205,30 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
       heating: _heating,
       hotWater: _hotWater,
       energyClass: _energyClass,
+      leaseInfo: DwellingInfo(
+        fiscalId: _fiscalId.text.replaceAll(' ', ''),
+        buildingPart: _buildingPart.text.trim(),
+        staircase: _staircase.text.trim(),
+        heatingSplit: _heatingSplit.text.trim(),
+        hotWaterSplit: _hotWaterSplit.text.trim(),
+        dpeDate: _dpeDate,
+        dpeNumber: _dpeNumber.text.trim(),
+        energyCostMinEuros: int.tryParse(_energyMin.text.trim()),
+        energyCostMaxEuros: int.tryParse(_energyMax.text.trim()),
+        energyPriceYear: int.tryParse(_energyYear.text.trim()),
+        ceilingHeight: double.tryParse(
+          _height.text.replaceAll(',', '.').trim(),
+        ),
+        electricityOver15Years: _electricityOld,
+        gas: _gas,
+        furniture: _furniture,
+      ),
       createdAt: _existing?.createdAt,
     );
     await ref.read(propertyRepositoryProvider).save(property);
     if (!mounted) return;
     showMessage(context, _isEdit ? 'Lot mis à jour' : 'Lot ajouté');
-    context.go('/lots/${property.id}');
+    context.go(widget.returnTo ?? '/lots/${property.id}');
   }
 
   @override
@@ -272,24 +341,52 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
                       value: _furnished,
                       onChanged: (v) => setState(() => _furnished = v),
                     ),
-                    const SectionTitle('Description pour le bail (facultatif)'),
+                    const SectionTitle('Pour le contrat de bail'),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        'Ces informations sont exigées par le contrat type. '
+                        "S'il n'y a rien (pas de cave, pas de balcon…), "
+                        'écrivez « Néant ».',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                    AppTextField(
+                      controller: _fiscalId,
+                      label: 'Identifiant fiscal du logement (12 chiffres)',
+                      hint:
+                          'impots.gouv › Gérer mes biens immobiliers, ou avis '
+                          'de taxe foncière',
+                      keyboardType: TextInputType.number,
+                      validator: (v) {
+                        final t = (v ?? '').replaceAll(' ', '');
+                        return t.isEmpty || RegExp(r'^\d{12}$').hasMatch(t)
+                            ? null
+                            : '12 chiffres attendus';
+                      },
+                    ),
                     FieldRow(
                       children: [
                         AppTextField(
-                          controller: _door,
-                          label: 'N° de porte / lot',
+                          controller: _buildingPart,
+                          label: 'Bâtiment',
                         ),
-                        AppDropdown<String>(
-                          label: 'Classe énergie (DPE)',
-                          value: _energyClass,
-                          items: {
-                            '': '—',
-                            for (final c in 'ABCDEFG'.split('')) c: c,
-                          },
-                          onChanged: (v) =>
-                              setState(() => _energyClass = v ?? ''),
-                        ),
+                        AppTextField(controller: _staircase, label: 'Escalier'),
+                        AppTextField(controller: _door, label: 'N° de porte'),
                       ],
+                    ),
+                    AppTextField(
+                      controller: _otherParts,
+                      label: 'Autres parties du logement',
+                      hint: 'Ex. balcon, terrasse, grenier — ou Néant',
+                    ),
+                    AppTextField(
+                      controller: _equipment,
+                      label: 'Éléments d’équipement du logement',
+                      hint:
+                          'Ex. cuisine équipée (plaques, four, hotte), salle '
+                          'd’eau avec douche, WC',
+                      maxLines: 2,
                     ),
                     FieldRow(
                       children: [
@@ -315,35 +412,129 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
                         ),
                       ],
                     ),
-                    AppTextField(
-                      controller: _otherParts,
-                      label: 'Autres parties du logement',
-                      hint: 'Ex. balcon, terrasse, grenier',
-                    ),
-                    AppTextField(
-                      controller: _equipment,
-                      label: 'Équipements',
-                      hint:
-                          'Ex. cuisine équipée (plaques, four, hotte), douche',
-                      maxLines: 2,
-                    ),
+                    if (_heating == 'collectif')
+                      AppTextField(
+                        controller: _heatingSplit,
+                        label:
+                            'Chauffage collectif : répartition de la '
+                            'consommation',
+                        hint:
+                            'Ex. au tantième de copropriété, compteurs '
+                            'individuels…',
+                      ),
+                    if (_hotWater == 'collective')
+                      AppTextField(
+                        controller: _hotWaterSplit,
+                        label:
+                            'Eau chaude collective : répartition de la '
+                            'consommation',
+                        hint: 'Ex. compteur d’eau chaude individuel',
+                      ),
                     FieldRow(
                       children: [
                         AppTextField(
                           controller: _privateAnnexes,
                           label: 'Locaux privatifs (cave, parking…)',
+                          hint: 'Ex. cave n° 12 — ou Néant',
                         ),
                         AppTextField(
                           controller: _commonAreas,
-                          label: 'Parties communes (local vélos…)',
+                          label: 'Parties communes',
+                          hint: 'Ex. local vélos, ascenseur — ou Néant',
                         ),
                       ],
                     ),
                     AppTextField(
                       controller: _itAccess,
                       label: 'Internet / TV',
-                      hint: 'Ex. fibre optique',
+                      hint: 'Ex. raccordement fibre, prise TV — ou Néant',
                     ),
+                    AppTextField(
+                      controller: _height,
+                      label: 'Hauteur sous plafond (contrôle de décence)',
+                      suffixText: 'm',
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                    ),
+                    const SectionTitle('Diagnostics'),
+                    FieldRow(
+                      children: [
+                        AppDropdown<String>(
+                          label: 'Classe énergie (DPE)',
+                          value: _energyClass,
+                          items: {
+                            '': '—',
+                            for (final c in 'ABCDEFG'.split('')) c: c,
+                          },
+                          onChanged: (v) =>
+                              setState(() => _energyClass = v ?? ''),
+                        ),
+                        DateField(
+                          label: 'Date du DPE',
+                          value: _dpeDate,
+                          clearable: true,
+                          onChanged: (d) => setState(() => _dpeDate = d),
+                        ),
+                        AppTextField(
+                          controller: _dpeNumber,
+                          label: 'N° ADEME du DPE',
+                        ),
+                      ],
+                    ),
+                    FieldRow(
+                      children: [
+                        AppTextField(
+                          controller: _energyMin,
+                          label: 'Dépenses d’énergie : minimum',
+                          suffixText: '€/an',
+                          keyboardType: TextInputType.number,
+                        ),
+                        AppTextField(
+                          controller: _energyMax,
+                          label: 'maximum',
+                          suffixText: '€/an',
+                          keyboardType: TextInputType.number,
+                        ),
+                        AppTextField(
+                          controller: _energyYear,
+                          label: 'Prix de l’énergie de l’année',
+                          hint: 'Ex. 2025 (indiqué sur le DPE)',
+                          keyboardType: TextInputType.number,
+                        ),
+                      ],
+                    ),
+                    FieldRow(
+                      children: [
+                        AppDropdown<bool?>(
+                          label: 'Installation électrique',
+                          value: _electricityOld,
+                          items: const {
+                            null: 'Non renseigné',
+                            false: 'Moins de 15 ans',
+                            true: 'Plus de 15 ans',
+                          },
+                          onChanged: (v) => setState(() => _electricityOld = v),
+                        ),
+                        AppDropdown<GasInstallation>(
+                          label: 'Gaz',
+                          value: _gas,
+                          items: {
+                            for (final g in GasInstallation.values) g: g.label,
+                          },
+                          onChanged: (v) => setState(
+                            () => _gas = v ?? GasInstallation.unknown,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (_furnished) ...[
+                      const SectionTitle('Inventaire du mobilier (meublé)'),
+                      FurnitureEditor(
+                        initial: _furniture,
+                        onChanged: (f) => _furniture = f,
+                      ),
+                    ],
                     const SectionTitle('Acquisition (facultatif)'),
                     FieldRow(
                       children: [

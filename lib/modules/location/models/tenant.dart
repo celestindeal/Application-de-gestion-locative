@@ -14,6 +14,8 @@ class Tenant implements Entity {
     this.notes = '',
     this.birthDate,
     this.birthPlace = '',
+    this.student = false,
+    this.scholarship = false,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
@@ -31,6 +33,10 @@ class Tenant implements Entity {
   /// Date et lieu de naissance (identification sur le contrat de bail).
   final DateTime? birthDate;
   final String birthPlace;
+
+  /// Étudiant (bail meublé de 9 mois, règles de caution) et boursier.
+  final bool student;
+  final bool scholarship;
   final DateTime createdAt;
 
   /// "Jean DUPONT"
@@ -48,6 +54,10 @@ class Tenant implements Entity {
     String? email,
     String? phone,
     String? notes,
+    DateTime? birthDate,
+    String? birthPlace,
+    bool? student,
+    bool? scholarship,
   }) => Tenant(
     id: id,
     civility: civility ?? this.civility,
@@ -56,8 +66,10 @@ class Tenant implements Entity {
     email: email ?? this.email,
     phone: phone ?? this.phone,
     notes: notes ?? this.notes,
-    birthDate: birthDate,
-    birthPlace: birthPlace,
+    birthDate: birthDate ?? this.birthDate,
+    birthPlace: birthPlace ?? this.birthPlace,
+    student: student ?? this.student,
+    scholarship: scholarship ?? this.scholarship,
     createdAt: createdAt,
   );
 
@@ -72,6 +84,8 @@ class Tenant implements Entity {
     'notes': notes,
     'birthDate': birthDate == null ? null : Dates.isoDate(birthDate!),
     'birthPlace': birthPlace,
+    'student': student,
+    'scholarship': scholarship,
     'createdAt': createdAt.toIso8601String(),
   };
 
@@ -85,6 +99,8 @@ class Tenant implements Entity {
     notes: json['notes'] as String? ?? '',
     birthDate: Dates.tryParseIso(json['birthDate']),
     birthPlace: json['birthPlace'] as String? ?? '',
+    student: json['student'] as bool? ?? false,
+    scholarship: json['scholarship'] as bool? ?? false,
     createdAt: Dates.tryParseIso(json['createdAt']),
   );
 }

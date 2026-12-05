@@ -8,11 +8,15 @@ import '../../../core/ui/ui.dart';
 import '../../societes/models/company.dart';
 import '../../societes/societes_providers.dart';
 import '../models/building.dart';
+import '../models/lease_info.dart';
 import '../patrimoine_providers.dart';
 
 class BuildingFormPage extends ConsumerStatefulWidget {
-  const BuildingFormPage({super.key, this.buildingId});
+  const BuildingFormPage({super.key, this.buildingId, this.returnTo});
   final String? buildingId;
+
+  /// Page où revenir après l'enregistrement (sinon la fiche immeuble).
+  final String? returnTo;
 
   @override
   ConsumerState<BuildingFormPage> createState() => _BuildingFormPageState();
@@ -28,6 +32,17 @@ class _BuildingFormPageState extends ConsumerState<BuildingFormPage> {
   final _price = TextEditingController();
   final _costs = TextEditingController();
   final _notes = TextEditingController();
+  final _permitRef = TextEditingController();
+  final List<(TextEditingController, TextEditingController)> _coLandlords = [];
+  bool? _collective;
+  String _period = '';
+  bool? _tenseZone;
+  bool? _rentControl;
+  RentalPermit _permit = RentalPermit.unknown;
+  bool _easement = false;
+  bool _noiseZone = false;
+  DateTime? _erpDate;
+  bool _mandate = false;
   BuildingStatus _status = BuildingStatus.location;
   bool _coOwnership = false;
   DateTime? _purchaseDate;
@@ -73,6 +88,25 @@ class _BuildingFormPageState extends ConsumerState<BuildingFormPage> {
         _coOwnership = b.coOwnership;
         _purchaseDate = b.purchaseDate;
         _companyId = b.companyId;
+        final li = b.leaseInfo;
+        _collective = li.collective;
+        _period = constructionPeriods.contains(li.constructionPeriod)
+            ? li.constructionPeriod
+            : '';
+        _tenseZone = li.tenseZone;
+        _rentControl = li.rentControl;
+        _permit = li.rentalPermit;
+        _permitRef.text = li.rentalPermitRef;
+        _easement = li.mainResidenceEasement;
+        _noiseZone = li.noiseZone;
+        _erpDate = li.erpDate;
+        _mandate = li.coLandlordsMandate;
+        for (final c in li.coLandlords) {
+          _coLandlords.add((
+            TextEditingController(text: c.name),
+            TextEditingController(text: c.address),
+          ));
+        }
       }
     }
     if (mounted) setState(() => _loading = false);
@@ -89,6 +123,8 @@ class _BuildingFormPageState extends ConsumerState<BuildingFormPage> {
       _price,
       _costs,
       _notes,
+      _permitRef,
+      for (final (a, b) in _coLandlords) ...[a, b],
     ]) {
       c.dispose();
     }
@@ -125,12 +161,177 @@ class _BuildingFormPageState extends ConsumerState<BuildingFormPage> {
       purchasePriceCents: Money.parse(_price.text),
       acquisitionCostsCents: Money.parse(_costs.text),
       notes: _notes.text.trim(),
+      leaseInfo: BuildingLeaseInfo(
+        collective: _collective,
+        constructionPeriod: _period,
+        tenseZone: _tenseZone,
+        rentControl: _rentControl,
+        rentalPermit: _permit,
+        rentalPermitRef: _permitRef.text.trim(),
+        mainResidenceEasement: _easement,
+        noiseZone: _noiseZone,
+        erpDate: _erpDate,
+        coLandlords: [
+          for (final (n, a) in _coLandlords)
+            if (n.text.trim().isNotEmpty)
+              CoLandlord(name: n.text.trim(), address: a.text.trim()),
+        ],
+        coLandlordsMandate: _mandate,
+      ),
       createdAt: _existing?.createdAt,
     );
     await ref.read(buildingRepositoryProvider).save(building);
     if (!mounted) return;
     showMessage(context, _isEdit ? 'Immeuble mis à jour' : 'Immeuble ajouté');
-    context.go('/patrimoine/${building.id}');
+    context.go(widget.returnTo ?? '/patrimoine/${building.id}');
+  }
+
+  List<Widget> _leaseSection(BuildContext context) {
+    const yesNo = {null: 'Non renseigné', true: 'Oui', false: 'Non'};
+    final personal =
+        _companyId == null ||
+        _companyId == Company.personalId ||
+        _companies.any((c) => c.id == _companyId && c.isPersonal);
+    return [
+      const SectionTitle('Pour les contrats de bail'),
+      FieldRow(
+        children: [
+          AppDropdown<bool?>(
+            label: "Type d'habitat",
+            value: _collective,
+            items: const {
+              null: 'Non renseigné',
+              true: 'Immeuble collectif',
+              false: 'Habitat individuel',
+            },
+            onChanged: (v) => setState(() => _collective = v),
+          ),
+          AppDropdown<String>(
+            label: 'Période de construction (si année inconnue)',
+            value: _period,
+            items: {'': '—', for (final p in constructionPeriods) p: p},
+            onChanged: (v) => setState(() => _period = v ?? ''),
+          ),
+        ],
+      ),
+      FieldRow(
+        children: [
+          AppDropdown<bool?>(
+            label: 'Commune en zone tendue',
+            value: _tenseZone,
+            items: yesNo,
+            onChanged: (v) => setState(() => _tenseZone = v),
+          ),
+          AppDropdown<bool?>(
+            label: 'Encadrement des loyers',
+            value: _rentControl,
+            items: yesNo,
+            onChanged: (v) => setState(() => _rentControl = v),
+          ),
+        ],
+      ),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(
+          'Zone tendue : à vérifier sur le simulateur de service-public.fr '
+          '(« Le logement est-il situé en zone tendue ? »). L’encadrement '
+          'des loyers ne concerne que quelques villes (Paris, Lille, Lyon, '
+          'Montpellier, Bordeaux…).',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ),
+      FieldRow(
+        children: [
+          AppDropdown<RentalPermit>(
+            label: 'Permis de louer (commune)',
+            value: _permit,
+            items: {for (final r in RentalPermit.values) r: r.label},
+            onChanged: (v) =>
+                setState(() => _permit = v ?? RentalPermit.unknown),
+          ),
+          if (_permit == RentalPermit.declaration ||
+              _permit == RentalPermit.authorization)
+            AppTextField(
+              controller: _permitRef,
+              label: 'N° d’autorisation / de récépissé',
+            ),
+        ],
+      ),
+      DateField(
+        label: 'Date de l’état des risques (ERP)',
+        value: _erpDate,
+        clearable: true,
+        onChanged: (d) => setState(() => _erpDate = d),
+      ),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Servitude de résidence principale'),
+        subtitle: const Text(
+          'Art. L. 151-14-1 du code de l’urbanisme : instaurée par la '
+          'commune pour certaines constructions neuves.',
+        ),
+        value: _easement,
+        onChanged: (v) => setState(() => _easement = v),
+      ),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Zone de bruit d’un aérodrome'),
+        value: _noiseZone,
+        onChanged: (v) => setState(() => _noiseZone = v),
+      ),
+      if (personal) ...[
+        const SectionTitle('Autres propriétaires (nom propre)'),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(
+            'Couple, indivision : tous les propriétaires sont bailleurs et '
+            'signent le bail, sauf mandat écrit donné à l’un d’eux. La '
+            'personne des Paramètres est toujours bailleur.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+        for (final (n, a) in _coLandlords)
+          Row(
+            children: [
+              Expanded(
+                child: FieldRow(
+                  children: [
+                    AppTextField(
+                      controller: n,
+                      label: 'Civilité, prénom et nom',
+                    ),
+                    AppTextField(controller: a, label: 'Domicile'),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Retirer',
+                icon: const Icon(Icons.close),
+                onPressed: () =>
+                    setState(() => _coLandlords.removeWhere((e) => e.$1 == n)),
+              ),
+            ],
+          ),
+        TextButton.icon(
+          onPressed: () => setState(
+            () => _coLandlords.add((
+              TextEditingController(),
+              TextEditingController(),
+            )),
+          ),
+          icon: const Icon(Icons.person_add_alt),
+          label: const Text('Ajouter un propriétaire'),
+        ),
+        if (_coLandlords.isNotEmpty)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Mandat écrit des autres propriétaires'),
+            subtitle: const Text('Seule la personne des Paramètres signe.'),
+            value: _mandate,
+            onChanged: (v) => setState(() => _mandate = v),
+          ),
+      ],
+    ];
   }
 
   @override
@@ -253,6 +454,7 @@ class _BuildingFormPageState extends ConsumerState<BuildingFormPage> {
                       ),
                     ],
                   ),
+                  ..._leaseSection(context),
                   const SectionTitle('Notes'),
                   AppTextField(controller: _notes, label: 'Notes', maxLines: 4),
                   const SizedBox(height: 24),

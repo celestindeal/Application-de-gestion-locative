@@ -20,7 +20,10 @@ final societesModule = AppModule(
         GoRoute(path: 'nouvelle', builder: (_, _) => const CompanyFormPage()),
         GoRoute(
           path: ':id',
-          builder: (_, s) => CompanyFormPage(companyId: s.pathParameters['id']),
+          builder: (_, s) => CompanyFormPage(
+            companyId: s.pathParameters['id'],
+            returnTo: s.uri.queryParameters['retour'],
+          ),
         ),
       ],
     ),

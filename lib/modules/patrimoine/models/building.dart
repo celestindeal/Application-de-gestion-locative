@@ -2,6 +2,7 @@ import '../../../core/format.dart';
 import '../../../data/entity.dart';
 import '../../../data/entity_type.dart';
 import '../../../data/sync/sync_queue.dart';
+import 'lease_info.dart';
 
 /// Étape du cycle de vie d'un immeuble, de la recherche à la location.
 enum BuildingStatus {
@@ -34,6 +35,7 @@ class Building implements Entity {
     this.purchasePriceCents,
     this.acquisitionCostsCents,
     this.notes = '',
+    this.leaseInfo = const BuildingLeaseInfo(),
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
@@ -62,6 +64,9 @@ class Building implements Entity {
   /// Frais de notaire, d'agence, de dossier…, en centimes.
   final int? acquisitionCostsCents;
   final String notes;
+
+  /// Informations pour le contrat de bail (zone tendue, copropriétaires…).
+  final BuildingLeaseInfo leaseInfo;
   final DateTime createdAt;
 
   String get fullAddress => [
@@ -87,6 +92,7 @@ class Building implements Entity {
     int? purchasePriceCents,
     int? acquisitionCostsCents,
     String? notes,
+    BuildingLeaseInfo? leaseInfo,
   }) => Building(
     id: id,
     name: name ?? this.name,
@@ -101,6 +107,7 @@ class Building implements Entity {
     purchasePriceCents: purchasePriceCents ?? this.purchasePriceCents,
     acquisitionCostsCents: acquisitionCostsCents ?? this.acquisitionCostsCents,
     notes: notes ?? this.notes,
+    leaseInfo: leaseInfo ?? this.leaseInfo,
     createdAt: createdAt,
   );
 
@@ -119,6 +126,7 @@ class Building implements Entity {
     'purchasePriceCents': purchasePriceCents,
     'acquisitionCostsCents': acquisitionCostsCents,
     'notes': notes,
+    'leaseInfo': leaseInfo.toJson(),
     'createdAt': createdAt.toIso8601String(),
   };
 
@@ -136,6 +144,7 @@ class Building implements Entity {
     purchasePriceCents: (json['purchasePriceCents'] as num?)?.toInt(),
     acquisitionCostsCents: (json['acquisitionCostsCents'] as num?)?.toInt(),
     notes: json['notes'] as String? ?? '',
+    leaseInfo: BuildingLeaseInfo.fromJson(json['leaseInfo']),
     createdAt: Dates.tryParseIso(json['createdAt']),
   );
 }

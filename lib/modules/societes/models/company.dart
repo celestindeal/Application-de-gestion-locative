@@ -34,6 +34,12 @@ class Company implements Entity {
     this.email = '',
     this.fiscalYearEndMonth = 12,
     this.notes = '',
+    this.capitalCents,
+    this.rcsCity = '',
+    this.managerTitle = 'gérant',
+    this.managerAuthority = '',
+    this.familyCompany,
+    this.phone = '',
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
@@ -57,10 +63,36 @@ class Company implements Entity {
   /// Mois de clôture de l'exercice (12 = 31 décembre).
   final int fiscalYearEndMonth;
   final String notes;
+
+  // Mentions du contrat de bail (bailleur personne morale).
+
+  /// Capital social, en centimes.
+  final int? capitalCents;
+
+  /// Ville du greffe (RCS).
+  final String rcsCity;
+
+  /// Qualité du représentant (« gérant », « cogérant »…).
+  final String managerTitle;
+
+  /// Origine des pouvoirs du représentant (« article 15 des statuts »,
+  /// « assemblée générale du … »).
+  final String managerAuthority;
+
+  /// Société civile constituée exclusivement entre parents et alliés
+  /// jusqu'au 4e degré inclus (null = non renseigné).
+  final bool? familyCompany;
+
+  /// Téléphone portable (facultatif sur le bail).
+  final String phone;
   final DateTime createdAt;
 
   /// En nom propre, le bailleur est la personne des Paramètres.
   bool get isPersonal => kind == CompanyKind.personal;
+
+  /// Société civile immobilière (seule une société civile peut être
+  /// « familiale » au sens de la loi du 6 juillet 1989).
+  bool get isSci => kind == CompanyKind.sciIr || kind == CompanyKind.sciIs;
 
   String get fullAddress => [
     address,
@@ -78,6 +110,12 @@ class Company implements Entity {
     String? email,
     int? fiscalYearEndMonth,
     String? notes,
+    int? capitalCents,
+    String? rcsCity,
+    String? managerTitle,
+    String? managerAuthority,
+    bool? familyCompany,
+    String? phone,
   }) => Company(
     id: id,
     name: name ?? this.name,
@@ -90,6 +128,12 @@ class Company implements Entity {
     email: email ?? this.email,
     fiscalYearEndMonth: fiscalYearEndMonth ?? this.fiscalYearEndMonth,
     notes: notes ?? this.notes,
+    capitalCents: capitalCents ?? this.capitalCents,
+    rcsCity: rcsCity ?? this.rcsCity,
+    managerTitle: managerTitle ?? this.managerTitle,
+    managerAuthority: managerAuthority ?? this.managerAuthority,
+    familyCompany: familyCompany ?? this.familyCompany,
+    phone: phone ?? this.phone,
     createdAt: createdAt,
   );
 
@@ -106,6 +150,12 @@ class Company implements Entity {
     'email': email,
     'fiscalYearEndMonth': fiscalYearEndMonth,
     'notes': notes,
+    'capitalCents': capitalCents,
+    'rcsCity': rcsCity,
+    'managerTitle': managerTitle,
+    'managerAuthority': managerAuthority,
+    'familyCompany': familyCompany,
+    'phone': phone,
     'createdAt': createdAt.toIso8601String(),
   };
 
@@ -121,6 +171,12 @@ class Company implements Entity {
     email: json['email'] as String? ?? '',
     fiscalYearEndMonth: (json['fiscalYearEndMonth'] as num?)?.toInt() ?? 12,
     notes: json['notes'] as String? ?? '',
+    capitalCents: (json['capitalCents'] as num?)?.toInt(),
+    rcsCity: json['rcsCity'] as String? ?? '',
+    managerTitle: json['managerTitle'] as String? ?? 'gérant',
+    managerAuthority: json['managerAuthority'] as String? ?? '',
+    familyCompany: json['familyCompany'] as bool?,
+    phone: json['phone'] as String? ?? '',
     createdAt: Dates.tryParseIso(json['createdAt']),
   );
 }

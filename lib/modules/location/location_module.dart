@@ -32,8 +32,10 @@ final locationModule = AppModule(
           routes: [
             GoRoute(
               path: 'modifier',
-              builder: (_, s) =>
-                  TenantFormPage(tenantId: s.pathParameters['id']),
+              builder: (_, s) => TenantFormPage(
+                tenantId: s.pathParameters['id'],
+                returnTo: s.uri.queryParameters['retour'],
+              ),
             ),
           ],
         ),

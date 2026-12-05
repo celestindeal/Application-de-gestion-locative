@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/modules.dart';
+import '../location/lease_document/lease_contract_page.dart';
 import '../location/ui/lease_form_page.dart';
 import 'ui/building_form_page.dart';
 import 'ui/building_hub_page.dart';
@@ -34,8 +35,10 @@ final patrimoineModule = AppModule(
           routes: [
             GoRoute(
               path: 'modifier',
-              builder: (_, s) =>
-                  BuildingFormPage(buildingId: s.pathParameters['id']),
+              builder: (_, s) => BuildingFormPage(
+                buildingId: s.pathParameters['id'],
+                returnTo: s.uri.queryParameters['retour'],
+              ),
             ),
             GoRoute(
               path: 'lot/nouveau',
@@ -52,7 +55,10 @@ final patrimoineModule = AppModule(
       routes: [
         GoRoute(
           path: 'modifier',
-          builder: (_, s) => LotFormPage(propertyId: s.pathParameters['id']),
+          builder: (_, s) => LotFormPage(
+            propertyId: s.pathParameters['id'],
+            returnTo: s.uri.queryParameters['retour'],
+          ),
         ),
         GoRoute(
           path: 'bail/nouveau',
@@ -63,7 +69,17 @@ final patrimoineModule = AppModule(
           builder: (_, s) => LeaseFormPage(
             propertyId: s.pathParameters['id']!,
             leaseId: s.pathParameters['leaseId'],
+            returnTo: s.uri.queryParameters['retour'],
           ),
+          routes: [
+            GoRoute(
+              path: 'contrat',
+              builder: (_, s) => LeaseContractPage(
+                propertyId: s.pathParameters['id']!,
+                leaseId: s.pathParameters['leaseId']!,
+              ),
+            ),
+          ],
         ),
       ],
     ),

@@ -9,6 +9,7 @@ class LandlordSettings {
     this.postalCode = '',
     this.city = '',
     this.email = '',
+    this.phone = '',
     this.signatureCity = '',
     this.googleClientId = '',
     this.sendCopyToSelf = true,
@@ -32,6 +33,9 @@ class LandlordSettings {
 
   /// Adresse Gmail du bailleur (copie cachée des quittances).
   final String email;
+
+  /// Téléphone portable (facultatif sur le contrat de bail).
+  final String phone;
 
   /// Ville du "Fait à …" sur la quittance (par défaut la ville du bailleur).
   final String signatureCity;
@@ -74,6 +78,7 @@ class LandlordSettings {
     String? postalCode,
     String? city,
     String? email,
+    String? phone,
     String? signatureCity,
     String? googleClientId,
     bool? sendCopyToSelf,
@@ -88,6 +93,7 @@ class LandlordSettings {
     postalCode: postalCode ?? this.postalCode,
     city: city ?? this.city,
     email: email ?? this.email,
+    phone: phone ?? this.phone,
     signatureCity: signatureCity ?? this.signatureCity,
     googleClientId: googleClientId ?? this.googleClientId,
     sendCopyToSelf: sendCopyToSelf ?? this.sendCopyToSelf,
@@ -108,6 +114,7 @@ class LandlordSettings {
     'postalCode': postalCode,
     'city': city,
     'email': email,
+    'phone': phone,
     'signatureCity': signatureCity,
     'googleClientId': googleClientId,
     'sendCopyToSelf': sendCopyToSelf,
@@ -127,6 +134,7 @@ class LandlordSettings {
       postalCode: json['postalCode'] as String? ?? '',
       city: json['city'] as String? ?? '',
       email: json['email'] as String? ?? '',
+      phone: json['phone'] as String? ?? '',
       signatureCity: json['signatureCity'] as String? ?? '',
       googleClientId: json['googleClientId'] as String? ?? '',
       sendCopyToSelf: json['sendCopyToSelf'] as bool? ?? true,

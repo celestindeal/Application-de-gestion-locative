@@ -102,6 +102,14 @@ route par phases (phase 0 « fondations » faite).
 - **PDF** : les polices standard (Helvetica) n'ont pas le symbole €. On embarque Roboto
   (`assets/fonts/`, licence Apache 2.0) chargée via `rootBundle`.
 - Quittance vs reçu : paiement partiel ⇒ « reçu », jamais « quittance » (loi 89-462, art. 21).
+- **Contrat de bail** (`lib/modules/location/lease_document/`) : suit le contrat
+  type officiel (décret 2015-587, annexes 1 vide / 2 meublé, version dans
+  `LeaseRules.contractTypeVersion`, imprimée en pied de page). `lease_check.dart`
+  contrôle tout (⛔ bloque la génération, ⚠️ avertit) ; `lease_text.dart` produit
+  un `DocFile` rendu en PDF et RTF (`doc_model.dart`). Ne jamais laisser un champ
+  obligatoire vide (bloquer, ou « Néant ») ; clause résolutoire recopiée mot pour
+  mot. Données : `Property.leaseInfo`, `Building.leaseInfo`, `Lease.contract`.
+  Baux d'exemple : `LEASE_SAMPLES_DIR=<dossier> flutter test test/lease_contract_test.dart`.
 - Sauvegarde JSON (`BackupService`, format v2) : générée depuis `allEntityTypes`,
   le format v1 reste lisible. Rien à faire par entité, sauf la déclarer.
 - Quittances : le bailleur est la société propriétaire de l'immeuble (signée par

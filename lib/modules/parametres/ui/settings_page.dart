@@ -28,6 +28,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   final _postalCode = TextEditingController();
   final _city = TextEditingController();
   final _email = TextEditingController();
+  final _phone = TextEditingController();
   final _signatureCity = TextEditingController();
   final _clientId = TextEditingController();
   final _subject = TextEditingController();
@@ -49,6 +50,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     _postalCode.text = s.postalCode;
     _city.text = s.city;
     _email.text = s.email;
+    _phone.text = s.phone;
     _signatureCity.text = s.signatureCity;
     _clientId.text = s.googleClientId;
     _subject.text = s.emailSubject;
@@ -65,6 +67,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       _postalCode,
       _city,
       _email,
+      _phone,
       _signatureCity,
       _clientId,
       _subject,
@@ -87,6 +90,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       postalCode: _postalCode.text.trim(),
       city: _city.text.trim(),
       email: _email.text.trim(),
+      phone: _phone.text.trim(),
       signatureCity: _signatureCity.text.trim(),
       googleClientId: _clientId.text.trim(),
       sendCopyToSelf: _copyToSelf,
@@ -226,6 +230,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                         ),
                         AppTextField(controller: _city, label: 'Ville'),
                       ],
+                    ),
+                    AppTextField(
+                      controller: _phone,
+                      label: 'Téléphone (facultatif, pour le contrat de bail)',
+                      keyboardType: TextInputType.phone,
                     ),
                     AppTextField(
                       controller: _signatureCity,

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
 import '../../patrimoine/models/building.dart';
 import '../../patrimoine/patrimoine_providers.dart';
@@ -12,8 +13,11 @@ import '../societes_providers.dart';
 
 /// Création / fiche d'une société.
 class CompanyFormPage extends ConsumerStatefulWidget {
-  const CompanyFormPage({super.key, this.companyId});
+  const CompanyFormPage({super.key, this.companyId, this.returnTo});
   final String? companyId;
+
+  /// Page où revenir après l'enregistrement (sinon la liste).
+  final String? returnTo;
 
   @override
   ConsumerState<CompanyFormPage> createState() => _CompanyFormPageState();
@@ -29,6 +33,12 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
   final _manager = TextEditingController();
   final _email = TextEditingController();
   final _notes = TextEditingController();
+  final _capital = TextEditingController();
+  final _rcsCity = TextEditingController();
+  final _managerTitle = TextEditingController(text: 'gérant');
+  final _managerAuthority = TextEditingController();
+  final _phone = TextEditingController();
+  bool? _family;
   CompanyKind _kind = CompanyKind.sciIr;
   int _fiscalYearEndMonth = 12;
   Company? _existing;
@@ -73,6 +83,14 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
         _email.text = c.email;
         _notes.text = c.notes;
         _kind = c.kind;
+        _capital.text = c.capitalCents == null
+            ? ''
+            : Money.toInput(c.capitalCents!);
+        _rcsCity.text = c.rcsCity;
+        _managerTitle.text = c.managerTitle;
+        _managerAuthority.text = c.managerAuthority;
+        _phone.text = c.phone;
+        _family = c.familyCompany;
         _fiscalYearEndMonth = c.fiscalYearEndMonth;
       }
     }
@@ -90,6 +108,11 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
       _manager,
       _email,
       _notes,
+      _capital,
+      _rcsCity,
+      _managerTitle,
+      _managerAuthority,
+      _phone,
     ]) {
       c.dispose();
     }
@@ -110,12 +133,18 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
       email: _email.text.trim(),
       fiscalYearEndMonth: _fiscalYearEndMonth,
       notes: _notes.text.trim(),
+      capitalCents: Money.parse(_capital.text),
+      rcsCity: _rcsCity.text.trim(),
+      managerTitle: _managerTitle.text.trim(),
+      managerAuthority: _managerAuthority.text.trim(),
+      familyCompany: _family,
+      phone: _phone.text.trim(),
       createdAt: _existing?.createdAt,
     );
     await ref.read(companyRepositoryProvider).save(company);
     if (!mounted) return;
     showMessage(context, _isEdit ? 'Société mise à jour' : 'Société ajoutée');
-    context.go('/societes');
+    context.go(widget.returnTo ?? '/societes');
   }
 
   Future<void> _delete(List<Building> owned) async {
@@ -264,6 +293,75 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
                         ),
                       ],
                     ),
+                    const SectionTitle('Pour les contrats de bail'),
+                    FieldRow(
+                      children: [
+                        MoneyField(
+                          controller: _capital,
+                          label: 'Capital social',
+                        ),
+                        AppTextField(
+                          controller: _rcsCity,
+                          label: 'Ville du RCS (greffe)',
+                        ),
+                        AppTextField(
+                          controller: _phone,
+                          label: 'Téléphone portable (facultatif)',
+                          keyboardType: TextInputType.phone,
+                        ),
+                      ],
+                    ),
+                    FieldRow(
+                      children: [
+                        AppTextField(
+                          controller: _managerTitle,
+                          label: 'Qualité du représentant',
+                          hint: 'gérant, cogérant…',
+                        ),
+                        AppTextField(
+                          controller: _managerAuthority,
+                          label: 'Pouvoirs tenus de',
+                          hint: 'Ex. l’article 15 des statuts',
+                        ),
+                      ],
+                    ),
+                    if (_kind == CompanyKind.sciIr ||
+                        _kind == CompanyKind.sciIs) ...[
+                      AppDropdown<bool?>(
+                        label: 'SCI familiale',
+                        value: _family,
+                        items: const {
+                          null: 'Non renseigné',
+                          true: 'Oui : associés tous parents ou alliés',
+                          false: 'Non',
+                        },
+                        onChanged: (v) => setState(() => _family = v),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          'Familiale seulement si tous les associés sont '
+                          'parents ou alliés jusqu’au 4e degré inclus. '
+                          'Concubins et partenaires de PACS ne sont ni '
+                          'parents ni alliés : une SCI entre eux n’est pas '
+                          'familiale.',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                      if (_family == false)
+                        Card(
+                          color: Theme.of(context).colorScheme.errorContainer,
+                          child: const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: Text(
+                              'SCI non familiale : bail vide de 6 ans '
+                              'minimum, pas de congé pour reprise, et pas de '
+                              'caution personne physique (sauf locataire '
+                              'étudiant non boursier). Visale reste possible.',
+                            ),
+                          ),
+                        ),
+                    ],
                   ],
                   const SectionTitle('Notes'),
                   AppTextField(controller: _notes, label: 'Notes', maxLines: 3),

@@ -1,109 +1,112 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/platform/file_io.dart';
 import '../../../core/ui/widgets.dart';
 import '../../../data/providers.dart';
+import '../../parametres/models/landlord_settings.dart';
 import '../../patrimoine/patrimoine_providers.dart';
 import '../../societes/societes_providers.dart';
 import '../location_providers.dart';
 import '../models/lease.dart';
 import '../models/tenant.dart';
-import '../receipts/receipt_pdf.dart';
-import 'lease_pdf.dart';
+import 'doc_model.dart';
+import 'lease_doc_data.dart';
 
-/// Rassemble les informations du bail, du lot, de l'immeuble, des
-/// locataires et du bailleur pour rédiger le contrat.
-Future<LeaseDocData> loadLeaseDocData(WidgetRef ref, Lease lease) async {
-  final property = await ref
-      .read(propertyRepositoryProvider)
-      .getById(lease.propertyId);
-  if (property == null) throw StateError('Lot introuvable pour ce bail.');
+/// Données du contrat d'un bail, tenues à jour (null tant que chargement
+/// ou si le bail / le lot est introuvable).
+final leaseDocDataProvider = Provider.family<LeaseDocData?, String>((
+  ref,
+  leaseId,
+) {
+  final lease = ref
+      .watch(leasesProvider)
+      .value
+      ?.where((l) => l.id == leaseId)
+      .firstOrNull;
+  if (lease == null) return null;
+  final property = ref
+      .watch(propertiesProvider)
+      .value
+      ?.where((p) => p.id == lease.propertyId)
+      .firstOrNull;
+  if (property == null) return null;
   final building = property.buildingId == null
       ? null
-      : await ref
-            .read(buildingRepositoryProvider)
-            .getById(property.buildingId!);
+      : ref
+            .watch(buildingsProvider)
+            .value
+            ?.where((b) => b.id == property.buildingId)
+            .firstOrNull;
   final company = building == null
       ? null
-      : await ref.read(companyRepositoryProvider).getById(building.companyId);
-  final tenantRepo = ref.read(tenantRepositoryProvider);
-  final tenants = <Tenant>[
-    for (final id in lease.tenantIds) ?await tenantRepo.getById(id),
-  ];
-  final landlord = await ref.read(settingsRepositoryProvider).get();
-  final isCompany = company != null && !company.isPersonal;
+      : ref
+            .watch(companiesProvider)
+            .value
+            ?.where((c) => c.id == building.companyId)
+            .firstOrNull;
+  final allTenants = ref.watch(tenantsProvider).value ?? const <Tenant>[];
   return LeaseDocData(
     lease: lease,
     property: property,
     building: building,
-    tenants: tenants,
-    issuer: isCompany
-        ? ReceiptIssuer.fromCompany(company, landlord)
-        : ReceiptIssuer.fromLandlord(landlord),
-    companyLandlord: isCompany,
-    companyForm: isCompany ? _form(company.kind.name) : '',
-    companySiren: isCompany ? company.siren : '',
-    landlordEmail: isCompany && company.email.isNotEmpty
-        ? company.email
-        : landlord.email,
+    company: company,
+    tenants: [
+      for (final id in lease.tenantIds)
+        ?allTenants.where((t) => t.id == id).firstOrNull,
+    ],
+    landlord: ref.watch(settingsProvider).value ?? const LandlordSettings(),
   );
-}
+});
 
-String _form(String kind) => switch (kind) {
-  'sciIr' || 'sciIs' => 'SCI',
-  'sarlFamille' => 'SARL',
-  _ => '',
-};
-
-Future<Uint8List> _bytes(WidgetRef ref, Lease lease) async =>
-    buildLeasePdf(await loadLeaseDocData(ref, lease));
-
-/// Actions sur le contrat de bail (PDF pré-rempli à faire signer).
+/// Ouverture / téléchargement des documents du contrat.
 abstract final class LeaseDocActions {
-  /// Télécharge le contrat (partage sur iPhone).
-  static Future<void> download(
+  /// Ouvre le PDF dans un nouvel onglet. Synchrone volontairement :
+  /// l'onglet doit s'ouvrir pendant le clic.
+  static void viewPdf(DocFile f) =>
+      FileIO.openInNewTab(renderPdf(f), 'application/pdf');
+
+  static Future<void> downloadPdf(
     BuildContext context,
-    WidgetRef ref,
-    Lease lease,
+    DocFile f,
+    String stem,
   ) async {
     try {
-      final data = await loadLeaseDocData(ref, lease);
-      final bytes = await buildLeasePdf(data);
-      await FileIO.saveOrShare(bytes, data.fileName, 'application/pdf');
+      await FileIO.saveOrShare(
+        await renderPdf(f),
+        '$stem.pdf',
+        'application/pdf',
+      );
     } catch (e) {
       if (context.mounted) showMessage(context, '$e', error: true);
     }
   }
 
-  /// Ouvre le contrat dans un nouvel onglet. Synchrone volontairement :
-  /// l'onglet doit s'ouvrir pendant le clic.
-  static void view(WidgetRef ref, Lease lease) =>
-      FileIO.openInNewTab(_bytes(ref, lease), 'application/pdf');
+  /// Version modifiable (RTF : Word, LibreOffice, Pages).
+  static Future<void> downloadRtf(
+    BuildContext context,
+    DocFile f,
+    String stem,
+  ) async {
+    try {
+      await FileIO.saveOrShare(renderRtf(f), '$stem.rtf', 'application/rtf');
+    } catch (e) {
+      if (context.mounted) showMessage(context, '$e', error: true);
+    }
+  }
 }
 
-/// Boutons « Voir » / « Télécharger le bail ».
-class LeaseDocButtons extends ConsumerWidget {
+/// Accès à la page « Contrat de bail » (contrôle, documents, clauses).
+class LeaseDocButtons extends StatelessWidget {
   const LeaseDocButtons({super.key, required this.lease});
   final Lease lease;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Wrap(
-    spacing: 8,
-    runSpacing: 4,
-    children: [
-      OutlinedButton.icon(
-        onPressed: () => LeaseDocActions.view(ref, lease),
-        icon: const Icon(Icons.visibility_outlined, size: 18),
-        label: const Text('Voir le bail'),
-      ),
-      FilledButton.tonalIcon(
-        onPressed: () => LeaseDocActions.download(context, ref, lease),
-        icon: const Icon(Icons.download_outlined, size: 18),
-        label: const Text('Télécharger le bail'),
-      ),
-    ],
+  Widget build(BuildContext context) => FilledButton.tonalIcon(
+    onPressed: () =>
+        context.go('/lots/${lease.propertyId}/bail/${lease.id}/contrat'),
+    icon: const Icon(Icons.description_outlined, size: 18),
+    label: const Text('Contrat de bail'),
   );
 }

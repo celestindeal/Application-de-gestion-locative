@@ -2,6 +2,7 @@ import '../../../core/format.dart';
 import '../../../data/entity.dart';
 import '../../../data/entity_type.dart';
 import '../../../data/sync/sync_queue.dart';
+import 'lease_info.dart';
 
 enum PropertyType {
   appartement('Appartement'),
@@ -50,6 +51,7 @@ class Property implements Entity {
     this.privateAnnexes = '',
     this.commonAreas = '',
     this.itAccess = '',
+    this.leaseInfo = const DwellingInfo(),
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
@@ -107,6 +109,10 @@ class Property implements Entity {
 
   /// Accès aux technologies de l'information (fibre, câble…).
   final String itAccess;
+
+  /// Autres informations pour le contrat de bail (DPE, identifiant
+  /// fiscal, inventaire du mobilier…).
+  final DwellingInfo leaseInfo;
   final DateTime createdAt;
 
   String get fullAddress => [
@@ -128,6 +134,7 @@ class Property implements Entity {
     DateTime? purchaseDate,
     int? purchasePriceCents,
     String? notes,
+    DwellingInfo? leaseInfo,
   }) => Property(
     id: id,
     name: name ?? this.name,
@@ -152,6 +159,7 @@ class Property implements Entity {
     privateAnnexes: privateAnnexes,
     commonAreas: commonAreas,
     itAccess: itAccess,
+    leaseInfo: leaseInfo ?? this.leaseInfo,
     createdAt: createdAt,
   );
 
@@ -180,6 +188,7 @@ class Property implements Entity {
     'privateAnnexes': privateAnnexes,
     'commonAreas': commonAreas,
     'itAccess': itAccess,
+    'leaseInfo': leaseInfo.toJson(),
     'createdAt': createdAt.toIso8601String(),
   };
 
@@ -207,6 +216,7 @@ class Property implements Entity {
     privateAnnexes: json['privateAnnexes'] as String? ?? '',
     commonAreas: json['commonAreas'] as String? ?? '',
     itAccess: json['itAccess'] as String? ?? '',
+    leaseInfo: DwellingInfo.fromJson(json['leaseInfo']),
     createdAt: Dates.tryParseIso(json['createdAt']),
   );
 }

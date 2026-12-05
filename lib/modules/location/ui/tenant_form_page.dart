@@ -62,8 +62,11 @@ Future<Tenant?> showQuickTenantDialog(BuildContext context, WidgetRef ref) {
 }
 
 class TenantFormPage extends ConsumerStatefulWidget {
-  const TenantFormPage({super.key, this.tenantId});
+  const TenantFormPage({super.key, this.tenantId, this.returnTo});
   final String? tenantId;
+
+  /// Page où revenir après l'enregistrement (sinon la fiche).
+  final String? returnTo;
 
   @override
   ConsumerState<TenantFormPage> createState() => _TenantFormPageState();
@@ -78,6 +81,8 @@ class _TenantFormPageState extends ConsumerState<TenantFormPage> {
   final _notes = TextEditingController();
   final _birthPlace = TextEditingController();
   DateTime? _birthDate;
+  bool _student = false;
+  bool _scholarship = false;
   String _civility = '';
   Tenant? _existing;
   bool _loading = true;
@@ -105,6 +110,8 @@ class _TenantFormPageState extends ConsumerState<TenantFormPage> {
         _notes.text = t.notes;
         _birthDate = t.birthDate;
         _birthPlace.text = t.birthPlace;
+        _student = t.student;
+        _scholarship = t.scholarship;
       }
     }
     if (mounted) setState(() => _loading = false);
@@ -137,12 +144,14 @@ class _TenantFormPageState extends ConsumerState<TenantFormPage> {
       notes: _notes.text.trim(),
       birthDate: _birthDate,
       birthPlace: _birthPlace.text.trim(),
+      student: _student,
+      scholarship: _scholarship,
       createdAt: _existing?.createdAt,
     );
     await ref.read(tenantRepositoryProvider).save(tenant);
     if (!mounted) return;
     showMessage(context, _isEdit ? 'Locataire mis à jour' : 'Locataire ajouté');
-    context.go('/location/locataires/${tenant.id}');
+    context.go(widget.returnTo ?? '/location/locataires/${tenant.id}');
   }
 
   Future<void> _delete() async {
@@ -246,6 +255,23 @@ class _TenantFormPageState extends ConsumerState<TenantFormPage> {
                         ),
                       ],
                     ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Étudiant'),
+                      subtitle: const Text(
+                        'Bail meublé de 9 mois possible ; règles de caution '
+                        'propres aux étudiants.',
+                      ),
+                      value: _student,
+                      onChanged: (v) => setState(() => _student = v),
+                    ),
+                    if (_student)
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Boursier'),
+                        value: _scholarship,
+                        onChanged: (v) => setState(() => _scholarship = v),
+                      ),
                     AppTextField(
                       controller: _notes,
                       label: 'Notes',
