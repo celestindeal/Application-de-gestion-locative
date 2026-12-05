@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/ui/widgets.dart';
+import '../../patrimoine/models/building.dart';
 import '../models/lease.dart';
 import '../../patrimoine/models/property.dart';
 import '../../patrimoine/patrimoine_providers.dart';
@@ -18,6 +19,7 @@ class TenantsView extends ConsumerWidget {
     final leases = ref.watch(leasesProvider).value ?? const <Lease>[];
     final properties =
         ref.watch(propertiesProvider).value ?? const <Property>[];
+    final buildings = ref.watch(buildingsProvider).value ?? const <Building>[];
 
     return AsyncView(
       value: tenants,
@@ -57,14 +59,26 @@ class TenantsView extends ConsumerWidget {
               }
               i--;
               final t = list[i];
-              final active = leases
-                  .where((l) => l.tenantIds.contains(t.id) && l.isActive)
-                  .firstOrNull;
-              final property = active == null
+              final own = leases.where((l) => l.tenantIds.contains(t.id));
+              final active = own.where((l) => l.isActive).firstOrNull;
+              final last = active ?? own.firstOrNull;
+              final property = last == null
                   ? null
                   : properties
-                        .where((p) => p.id == active.propertyId)
+                        .where((p) => p.id == last.propertyId)
                         .firstOrNull;
+              final building = property?.buildingId == null
+                  ? null
+                  : buildings
+                        .where((b) => b.id == property!.buildingId)
+                        .firstOrNull;
+              final home = property == null
+                  ? 'Sans bail'
+                  : [
+                      if (active == null) 'Ancien locataire :',
+                      property.name,
+                      if (building != null) '· ${building.name}',
+                    ].join(' ');
               return Card(
                 child: ListTile(
                   leading: CircleAvatar(
@@ -75,11 +89,12 @@ class TenantsView extends ConsumerWidget {
                   title: Text(t.formalName),
                   subtitle: Text(
                     [
+                      home,
                       if (t.email.isNotEmpty) t.email else '⚠ Pas d\'e-mail',
-                      if (property != null) property.name,
                     ].join('\n'),
                   ),
-                  isThreeLine: property != null,
+                  isThreeLine: true,
+                  trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.go('/location/locataires/${t.id}'),
                 ),
               );
