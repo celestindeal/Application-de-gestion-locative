@@ -57,7 +57,7 @@ route par phases (phase 0 « fondations » faite).
   navigation, routes, onglets de la fiche immeuble) et s'ajoute à `appModules`
   dans `lib/app/modules.dart` ; le routeur et la navigation en découlent.
   Onglets de la fiche immeuble triés par `BuildingTab.order` (Synthèse 0, Lots 10,
-  Achat 20, Emprunts 30, Travaux 40, Location 50, Rentabilité 60) ; `?onglet=`
+  Achat 20, Emprunts 30, Travaux 40, Location 50, Charges 55, Rentabilité 60) ; `?onglet=`
   = libellé en minuscules.
 - Calculs financiers purs dans `lib/domain/finance/` (prêt, rentabilité,
   fiscalité, TRI), testés dans `test/finance_test.dart`. Jours calendaires :
@@ -71,7 +71,7 @@ route par phases (phase 0 « fondations » faite).
   classe (store, `SyncType(code, préfixe)`), ajoutée à `allEntityTypes`
   (`lib/modules/entities.dart`). Stockage, synchro et sauvegarde JSON sont alors
   automatiques. Préfixe serveur des nouveaux types : chiffre + lettre ; pris :
-  `0a` à `0k` (voir `allEntityTypes`), prochain libre `0l`.
+  `0a` à `0l` (voir `allEntityTypes`), prochain libre `0m`.
   Ajouter un échantillon dans `test/patrimoine_test.dart` (aller-retour JSON).
   Ne jamais changer un store, un code ou un préfixe existant.
 - Provider typé d'un repository : `final xRepositoryProvider = typedRepository(xType);`.

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../modules/accueil/accueil_module.dart';
 import '../modules/acquisition/acquisition_module.dart';
 import '../modules/annuaire/annuaire_module.dart';
+import '../modules/charges/charges_module.dart';
 import '../modules/financement/financement_module.dart';
 import '../modules/location/location_module.dart';
 import '../modules/parametres/parametres_module.dart';
@@ -36,7 +37,7 @@ class BuildingTab {
   final String label;
 
   /// Position dans la fiche (Synthèse 0, Lots 10, Achat 20, Emprunts 30,
-  /// Travaux 40, Location 50, Rentabilité 60).
+  /// Travaux 40, Location 50, Charges 55, Rentabilité 60).
   final int order;
   final IconData icon;
   final Widget Function(BuildContext context, Building building) builder;
@@ -89,6 +90,7 @@ final List<AppModule> appModules = [
   travauxModule,
   patrimoineModule,
   locationModule,
+  chargesModule,
   societesModule,
   financementModule,
   annuaireModule,

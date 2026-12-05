@@ -1,6 +1,7 @@
 import '../data/entity_type.dart';
 import 'acquisition/models/acquisition.dart';
 import 'annuaire/models/contact.dart';
+import 'charges/models/charge.dart';
 import 'financement/models/loan.dart';
 import 'location/models/lease.dart';
 import 'location/models/rent_payment.dart';
@@ -36,4 +37,5 @@ const allEntityTypes = <EntityType>[
   workProjectType,
   workTaskType,
   workExpenseType,
+  chargeType,
 ];

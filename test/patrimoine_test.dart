@@ -7,6 +7,7 @@ import 'package:gestion_locative/data/settings_repository.dart';
 import 'package:gestion_locative/data/sync/sync_queue.dart';
 import 'package:gestion_locative/modules/acquisition/models/acquisition.dart';
 import 'package:gestion_locative/modules/annuaire/models/contact.dart';
+import 'package:gestion_locative/modules/charges/models/charge.dart';
 import 'package:gestion_locative/modules/entities.dart';
 import 'package:gestion_locative/modules/financement/models/loan.dart';
 import 'package:gestion_locative/modules/location/models/lease.dart';
@@ -147,6 +148,16 @@ void main() {
           contactId: 'ct',
           amountCents: 750000,
           date: DateTime(2026, 1, 20),
+        ),
+        chargeType: Charge(
+          id: 'cg',
+          buildingId: 'b1',
+          propertyId: 'p1',
+          category: ChargeCategory.taxeFonciere,
+          label: 'Taxe foncière 2026',
+          amountCents: 125000,
+          date: DateTime(2026, 10, 15),
+          notes: 'Avis reçu en août',
         ),
         contactType: Contact(
           id: 'ct',

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
+import '../../charges/ui/annual_analysis_card.dart';
 import '../../location/location_providers.dart';
 import '../../location/models/lease.dart';
 import '../../patrimoine/models/building.dart';
@@ -90,6 +91,7 @@ class BuildingRentabilityTab extends ConsumerWidget {
                     '${moneyShort(plan.inputs.totalCostCents)} dont '
                     '${moneyShort(plan.inputs.worksCents)} de travaux.',
         ),
+        AnnualAnalysisCard.building(buildingId: b.id),
         SectionCard(
           title: 'Simulations (prévisionnel)',
           trailing: TextButton.icon(
