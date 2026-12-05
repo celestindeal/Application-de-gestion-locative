@@ -76,6 +76,8 @@ class _TenantFormPageState extends ConsumerState<TenantFormPage> {
   final _email = TextEditingController();
   final _phone = TextEditingController();
   final _notes = TextEditingController();
+  final _birthPlace = TextEditingController();
+  DateTime? _birthDate;
   String _civility = '';
   Tenant? _existing;
   bool _loading = true;
@@ -101,6 +103,8 @@ class _TenantFormPageState extends ConsumerState<TenantFormPage> {
         _email.text = t.email;
         _phone.text = t.phone;
         _notes.text = t.notes;
+        _birthDate = t.birthDate;
+        _birthPlace.text = t.birthPlace;
       }
     }
     if (mounted) setState(() => _loading = false);
@@ -108,7 +112,14 @@ class _TenantFormPageState extends ConsumerState<TenantFormPage> {
 
   @override
   void dispose() {
-    for (final c in [_firstName, _lastName, _email, _phone, _notes]) {
+    for (final c in [
+      _firstName,
+      _lastName,
+      _email,
+      _phone,
+      _notes,
+      _birthPlace,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -124,16 +135,14 @@ class _TenantFormPageState extends ConsumerState<TenantFormPage> {
       email: _email.text.trim(),
       phone: _phone.text.trim(),
       notes: _notes.text.trim(),
+      birthDate: _birthDate,
+      birthPlace: _birthPlace.text.trim(),
       createdAt: _existing?.createdAt,
     );
     await ref.read(tenantRepositoryProvider).save(tenant);
     if (!mounted) return;
     showMessage(context, _isEdit ? 'Locataire mis à jour' : 'Locataire ajouté');
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go('/location?onglet=locataires');
-    }
+    context.go('/location/locataires/${tenant.id}');
   }
 
   Future<void> _delete() async {
@@ -222,6 +231,20 @@ class _TenantFormPageState extends ConsumerState<TenantFormPage> {
                       controller: _phone,
                       label: 'Téléphone',
                       keyboardType: TextInputType.phone,
+                    ),
+                    FieldRow(
+                      children: [
+                        DateField(
+                          label: 'Date de naissance',
+                          value: _birthDate,
+                          clearable: true,
+                          onChanged: (d) => setState(() => _birthDate = d),
+                        ),
+                        AppTextField(
+                          controller: _birthPlace,
+                          label: 'Lieu de naissance',
+                        ),
+                      ],
                     ),
                     AppTextField(
                       controller: _notes,

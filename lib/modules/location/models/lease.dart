@@ -18,6 +18,18 @@ class Lease implements Entity {
     this.sendReceipts = true,
     this.depositCents = 0,
     this.notes = '',
+    this.durationMonths,
+    this.irlQuarter = '',
+    this.irlValue,
+    this.chargesFlat = false,
+    this.paymentMethod = '',
+    this.tenseZone = false,
+    this.referenceRentCents,
+    this.majoredReferenceRentCents,
+    this.rentSupplementCents,
+    this.previousRentCents,
+    this.worksDescription = '',
+    this.specialConditions = '',
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
@@ -46,7 +58,45 @@ class Lease implements Entity {
   final bool sendReceipts;
   final int depositCents;
   final String notes;
+
+  // Clauses du contrat de bail (document généré). Vide = laissé en blanc
+  // sur le document, à compléter à la main.
+
+  /// Durée du bail en mois (null = durée légale : 3 ans, 1 an meublé).
+  final int? durationMonths;
+
+  /// Trimestre de référence de l'IRL (ex. « 2e trimestre 2026 »).
+  final String irlQuarter;
+  final double? irlValue;
+
+  /// Charges au forfait (sinon provisions avec régularisation annuelle).
+  final bool chargesFlat;
+
+  /// Modalité de paiement (virement, prélèvement…).
+  final String paymentMethod;
+
+  /// Zone tendue : encadrement des loyers.
+  final bool tenseZone;
+  final int? referenceRentCents;
+  final int? majoredReferenceRentCents;
+  final int? rentSupplementCents;
+
+  /// Dernier loyer acquitté par le précédent locataire.
+  final int? previousRentCents;
+
+  /// Travaux réalisés depuis le dernier bail.
+  final String worksDescription;
+
+  /// Conditions particulières.
+  final String specialConditions;
   final DateTime createdAt;
+
+  /// Durée effective : celle du bail, sinon la durée légale minimale
+  /// (meublé 1 an ; vide 3 ans, 6 ans si le bailleur est une société).
+  int effectiveDurationMonths({
+    required bool furnished,
+    required bool companyLandlord,
+  }) => durationMonths ?? (furnished ? 12 : (companyLandlord ? 72 : 36));
 
   int get totalCents => rentCents + chargesCents;
 
@@ -139,6 +189,18 @@ class Lease implements Entity {
     sendReceipts: sendReceipts ?? this.sendReceipts,
     depositCents: depositCents ?? this.depositCents,
     notes: notes ?? this.notes,
+    durationMonths: durationMonths,
+    irlQuarter: irlQuarter,
+    irlValue: irlValue,
+    chargesFlat: chargesFlat,
+    paymentMethod: paymentMethod,
+    tenseZone: tenseZone,
+    referenceRentCents: referenceRentCents,
+    majoredReferenceRentCents: majoredReferenceRentCents,
+    rentSupplementCents: rentSupplementCents,
+    previousRentCents: previousRentCents,
+    worksDescription: worksDescription,
+    specialConditions: specialConditions,
     createdAt: createdAt,
   );
 
@@ -156,6 +218,18 @@ class Lease implements Entity {
     'sendReceipts': sendReceipts,
     'depositCents': depositCents,
     'notes': notes,
+    'durationMonths': durationMonths,
+    'irlQuarter': irlQuarter,
+    'irlValue': irlValue,
+    'chargesFlat': chargesFlat,
+    'paymentMethod': paymentMethod,
+    'tenseZone': tenseZone,
+    'referenceRentCents': referenceRentCents,
+    'majoredReferenceRentCents': majoredReferenceRentCents,
+    'rentSupplementCents': rentSupplementCents,
+    'previousRentCents': previousRentCents,
+    'worksDescription': worksDescription,
+    'specialConditions': specialConditions,
     'createdAt': createdAt.toIso8601String(),
   };
 
@@ -173,6 +247,19 @@ class Lease implements Entity {
     sendReceipts: json['sendReceipts'] as bool? ?? true,
     depositCents: (json['depositCents'] as num?)?.toInt() ?? 0,
     notes: json['notes'] as String? ?? '',
+    durationMonths: (json['durationMonths'] as num?)?.toInt(),
+    irlQuarter: json['irlQuarter'] as String? ?? '',
+    irlValue: (json['irlValue'] as num?)?.toDouble(),
+    chargesFlat: json['chargesFlat'] as bool? ?? false,
+    paymentMethod: json['paymentMethod'] as String? ?? '',
+    tenseZone: json['tenseZone'] as bool? ?? false,
+    referenceRentCents: (json['referenceRentCents'] as num?)?.toInt(),
+    majoredReferenceRentCents: (json['majoredReferenceRentCents'] as num?)
+        ?.toInt(),
+    rentSupplementCents: (json['rentSupplementCents'] as num?)?.toInt(),
+    previousRentCents: (json['previousRentCents'] as num?)?.toInt(),
+    worksDescription: json['worksDescription'] as String? ?? '',
+    specialConditions: json['specialConditions'] as String? ?? '',
     createdAt: Dates.tryParseIso(json['createdAt']),
   );
 }

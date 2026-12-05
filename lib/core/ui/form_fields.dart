@@ -112,7 +112,7 @@ class DateField extends StatelessWidget {
         final picked = await showDatePicker(
           context: context,
           initialDate: value ?? DateTime.now(),
-          firstDate: DateTime(1950),
+          firstDate: DateTime(1900),
           lastDate: DateTime(2100),
         );
         if (picked != null) onChanged(picked);

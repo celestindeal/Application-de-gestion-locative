@@ -41,6 +41,15 @@ class Property implements Entity {
     this.purchaseDate,
     this.purchasePriceCents,
     this.notes = '',
+    this.door = '',
+    this.heating = '',
+    this.hotWater = '',
+    this.energyClass = '',
+    this.otherParts = '',
+    this.equipment = '',
+    this.privateAnnexes = '',
+    this.commonAreas = '',
+    this.itAccess = '',
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
@@ -68,6 +77,36 @@ class Property implements Entity {
   final int? purchasePriceCents;
 
   final String notes;
+
+  // Description du logement pour le contrat de bail (vide = à compléter
+  // à la main sur le document).
+
+  /// N° de porte / lot de copropriété.
+  final String door;
+
+  /// Chauffage : « individuel » ou « collectif ».
+  final String heating;
+
+  /// Eau chaude sanitaire : « individuelle » ou « collective ».
+  final String hotWater;
+
+  /// Classe énergie du DPE (A à G).
+  final String energyClass;
+
+  /// Autres parties du logement (balcon, terrasse, grenier…).
+  final String otherParts;
+
+  /// Équipements (cuisine équipée, salle d'eau…).
+  final String equipment;
+
+  /// Locaux accessoires privatifs (cave n°, parking n°…).
+  final String privateAnnexes;
+
+  /// Locaux et équipements communs (local vélos, ascenseur…).
+  final String commonAreas;
+
+  /// Accès aux technologies de l'information (fibre, câble…).
+  final String itAccess;
   final DateTime createdAt;
 
   String get fullAddress => [
@@ -104,6 +143,15 @@ class Property implements Entity {
     purchaseDate: purchaseDate ?? this.purchaseDate,
     purchasePriceCents: purchasePriceCents ?? this.purchasePriceCents,
     notes: notes ?? this.notes,
+    door: door,
+    heating: heating,
+    hotWater: hotWater,
+    energyClass: energyClass,
+    otherParts: otherParts,
+    equipment: equipment,
+    privateAnnexes: privateAnnexes,
+    commonAreas: commonAreas,
+    itAccess: itAccess,
     createdAt: createdAt,
   );
 
@@ -123,6 +171,15 @@ class Property implements Entity {
     'purchaseDate': purchaseDate == null ? null : Dates.isoDate(purchaseDate!),
     'purchasePriceCents': purchasePriceCents,
     'notes': notes,
+    'door': door,
+    'heating': heating,
+    'hotWater': hotWater,
+    'energyClass': energyClass,
+    'otherParts': otherParts,
+    'equipment': equipment,
+    'privateAnnexes': privateAnnexes,
+    'commonAreas': commonAreas,
+    'itAccess': itAccess,
     'createdAt': createdAt.toIso8601String(),
   };
 
@@ -141,6 +198,15 @@ class Property implements Entity {
     purchaseDate: Dates.tryParseIso(json['purchaseDate']),
     purchasePriceCents: (json['purchasePriceCents'] as num?)?.toInt(),
     notes: json['notes'] as String? ?? '',
+    door: json['door'] as String? ?? '',
+    heating: json['heating'] as String? ?? '',
+    hotWater: json['hotWater'] as String? ?? '',
+    energyClass: json['energyClass'] as String? ?? '',
+    otherParts: json['otherParts'] as String? ?? '',
+    equipment: json['equipment'] as String? ?? '',
+    privateAnnexes: json['privateAnnexes'] as String? ?? '',
+    commonAreas: json['commonAreas'] as String? ?? '',
+    itAccess: json['itAccess'] as String? ?? '',
     createdAt: Dates.tryParseIso(json['createdAt']),
   );
 }

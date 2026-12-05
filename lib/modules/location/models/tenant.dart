@@ -12,6 +12,8 @@ class Tenant implements Entity {
     this.email = '',
     this.phone = '',
     this.notes = '',
+    this.birthDate,
+    this.birthPlace = '',
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
@@ -25,6 +27,10 @@ class Tenant implements Entity {
   final String email;
   final String phone;
   final String notes;
+
+  /// Date et lieu de naissance (identification sur le contrat de bail).
+  final DateTime? birthDate;
+  final String birthPlace;
   final DateTime createdAt;
 
   /// "Jean DUPONT"
@@ -50,6 +56,8 @@ class Tenant implements Entity {
     email: email ?? this.email,
     phone: phone ?? this.phone,
     notes: notes ?? this.notes,
+    birthDate: birthDate,
+    birthPlace: birthPlace,
     createdAt: createdAt,
   );
 
@@ -62,6 +70,8 @@ class Tenant implements Entity {
     'email': email,
     'phone': phone,
     'notes': notes,
+    'birthDate': birthDate == null ? null : Dates.isoDate(birthDate!),
+    'birthPlace': birthPlace,
     'createdAt': createdAt.toIso8601String(),
   };
 
@@ -73,6 +83,8 @@ class Tenant implements Entity {
     email: json['email'] as String? ?? '',
     phone: json['phone'] as String? ?? '',
     notes: json['notes'] as String? ?? '',
+    birthDate: Dates.tryParseIso(json['birthDate']),
+    birthPlace: json['birthPlace'] as String? ?? '',
     createdAt: Dates.tryParseIso(json['createdAt']),
   );
 }

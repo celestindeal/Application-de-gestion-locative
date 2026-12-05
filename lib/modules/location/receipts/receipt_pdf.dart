@@ -93,7 +93,7 @@ pw.ThemeData? _cachedTheme;
 
 /// Police Roboto embarquée : les polices PDF standard (Helvetica) ne savent
 /// pas afficher le symbole €.
-Future<pw.ThemeData> _theme() async {
+Future<pw.ThemeData> pdfTheme() async {
   if (_cachedTheme != null) return _cachedTheme!;
   Future<pw.Font> load(String name) async =>
       pw.Font.ttf(await rootBundle.load('assets/fonts/$name.ttf'));
@@ -121,7 +121,7 @@ Future<Uint8List> buildReceiptPdf(ReceiptData d) async {
   final doc = pw.Document(
     title: '$title - ${p.periodLabel}',
     author: l.name,
-    theme: await _theme(),
+    theme: await pdfTheme(),
   );
 
   pw.Widget block(String label, List<String> lines) => pw.Column(

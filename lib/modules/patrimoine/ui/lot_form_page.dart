@@ -32,6 +32,15 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
   final _floor = TextEditingController();
   final _purchasePrice = TextEditingController();
   final _notes = TextEditingController();
+  final _door = TextEditingController();
+  final _otherParts = TextEditingController();
+  final _equipment = TextEditingController();
+  final _privateAnnexes = TextEditingController();
+  final _commonAreas = TextEditingController();
+  final _itAccess = TextEditingController();
+  String _heating = '';
+  String _hotWater = '';
+  String _energyClass = '';
   PropertyType _type = PropertyType.appartement;
   bool _furnished = false;
   DateTime? _purchaseDate;
@@ -69,6 +78,15 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
             ? ''
             : Money.toInput(p.purchasePriceCents!);
         _notes.text = p.notes;
+        _door.text = p.door;
+        _otherParts.text = p.otherParts;
+        _equipment.text = p.equipment;
+        _privateAnnexes.text = p.privateAnnexes;
+        _commonAreas.text = p.commonAreas;
+        _itAccess.text = p.itAccess;
+        _heating = p.heating;
+        _hotWater = p.hotWater;
+        _energyClass = p.energyClass;
         _type = p.type;
         _furnished = p.furnished;
         _purchaseDate = p.purchaseDate;
@@ -98,6 +116,12 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
       _floor,
       _purchasePrice,
       _notes,
+      _door,
+      _otherParts,
+      _equipment,
+      _privateAnnexes,
+      _commonAreas,
+      _itAccess,
     ]) {
       c.dispose();
     }
@@ -121,6 +145,15 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
       purchaseDate: _purchaseDate,
       purchasePriceCents: Money.parse(_purchasePrice.text),
       notes: _notes.text.trim(),
+      door: _door.text.trim(),
+      otherParts: _otherParts.text.trim(),
+      equipment: _equipment.text.trim(),
+      privateAnnexes: _privateAnnexes.text.trim(),
+      commonAreas: _commonAreas.text.trim(),
+      itAccess: _itAccess.text.trim(),
+      heating: _heating,
+      hotWater: _hotWater,
+      energyClass: _energyClass,
       createdAt: _existing?.createdAt,
     );
     await ref.read(propertyRepositoryProvider).save(property);
@@ -238,6 +271,78 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
                       title: const Text('Location meublée'),
                       value: _furnished,
                       onChanged: (v) => setState(() => _furnished = v),
+                    ),
+                    const SectionTitle('Description pour le bail (facultatif)'),
+                    FieldRow(
+                      children: [
+                        AppTextField(
+                          controller: _door,
+                          label: 'N° de porte / lot',
+                        ),
+                        AppDropdown<String>(
+                          label: 'Classe énergie (DPE)',
+                          value: _energyClass,
+                          items: {
+                            '': '—',
+                            for (final c in 'ABCDEFG'.split('')) c: c,
+                          },
+                          onChanged: (v) =>
+                              setState(() => _energyClass = v ?? ''),
+                        ),
+                      ],
+                    ),
+                    FieldRow(
+                      children: [
+                        AppDropdown<String>(
+                          label: 'Chauffage',
+                          value: _heating,
+                          items: const {
+                            '': '—',
+                            'individuel': 'Individuel',
+                            'collectif': 'Collectif',
+                          },
+                          onChanged: (v) => setState(() => _heating = v ?? ''),
+                        ),
+                        AppDropdown<String>(
+                          label: 'Eau chaude',
+                          value: _hotWater,
+                          items: const {
+                            '': '—',
+                            'individuelle': 'Individuelle',
+                            'collective': 'Collective',
+                          },
+                          onChanged: (v) => setState(() => _hotWater = v ?? ''),
+                        ),
+                      ],
+                    ),
+                    AppTextField(
+                      controller: _otherParts,
+                      label: 'Autres parties du logement',
+                      hint: 'Ex. balcon, terrasse, grenier',
+                    ),
+                    AppTextField(
+                      controller: _equipment,
+                      label: 'Équipements',
+                      hint:
+                          'Ex. cuisine équipée (plaques, four, hotte), douche',
+                      maxLines: 2,
+                    ),
+                    FieldRow(
+                      children: [
+                        AppTextField(
+                          controller: _privateAnnexes,
+                          label: 'Locaux privatifs (cave, parking…)',
+                        ),
+                        AppTextField(
+                          controller: _commonAreas,
+                          label: 'Parties communes (local vélos…)',
+                        ),
+                      ],
+                    ),
+                    AppTextField(
+                      controller: _itAccess,
+                      label: 'Internet / TV',
+                      hint: 'Ex. fibre optique',
                     ),
                     const SectionTitle('Acquisition (facultatif)'),
                     FieldRow(

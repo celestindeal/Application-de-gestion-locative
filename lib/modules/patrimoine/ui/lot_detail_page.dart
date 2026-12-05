@@ -6,6 +6,7 @@ import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
 import '../../charges/ui/annual_analysis_card.dart';
 import '../../charges/ui/charges_page.dart';
+import '../../location/lease_document/lease_document.dart';
 import '../../location/models/lease.dart';
 import '../models/property.dart';
 import '../../location/models/rent_payment.dart';
@@ -189,6 +190,11 @@ class LotDetailPage extends ConsumerWidget {
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.go('/lots/${p.id}/bail/${l.id}'),
                   ),
+                ),
+              for (final l in leases.where((l) => l.isActive))
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: LeaseDocButtons(lease: l),
                 ),
               if (payments.isNotEmpty) ...[
                 const SectionTitle('Quittances'),
