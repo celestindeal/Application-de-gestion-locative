@@ -195,16 +195,24 @@ class _MobileShell extends StatelessWidget {
     Future<void> openMore() => showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      // Feuille haute et défilante : sur iPhone, la liste dépasse la
+      // hauteur par défaut et les dernières rubriques (Paramètres)
+      // étaient coupées.
+      isScrollControlled: true,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * .85,
+      ),
       builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: ListView(
+          shrinkWrap: true,
           children: [
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: ScopeSelector(),
             ),
-            for (final i in others)
+            for (final i in others) ...[
+              if (appModules[i].section == NavSection.systeme)
+                const Divider(height: 8),
               ListTile(
                 leading: Icon(appModules[i].icon),
                 title: Text(appModules[i].label),
@@ -214,6 +222,7 @@ class _MobileShell extends StatelessWidget {
                   onSelect(i);
                 },
               ),
+            ],
             const SizedBox(height: 8),
           ],
         ),
