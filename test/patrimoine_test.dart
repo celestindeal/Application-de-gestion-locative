@@ -21,6 +21,7 @@ import 'package:gestion_locative/modules/patrimoine/models/property.dart';
 import 'package:gestion_locative/modules/prospection/models/opportunity.dart';
 import 'package:gestion_locative/modules/prospection/models/search_mandate.dart';
 import 'package:gestion_locative/modules/prospection/models/simulation.dart';
+import 'package:gestion_locative/modules/societes/landlord_migration.dart';
 import 'package:gestion_locative/modules/societes/models/company.dart';
 import 'package:gestion_locative/modules/travaux/models/work_expense.dart';
 import 'package:gestion_locative/modules/travaux/models/work_project.dart';
@@ -292,6 +293,10 @@ void main() {
           id: Company.personalId,
           name: 'Nom propre',
           kind: CompanyKind.personal,
+          managerName: 'Marie Perso',
+          address: '3 rue du Domicile',
+          postalCode: '42000',
+          city: 'Saint-Étienne',
         ),
       );
       await buildings.save(Building(id: 'b-sci', name: 'A', companyId: 'sci'));
@@ -325,17 +330,116 @@ void main() {
     });
 
     test(
-      'nom propre ou lot sans immeuble : la personne des Paramètres',
+      'nom propre ou lot sans immeuble : la personne de la fiche Nom propre',
       () async {
         for (final p in [
           Property(id: 'p', name: 'T2', buildingId: 'b-perso'),
           Property(id: 'p', name: 'T2'),
         ]) {
           final issuer = await service.issuerFor(p, landlord);
-          expect(issuer.name, 'Jean Bailleur');
-          expect(issuer.signatory, 'Je soussigné(e) Jean Bailleur');
+          expect(issuer.name, 'Marie Perso');
+          expect(issuer.address, '3 rue du Domicile');
+          expect(issuer.postalCity, '42000 Saint-Étienne');
+          expect(issuer.signatory, 'Je soussigné(e) Marie Perso');
         }
       },
+    );
+
+    test('sans fiche Nom propre : les anciens Paramètres', () async {
+      await companies.delete(Company.personalId);
+      final issuer = await service.issuerFor(
+        Property(id: 'p', name: 'T2'),
+        landlord,
+      );
+      expect(issuer.name, 'Jean Bailleur');
+    });
+  });
+
+  group('bailleur des Paramètres vers la fiche Nom propre', () {
+    test('recopie une seule fois, sans écraser, garde le Gmail', () async {
+      final db = await newDatabaseFactoryMemory().openDatabase('move');
+      final settings = SettingsRepository(db);
+      final companies = SembastRepository(db, 'companies', Company.fromJson);
+      await settings.save(
+        const LandlordSettings(
+          name: 'Marie Perso',
+          address: '3 rue du Domicile',
+          postalCode: '42000',
+          city: 'Saint-Étienne',
+          email: 'gmail@example.fr',
+          googleClientId: 'x',
+        ),
+      );
+      await companies.save(
+        Company(
+          id: Company.personalId,
+          name: 'Nom propre',
+          kind: CompanyKind.personal,
+          city: 'Lyon',
+        ),
+      );
+
+      expect(
+        await moveLandlordToPersonalCompany(
+          companies: companies,
+          settings: settings,
+        ),
+        isTrue,
+      );
+      final me = (await companies.getById(Company.personalId))!;
+      expect(me.landlordName, 'Marie Perso');
+      expect(me.address, '3 rue du Domicile');
+      expect(me.city, 'Lyon'); // déjà renseigné : conservé
+      expect(me.email, 'gmail@example.fr');
+      final s = await settings.get();
+      expect(s.name, isEmpty);
+      expect(s.email, 'gmail@example.fr');
+      expect(s.googleClientId, 'x');
+
+      expect(
+        await moveLandlordToPersonalCompany(
+          companies: companies,
+          settings: settings,
+        ),
+        isFalse,
+      );
+    });
+
+    test('crée la fiche Nom propre si elle n’existe pas', () async {
+      final db = await newDatabaseFactoryMemory().openDatabase('move2');
+      final settings = SettingsRepository(db);
+      final companies = SembastRepository(db, 'companies', Company.fromJson);
+      await settings.save(const LandlordSettings(name: 'Marie Perso'));
+      await moveLandlordToPersonalCompany(
+        companies: companies,
+        settings: settings,
+      );
+      final me = await companies.getById(Company.personalId);
+      expect(me?.isPersonal, isTrue);
+      expect(me?.landlordName, 'Marie Perso');
+    });
+  });
+
+  test('fiche Nom propre créée si un immeuble y fait référence', () async {
+    final db = await newDatabaseFactoryMemory().openDatabase('ensure');
+    final companies = SembastRepository(db, 'companies', Company.fromJson);
+    final sci = Building(id: 'a', name: 'A', companyId: 'sci');
+    expect(
+      await ensurePersonalCompany(companies: companies, buildings: [sci]),
+      isFalse,
+    );
+    final perso = Building(id: 'b', name: 'B', companyId: Company.personalId);
+    expect(
+      await ensurePersonalCompany(
+        companies: companies,
+        buildings: [sci, perso],
+      ),
+      isTrue,
+    );
+    expect((await companies.getById(Company.personalId))?.isPersonal, isTrue);
+    expect(
+      await ensurePersonalCompany(companies: companies, buildings: [perso]),
+      isFalse,
     );
   });
 }

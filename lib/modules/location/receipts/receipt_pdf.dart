@@ -53,7 +53,8 @@ class ReceiptIssuer {
     this.representative = '',
   });
 
-  /// En nom propre : les coordonnées des Paramètres.
+  /// Ancien fonctionnement (lot sans société) : les coordonnées encore
+  /// présentes dans les Paramètres.
   factory ReceiptIssuer.fromLandlord(LandlordSettings l) => ReceiptIssuer(
     name: l.name,
     address: l.address,
@@ -61,19 +62,34 @@ class ReceiptIssuer {
     signatureCity: l.effectiveSignatureCity,
   );
 
-  /// Une société : sa raison sociale, signée par son gérant.
-  factory ReceiptIssuer.fromCompany(Company c, LandlordSettings l) =>
-      ReceiptIssuer(
-        name: c.name,
-        address: c.address,
-        postalCity: [c.postalCode, c.city].join(' ').trim(),
-        signatureCity: c.city.trim().isNotEmpty
-            ? c.city
-            : l.effectiveSignatureCity,
-        representative: c.managerName.trim().isNotEmpty
-            ? c.managerName.trim()
-            : l.name,
-      );
+  /// Le propriétaire de l'immeuble : en nom propre, la personne renseignée
+  /// sur la fiche « Nom propre » ; sinon la société, signée par son gérant.
+  factory ReceiptIssuer.fromCompany(Company c) => ReceiptIssuer(
+    name: c.landlordName,
+    address: c.address.trim(),
+    postalCity: [c.postalCode, c.city].join(' ').trim(),
+    signatureCity: c.city.trim(),
+    representative: c.isPersonal ? '' : c.managerName.trim(),
+  );
+
+  /// Bailleur d'un lot : la société de son immeuble, à défaut la fiche
+  /// « Nom propre », à défaut les anciens Paramètres.
+  static ReceiptIssuer resolve({
+    required Company? owner,
+    required Company? personal,
+    required LandlordSettings landlord,
+  }) {
+    final c = owner ?? personal;
+    return c == null
+        ? ReceiptIssuer.fromLandlord(landlord)
+        : ReceiptIssuer.fromCompany(c);
+  }
+
+  /// Nom et adresse présents : la quittance peut être établie.
+  bool get isComplete =>
+      name.trim().isNotEmpty &&
+      address.trim().isNotEmpty &&
+      postalCity.trim().isNotEmpty;
 
   final String name;
   final String address;

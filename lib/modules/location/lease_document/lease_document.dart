@@ -7,6 +7,7 @@ import '../../../core/ui/widgets.dart';
 import '../../../data/providers.dart';
 import '../../parametres/models/landlord_settings.dart';
 import '../../patrimoine/patrimoine_providers.dart';
+import '../../societes/models/company.dart';
 import '../../societes/societes_providers.dart';
 import '../location_providers.dart';
 import '../models/lease.dart';
@@ -39,13 +40,13 @@ final leaseDocDataProvider = Provider.family<LeaseDocData?, String>((
             .value
             ?.where((b) => b.id == property.buildingId)
             .firstOrNull;
-  final company = building == null
-      ? null
-      : ref
-            .watch(companiesProvider)
-            .value
-            ?.where((c) => c.id == building.companyId)
-            .firstOrNull;
+  final companies = ref.watch(companiesProvider).value ?? const [];
+  // Propriétaire de l'immeuble ; à défaut, la fiche « Nom propre ».
+  final company =
+      (building == null
+          ? null
+          : companies.where((c) => c.id == building.companyId).firstOrNull) ??
+      companies.where((c) => c.id == Company.personalId).firstOrNull;
   final allTenants = ref.watch(tenantsProvider).value ?? const <Tenant>[];
   return LeaseDocData(
     lease: lease,

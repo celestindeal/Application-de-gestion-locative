@@ -112,7 +112,11 @@ route par phases (phase 0 « fondations » faite).
   Baux d'exemple : `LEASE_SAMPLES_DIR=<dossier> flutter test test/lease_contract_test.dart`.
 - Sauvegarde JSON (`BackupService`, format v2) : générée depuis `allEntityTypes`,
   le format v1 reste lisible. Rien à faire par entité, sauf la déclarer.
-- Quittances : le bailleur est la société propriétaire de l'immeuble (signée par
-  son gérant), ou la personne des Paramètres en nom propre (`ReceiptIssuer`).
+- Bailleur (quittances, baux) : le propriétaire de l'immeuble. Une société est
+  signée par son gérant ; en nom propre, c'est la personne de la fiche
+  « Nom propre » (`Company.personalId`, nom dans `managerName`, voir
+  `Company.landlordName`). Les Paramètres ne portent plus l'identité du
+  bailleur (seulement Gmail) ; l'ancienne y est déplacée une fois
+  (`landlord_migration.dart`). `ReceiptIssuer.resolve`.
 - Le projet est dans un dossier Google Drive : `build/` et `.dart_tool/` y sont
   synchronisés (lent). Ne pas s'inquiéter de fichiers verrouillés pendant un build.

@@ -34,6 +34,43 @@ final receiptServiceProvider = Provider<ReceiptService>(
   ),
 );
 
+/// Bailleur des quittances d'un lot et fiche société où le compléter
+/// (lecture immédiate, sans attente : utilisable pendant un clic).
+final receiptIssuerProvider =
+    Provider.family<({ReceiptIssuer issuer, Company? owner}), String>((
+      ref,
+      propertyId,
+    ) {
+      final property = ref
+          .watch(propertiesProvider)
+          .value
+          ?.where((p) => p.id == propertyId)
+          .firstOrNull;
+      final companies = ref.watch(companiesProvider).value ?? const [];
+      final building = property?.buildingId == null
+          ? null
+          : ref
+                .watch(buildingsProvider)
+                .value
+                ?.where((b) => b.id == property!.buildingId)
+                .firstOrNull;
+      final owner = building == null
+          ? null
+          : companies.where((c) => c.id == building.companyId).firstOrNull;
+      final personal = owner == null
+          ? companies.where((c) => c.id == Company.personalId).firstOrNull
+          : null;
+      return (
+        issuer: ReceiptIssuer.resolve(
+          owner: owner,
+          personal: personal,
+          landlord:
+              ref.watch(settingsProvider).value ?? const LandlordSettings(),
+        ),
+        owner: owner ?? personal,
+      );
+    });
+
 /// Résultat de la validation d'un paiement, pour informer l'utilisateur.
 class PaymentOutcome {
   PaymentOutcome(this.payment, {this.sent = false, this.error});
@@ -207,8 +244,8 @@ class ReceiptService {
     );
   }
 
-  /// Bailleur de la quittance : la société propriétaire de l'immeuble du
-  /// lot, ou la personne des Paramètres en nom propre.
+  /// Bailleur de la quittance : le propriétaire de l'immeuble du lot (la
+  /// personne en nom propre, ou la société).
   Future<ReceiptIssuer> issuerFor(
     Property property,
     LandlordSettings landlord,
@@ -217,13 +254,16 @@ class ReceiptService {
     final building = buildingId == null
         ? null
         : await buildings?.getById(buildingId);
-    final company = building == null
+    final owner = building == null
         ? null
         : await companies?.getById(building.companyId);
-    if (company == null || company.isPersonal) {
-      return ReceiptIssuer.fromLandlord(landlord);
-    }
-    return ReceiptIssuer.fromCompany(company, landlord);
+    return ReceiptIssuer.resolve(
+      owner: owner,
+      personal: owner == null
+          ? await companies?.getById(Company.personalId)
+          : null,
+      landlord: landlord,
+    );
   }
 
   Future<Uint8List> buildPdf(RentPayment payment) async =>

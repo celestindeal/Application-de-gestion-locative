@@ -429,7 +429,7 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
   late final _signPlace = TextEditingController(
     text: _c.signPlace.isNotEmpty
         ? _c.signPlace
-        : widget.d.landlord.effectiveSignatureCity,
+        : (widget.d.company?.city.trim() ?? ''),
   );
   late bool _mixedUse = _c.mixedUse;
   late bool _rentRevision = _c.rentRevision;

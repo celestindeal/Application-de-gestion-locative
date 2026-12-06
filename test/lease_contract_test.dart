@@ -19,8 +19,15 @@ import 'package:intl/intl.dart';
 
 // Données fictives. Cas de la spécification du générateur de bail (§9).
 
-const _landlord = LandlordSettings(
-  name: 'M. Paul Exemple',
+/// Paramètres : seule l'adresse Gmail sert encore (contrôle des e-mails).
+const _landlord = LandlordSettings(email: 'bailleur@example.fr');
+
+/// Fiche « Nom propre » : le bailleur personne physique.
+final _me = Company(
+  id: Company.personalId,
+  name: 'Nom propre',
+  kind: CompanyKind.personal,
+  managerName: 'M. Paul Exemple',
   address: '1 rue des Essais',
   postalCode: '42000',
   city: 'Saint-Étienne',
@@ -164,7 +171,7 @@ LeaseDocData _data({
   lease: lease ?? _lease(),
   property: lot ?? _lot(),
   building: building ?? _building(),
-  company: company,
+  company: company ?? _me,
   tenants: tenants ?? [_tenant('t1', 'Anaïs', 'Exemple')],
   landlord: _landlord,
 );

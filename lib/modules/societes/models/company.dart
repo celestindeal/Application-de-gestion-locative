@@ -56,7 +56,8 @@ class Company implements Entity {
   final String postalCode;
   final String city;
 
-  /// Gérant (signataire des quittances pour une société).
+  /// Gérant (signataire des quittances pour une société). En nom propre :
+  /// nom et prénom du propriétaire, bailleur des quittances et des baux.
   final String managerName;
   final String email;
 
@@ -87,8 +88,19 @@ class Company implements Entity {
   final String phone;
   final DateTime createdAt;
 
-  /// En nom propre, le bailleur est la personne des Paramètres.
+  /// Patrimoine en nom propre : le bailleur est le propriétaire en personne
+  /// (nom dans [managerName], domicile dans l'adresse).
   bool get isPersonal => kind == CompanyKind.personal;
+
+  /// Nom du bailleur sur les quittances et les baux : la personne en nom
+  /// propre, la raison sociale pour une société.
+  String get landlordName => (isPersonal ? managerName : name).trim();
+
+  /// Nom et adresse du bailleur renseignés (requis pour une quittance).
+  bool get hasLandlordIdentity =>
+      landlordName.isNotEmpty &&
+      address.trim().isNotEmpty &&
+      city.trim().isNotEmpty;
 
   /// Société civile immobilière (seule une société civile peut être
   /// « familiale » au sens de la loi du 6 juillet 1989).

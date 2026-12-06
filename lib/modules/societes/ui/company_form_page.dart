@@ -209,7 +209,9 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
                       AppTextField(
                         controller: _name,
                         label: personal ? 'Libellé' : 'Raison sociale',
-                        hint: 'Ex. SCI Les Tilleuls',
+                        hint: personal
+                            ? 'Ex. Nom propre'
+                            : 'Ex. SCI Les Tilleuls',
                         required: true,
                       ),
                       Padding(
@@ -229,15 +231,49 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
                       ),
                     ],
                   ),
-                  if (personal)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8),
+                  if (personal) ...[
+                    const SectionTitle('Propriétaire (bailleur en nom propre)'),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
                       child: Text(
-                        'En nom propre, le bailleur des quittances est la '
-                        'personne renseignée dans Paramètres.',
+                        'Ces coordonnées figurent sur les quittances et les '
+                        'baux des immeubles détenus en nom propre.',
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
-                    )
-                  else ...[
+                    ),
+                    AppTextField(
+                      controller: _manager,
+                      label: 'Nom et prénom',
+                      hint: 'Ex. M. Jean Dupont',
+                      required: true,
+                    ),
+                    AppTextField(controller: _address, label: 'Domicile'),
+                    FieldRow(
+                      children: [
+                        AppTextField(
+                          controller: _postalCode,
+                          label: 'Code postal',
+                          keyboardType: TextInputType.number,
+                        ),
+                        AppTextField(controller: _city, label: 'Ville'),
+                      ],
+                    ),
+                    FieldRow(
+                      children: [
+                        AppTextField(
+                          controller: _email,
+                          label: 'E-mail',
+                          keyboardType: TextInputType.emailAddress,
+                          validator: emailValidator,
+                        ),
+                        AppTextField(
+                          controller: _phone,
+                          label: 'Téléphone portable (facultatif)',
+                          keyboardType: TextInputType.phone,
+                        ),
+                      ],
+                    ),
+                  ] else ...[
                     FieldRow(
                       children: [
                         AppTextField(

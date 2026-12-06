@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/ui/form_fields.dart';
 import '../../../core/format.dart';
@@ -23,13 +24,7 @@ class SettingsPage extends ConsumerStatefulWidget {
 
 class _SettingsPageState extends ConsumerState<SettingsPage> {
   final _form = GlobalKey<FormState>();
-  final _name = TextEditingController();
-  final _address = TextEditingController();
-  final _postalCode = TextEditingController();
-  final _city = TextEditingController();
   final _email = TextEditingController();
-  final _phone = TextEditingController();
-  final _signatureCity = TextEditingController();
   final _clientId = TextEditingController();
   final _subject = TextEditingController();
   final _body = TextEditingController();
@@ -45,13 +40,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   Future<void> _load() async {
     final s = await ref.read(settingsRepositoryProvider).get();
-    _name.text = s.name;
-    _address.text = s.address;
-    _postalCode.text = s.postalCode;
-    _city.text = s.city;
     _email.text = s.email;
-    _phone.text = s.phone;
-    _signatureCity.text = s.signatureCity;
     _clientId.text = s.googleClientId;
     _subject.text = s.emailSubject;
     _body.text = s.emailBody;
@@ -61,18 +50,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   @override
   void dispose() {
-    for (final c in [
-      _name,
-      _address,
-      _postalCode,
-      _city,
-      _email,
-      _phone,
-      _signatureCity,
-      _clientId,
-      _subject,
-      _body,
-    ]) {
+    for (final c in [_email, _clientId, _subject, _body]) {
       c.dispose();
     }
     super.dispose();
@@ -85,13 +63,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final clientIdChanged =
         current.googleClientId.trim() != _clientId.text.trim();
     final updated = current.copyWith(
-      name: _name.text.trim(),
-      address: _address.text.trim(),
-      postalCode: _postalCode.text.trim(),
-      city: _city.text.trim(),
       email: _email.text.trim(),
-      phone: _phone.text.trim(),
-      signatureCity: _signatureCity.text.trim(),
       googleClientId: _clientId.text.trim(),
       sendCopyToSelf: _copyToSelf,
       emailSubject: _subject.text.trim().isEmpty
@@ -209,37 +181,23 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 48),
                   children: [
-                    const SectionTitle(
-                      'Bailleur (apparaît sur les quittances)',
-                    ),
-                    AppTextField(
-                      controller: _name,
-                      label: 'Nom et prénom (ou société)',
-                      required: true,
-                    ),
-                    AppTextField(
-                      controller: _address,
-                      label: 'Adresse',
-                      required: true,
-                    ),
-                    FieldRow(
-                      children: [
-                        AppTextField(
-                          controller: _postalCode,
-                          label: 'Code postal',
+                    const SectionTitle('Bailleur'),
+                    Card(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: ListTile(
+                        leading: const Icon(Icons.business_outlined),
+                        title: const Text(
+                          'Les coordonnées du bailleur sont celles de '
+                          'chaque société',
                         ),
-                        AppTextField(controller: _city, label: 'Ville'),
-                      ],
-                    ),
-                    AppTextField(
-                      controller: _phone,
-                      label: 'Téléphone (facultatif, pour le contrat de bail)',
-                      keyboardType: TextInputType.phone,
-                    ),
-                    AppTextField(
-                      controller: _signatureCity,
-                      label: 'Ville de signature ("Fait à …")',
-                      hint: 'Par défaut : votre ville',
+                        subtitle: const Text(
+                          'Quittances et baux sont établis au nom du '
+                          'propriétaire de l’immeuble : la SCI, ou vous en '
+                          'personne (fiche « Nom propre »).',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.go('/societes'),
+                      ),
                     ),
                     const SectionTitle('Envoi des mails (Gmail)'),
                     AppTextField(

@@ -8,6 +8,7 @@ import '../core/ui/tokens.dart';
 import '../modules/patrimoine/lot_migration.dart';
 import '../modules/patrimoine/models/property.dart';
 import '../modules/patrimoine/patrimoine_providers.dart';
+import '../modules/societes/landlord_migration.dart';
 import '../modules/societes/societes_providers.dart';
 import '../services/gmail_service.dart';
 import 'router.dart';
@@ -57,6 +58,23 @@ class _GestionLocativeAppState extends ConsumerState<GestionLocativeApp> {
     }
   }
 
+  bool _movingLandlord = false;
+
+  /// Déplace l'ancienne identité du bailleur (Paramètres) vers la fiche
+  /// « Nom propre ».
+  Future<void> _moveLandlord() async {
+    if (_movingLandlord) return;
+    _movingLandlord = true;
+    try {
+      await moveLandlordToPersonalCompany(
+        companies: ref.read(companyRepositoryProvider),
+        settings: ref.read(settingsRepositoryProvider),
+      );
+    } finally {
+      _movingLandlord = false;
+    }
+  }
+
   @override
   void dispose() {
     _lifecycle.dispose();
@@ -89,6 +107,19 @@ class _GestionLocativeAppState extends ConsumerState<GestionLocativeApp> {
     ref.listen(propertiesProvider, (_, next) {
       final lots = next.value;
       if (lots != null) _assignLots(lots);
+    });
+    ref.listen(buildingsProvider, (_, next) {
+      final buildings = next.value;
+      if (buildings != null) {
+        ensurePersonalCompany(
+          companies: ref.read(companyRepositoryProvider),
+          buildings: buildings,
+        );
+      }
+    });
+    ref.listen(settingsProvider, (_, next) {
+      final s = next.value;
+      if (s != null && s.name.trim().isNotEmpty) _moveLandlord();
     });
     return MaterialApp.router(
       title: AppEnv.isTest ? 'Gestion locative (TEST)' : 'Gestion locative',

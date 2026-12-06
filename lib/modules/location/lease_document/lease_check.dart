@@ -108,11 +108,18 @@ List<LeaseIssue> checkLease(LeaseDocData d) {
 
   // --- Bailleur ---
   if (d.personal) {
-    if (empty(d.landlord.name)) {
-      block(FixTarget.settings, 'Nom et prénom du bailleur manquants.');
+    final me = d.company;
+    if (me == null || empty(me.landlordName)) {
+      block(
+        FixTarget.company,
+        'Nom et prénom du bailleur manquants (fiche « Nom propre »).',
+      );
     }
-    if (empty(d.landlord.address) || empty(d.landlord.city)) {
-      block(FixTarget.settings, 'Domicile du bailleur incomplet.');
+    if (me == null || empty(me.address) || empty(me.city)) {
+      block(
+        FixTarget.company,
+        'Domicile du bailleur incomplet (fiche « Nom propre »).',
+      );
     }
     for (final co in bi.coLandlords) {
       if (empty(co.name) || (!bi.coLandlordsMandate && empty(co.address))) {

@@ -75,8 +75,8 @@ class LeaseDocData {
   final Property property;
   final Building? building;
 
-  /// Société propriétaire de l'immeuble (null ou « nom propre » : la
-  /// personne des Paramètres).
+  /// Propriétaire de l'immeuble : une société, ou la fiche « Nom propre »
+  /// (le bailleur est alors la personne qui y est renseignée).
   final Company? company;
   final LandlordSettings landlord;
   final List<Tenant> tenants;
@@ -181,12 +181,13 @@ class LeaseDocData {
   /// Désignation du ou des bailleurs.
   List<LandlordParty> get landlords {
     if (personal) {
-      final l = landlord;
+      final l =
+          company ?? Company(id: '', name: '', kind: CompanyKind.personal);
       final info = buildingInfo;
       final mandate = info.coLandlordsMandate && info.coLandlords.isNotEmpty;
       final main = LandlordParty(
         lines: [
-          ('Nom et prénom', l.name.trim()),
+          ('Nom et prénom', l.landlordName),
           ('Domicile', l.fullAddress),
           ('Qualité', 'personne physique'),
           if (mandate)
@@ -201,7 +202,7 @@ class LeaseDocData {
             ('Adresse électronique', l.email.trim()),
         ],
         signatureTitle: 'Le bailleur',
-        signatureName: l.name.trim(),
+        signatureName: l.landlordName,
       );
       return [
         main,
@@ -279,7 +280,7 @@ class LeaseDocData {
   /// locataire).
   Set<String> get landlordEmails => {
     if (landlord.email.trim().isNotEmpty) landlord.email.trim().toLowerCase(),
-    if (!personal && company!.email.trim().isNotEmpty)
+    if (company != null && company!.email.trim().isNotEmpty)
       company!.email.trim().toLowerCase(),
   };
 

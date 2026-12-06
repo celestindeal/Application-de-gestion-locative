@@ -18,14 +18,24 @@ abstract final class PaymentActions {
   static LandlordSettings _settings(WidgetRef ref) =>
       ref.read(settingsProvider).value ?? const LandlordSettings();
 
-  static bool _checkLandlord(BuildContext context, LandlordSettings s) {
-    if (s.isLandlordComplete) return true;
-    showMessage(
-      context,
-      'Renseignez d\'abord vos nom et adresse de bailleur dans Paramètres '
-      '(ils figurent sur la quittance).',
-      error: true,
-    );
+  /// Le bailleur de la quittance (propriétaire de l'immeuble du lot) doit
+  /// avoir un nom et une adresse.
+  static bool _checkLandlord(
+    BuildContext context,
+    WidgetRef ref,
+    String propertyId,
+  ) {
+    final (:issuer, :owner) = ref.read(receiptIssuerProvider(propertyId));
+    if (issuer.isComplete) return true;
+    final message = owner == null
+        ? 'Bailleur inconnu : rattachez l’immeuble du lot à une société '
+              '(ou au nom propre).'
+        : owner.isPersonal
+        ? 'Renseignez vos nom et domicile sur la fiche « ${owner.name} » '
+              '(Sociétés) : ils figurent sur la quittance.'
+        : 'Renseignez la raison sociale et l’adresse du siège de '
+              '${owner.name} (Sociétés) : elles figurent sur la quittance.';
+    showMessage(context, message, error: true);
     return false;
   }
 
@@ -41,7 +51,7 @@ abstract final class PaymentActions {
     bool? sendEmail,
   }) async {
     final settings = _settings(ref);
-    if (!_checkLandlord(context, settings)) return;
+    if (!_checkLandlord(context, ref, lease.propertyId)) return;
     final outcome = await ref
         .read(receiptServiceProvider)
         .validatePayment(
@@ -168,7 +178,7 @@ abstract final class PaymentActions {
     RentPayment payment,
   ) async {
     final settings = _settings(ref);
-    if (!_checkLandlord(context, settings)) return;
+    if (!_checkLandlord(context, ref, payment.propertyId)) return;
     try {
       final updated = await ref
           .read(receiptServiceProvider)

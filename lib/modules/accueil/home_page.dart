@@ -13,6 +13,7 @@ import '../patrimoine/models/building.dart';
 import '../patrimoine/models/property.dart';
 import '../patrimoine/patrimoine_providers.dart';
 import '../patrimoine/ui/building_style.dart';
+import '../societes/models/company.dart';
 import '../societes/societes_providers.dart';
 import 'upcoming_card.dart';
 
@@ -44,6 +45,10 @@ class HomePage extends ConsumerWidget {
           children: [
             _SetupChecklist(
               settings: settings,
+              incompleteLandlords: _incompleteLandlords(
+                buildings,
+                ref.watch(companiesProvider).value ?? const <Company>[],
+              ),
               hasBuildings: buildings.isNotEmpty,
               hasLeases: leases.isNotEmpty,
             ),
@@ -95,14 +100,29 @@ class HomePage extends ConsumerWidget {
 }
 
 /// Guide de démarrage tant que la configuration n'est pas complète.
+/// Propriétaires d'immeubles (sociétés ou nom propre) dont le nom ou
+/// l'adresse de bailleur manque.
+List<Company> _incompleteLandlords(
+  List<Building> buildings,
+  List<Company> companies,
+) {
+  final ids = {for (final b in buildings) b.companyId};
+  return [
+    for (final c in companies)
+      if (ids.contains(c.id) && !c.hasLandlordIdentity) c,
+  ];
+}
+
 class _SetupChecklist extends StatelessWidget {
   const _SetupChecklist({
     required this.settings,
+    required this.incompleteLandlords,
     required this.hasBuildings,
     required this.hasLeases,
   });
 
   final LandlordSettings settings;
+  final List<Company> incompleteLandlords;
   final bool hasBuildings;
   final bool hasLeases;
 
@@ -110,9 +130,14 @@ class _SetupChecklist extends StatelessWidget {
   Widget build(BuildContext context) {
     final steps = [
       (
-        'Renseigner vos coordonnées de bailleur',
-        settings.isLandlordComplete,
-        '/parametres',
+        incompleteLandlords.length == 1
+            ? 'Compléter le bailleur : ${incompleteLandlords.single.name} '
+                  '(nom et adresse sur les quittances)'
+            : 'Compléter les coordonnées de bailleur de vos sociétés',
+        incompleteLandlords.isEmpty,
+        incompleteLandlords.length == 1
+            ? '/societes/${incompleteLandlords.single.id}'
+            : '/societes',
       ),
       (
         'Connecter Gmail pour l\'envoi des quittances',
