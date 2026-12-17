@@ -49,8 +49,11 @@ final prospectionModule = AppModule(
         ),
         GoRoute(
           path: 'simulations/:id',
-          builder: (_, s) =>
-              SimulatorPage(simulationId: s.pathParameters['id']!),
+          // Clé par simulation : ouvrir une copie recrée la page.
+          builder: (_, s) => SimulatorPage(
+            key: ValueKey(s.pathParameters['id']),
+            simulationId: s.pathParameters['id']!,
+          ),
         ),
       ],
     ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' hide Simulation;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
@@ -172,6 +173,20 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
     showMessage(context, 'Simulation enregistrée');
   }
 
+  /// Copie de la simulation (valeurs à l'écran) pour tester une variante :
+  /// prix négocié, autre financement… Les modifications en cours sont
+  /// d'abord enregistrées.
+  Future<void> _duplicate() async {
+    if (_sim == null) return;
+    if (_dirty) await _save();
+    if (!mounted || _sim == null) return;
+    final copy = _sim!.duplicate(id: const Uuid().v4());
+    await ref.read(simulationRepositoryProvider).save(copy);
+    if (!mounted) return;
+    showMessage(context, 'Simulation dupliquée : modifiez la copie');
+    context.go('/prospection/simulations/${copy.id}');
+  }
+
   Future<void> _delete() async {
     final ok = await confirmDialog(
       context,
@@ -262,6 +277,11 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
         ? null
         : ref.watch(opportunityProvider(_sim!.opportunityId!));
     final actions = [
+      IconButton(
+        tooltip: 'Dupliquer',
+        icon: const Icon(Icons.copy_all_outlined),
+        onPressed: _duplicate,
+      ),
       IconButton(
         tooltip: 'Supprimer',
         icon: const Icon(Icons.delete_outline),

@@ -48,6 +48,17 @@ class Simulation implements Entity {
     createdAt: createdAt,
   );
 
+  /// Copie de toutes les hypothèses sous un nouvel identifiant, rattachée
+  /// à la même piste / au même immeuble.
+  Simulation duplicate({required String id, String? name}) => Simulation(
+    id: id,
+    name: name ?? '${this.name} (copie)',
+    opportunityId: opportunityId,
+    buildingId: buildingId,
+    inputs: RentabilityInputs.fromJson(inputs.toJson()),
+    notes: notes,
+  );
+
   @override
   Map<String, Object?> toJson() => {
     'id': id,

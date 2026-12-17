@@ -6,7 +6,11 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
+import '../../annuaire/annuaire_providers.dart';
+import '../../annuaire/models/contact.dart';
+import '../../annuaire/ui/contact_picker.dart';
 import '../models/opportunity.dart';
+import '../opportunity_contacts.dart';
 import '../models/search_mandate.dart';
 import '../prospection_providers.dart';
 
@@ -40,6 +44,11 @@ class _OpportunityFormPageState extends ConsumerState<OpportunityFormPage> {
   final _contactPhone = TextEditingController();
   final _notes = TextEditingController();
   OpportunityStatus _status = OpportunityStatus.repere;
+
+  /// Fiche annuaire liée au contact (null : nouvelle fiche à l'enregistrement).
+  String? _contactId;
+  String _linkedName = '';
+  ContactRole _contactRole = ContactRole.agent;
   String? _searchId;
   int _rating = 0;
   List<SearchMandate> _searches = const [];
@@ -93,6 +102,12 @@ class _OpportunityFormPageState extends ConsumerState<OpportunityFormPage> {
         _dpe.text = o.dpe;
         _contactName.text = o.contactName;
         _contactPhone.text = o.contactPhone;
+        _contactId = o.contactId;
+        _linkedName = o.contactName;
+        final linked = o.contactId == null
+            ? null
+            : await ref.read(contactRepositoryProvider).getById(o.contactId!);
+        if (linked != null) _contactRole = linked.role;
         _notes.text = o.notes;
         _status = o.status;
         _searchId = o.searchId;
@@ -135,6 +150,7 @@ class _OpportunityFormPageState extends ConsumerState<OpportunityFormPage> {
       dpe: _dpe.text.trim().toUpperCase(),
       contactName: _contactName.text.trim(),
       contactPhone: _contactPhone.text.trim(),
+      contactId: _contactId,
       rating: _rating,
       visits: e?.visits ?? const [],
       notes: _notes.text.trim(),
@@ -144,10 +160,39 @@ class _OpportunityFormPageState extends ConsumerState<OpportunityFormPage> {
           : e.statusChangedAt,
       createdAt: e?.createdAt,
     );
-    await ref.read(opportunityRepositoryProvider).save(o);
+    // Le contact rejoint l'annuaire (fiche choisie, homonyme ou nouvelle).
+    final contactId = await linkOpportunityContact(
+      contacts: ref.read(contactRepositoryProvider),
+      opportunity: o,
+      name: o.contactName,
+      phone: o.contactPhone,
+      contactId: _contactId,
+      role: _contactRole,
+    );
+    await ref
+        .read(opportunityRepositoryProvider)
+        .save(o.copyWith(contactId: contactId));
     if (!mounted) return;
     showMessage(context, _isEdit ? 'Piste mise à jour' : 'Piste ajoutée');
     context.go('/prospection/pistes/${o.id}');
+  }
+
+  Future<void> _pickContact() async {
+    final all = await ref.read(contactRepositoryProvider).getAll()
+      ..sort(
+        (a, b) =>
+            a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase()),
+      );
+    if (!mounted) return;
+    final c = await pickContact(context, all);
+    if (c == null || !mounted) return;
+    setState(() {
+      _contactId = c.id;
+      _linkedName = c.name.trim().isEmpty ? c.displayName : c.name;
+      _contactName.text = _linkedName;
+      _contactPhone.text = c.phone;
+      _contactRole = c.role;
+    });
   }
 
   @override
@@ -250,11 +295,30 @@ class _OpportunityFormPageState extends ConsumerState<OpportunityFormPage> {
                     label: 'Loyers actuels (par mois, HC)',
                   ),
                   const SectionTitle('Contact'),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: _pickContact,
+                      icon: const Icon(Icons.contacts_outlined),
+                      label: const Text('Choisir dans l’annuaire'),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
                   FieldRow(
                     children: [
                       AppTextField(
                         controller: _contactName,
                         label: 'Agent / vendeur',
+                        onChanged: (v) {
+                          // Autre personne saisie : plus liée à la fiche.
+                          if (_contactId != null &&
+                              v.trim().toLowerCase() !=
+                                  _linkedName.trim().toLowerCase()) {
+                            setState(() => _contactId = null);
+                          } else {
+                            setState(() {});
+                          }
+                        },
                       ),
                       AppTextField(
                         controller: _contactPhone,
@@ -263,6 +327,33 @@ class _OpportunityFormPageState extends ConsumerState<OpportunityFormPage> {
                       ),
                     ],
                   ),
+                  if (_contactName.text.trim().isNotEmpty) ...[
+                    if (_contactId == null)
+                      AppDropdown<ContactRole>(
+                        label: 'Rôle dans l’annuaire',
+                        value: _contactRole,
+                        items: const {
+                          ContactRole.agent: 'Agent immobilier',
+                          ContactRole.vendeur: 'Vendeur',
+                          ContactRole.notaire: 'Notaire',
+                          ContactRole.autre: 'Autre',
+                        },
+                        onChanged: (v) =>
+                            setState(() => _contactRole = v ?? _contactRole),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        _contactId != null
+                            ? 'Relié à la fiche « $_linkedName » de '
+                                  'l’annuaire.'
+                            : 'Ce contact sera ajouté à l’annuaire à '
+                                  'l’enregistrement (ou relié à la fiche du '
+                                  'même nom).',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  ],
                   const SectionTitle('Appréciation'),
                   Row(
                     children: [

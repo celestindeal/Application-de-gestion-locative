@@ -5,9 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/env.dart';
 import '../data/providers.dart';
 import '../core/ui/tokens.dart';
+import '../modules/annuaire/annuaire_providers.dart';
 import '../modules/patrimoine/lot_migration.dart';
 import '../modules/patrimoine/models/property.dart';
 import '../modules/patrimoine/patrimoine_providers.dart';
+import '../modules/prospection/opportunity_contacts.dart';
+import '../modules/prospection/prospection_providers.dart';
 import '../modules/societes/landlord_migration.dart';
 import '../modules/societes/societes_providers.dart';
 import '../services/gmail_service.dart';
@@ -55,6 +58,22 @@ class _GestionLocativeAppState extends ConsumerState<GestionLocativeApp> {
       );
     } finally {
       _migrating = false;
+    }
+  }
+
+  bool _linkingContacts = false;
+
+  /// Ajoute à l'annuaire les contacts des pistes saisies avant le lien.
+  Future<void> _linkContacts() async {
+    if (_linkingContacts) return;
+    _linkingContacts = true;
+    try {
+      await linkAllOpportunityContacts(
+        opportunities: ref.read(opportunityRepositoryProvider),
+        contacts: ref.read(contactRepositoryProvider),
+      );
+    } finally {
+      _linkingContacts = false;
     }
   }
 
@@ -115,6 +134,13 @@ class _GestionLocativeAppState extends ConsumerState<GestionLocativeApp> {
           companies: ref.read(companyRepositoryProvider),
           buildings: buildings,
         );
+      }
+    });
+    ref.listen(opportunitiesProvider, (_, next) {
+      final opps = next.value;
+      if (opps != null &&
+          opps.any((o) => o.contactId == null && o.contactName.isNotEmpty)) {
+        _linkContacts();
       }
     });
     ref.listen(settingsProvider, (_, next) {

@@ -8,6 +8,7 @@ enum ContactRole {
   artisan('Artisan'),
   architecte('Architecte / maître d\'œuvre'),
   agent('Agent immobilier'),
+  vendeur('Vendeur'),
   notaire('Notaire'),
   banque('Banque'),
   courtier('Courtier'),
@@ -63,6 +64,20 @@ class Contact implements Entity {
   final int rating;
   final String notes;
   final DateTime createdAt;
+
+  Contact copyWith({String? name, String? phone, ContactRole? role}) => Contact(
+    id: id,
+    name: name ?? this.name,
+    company: company,
+    role: role ?? this.role,
+    trades: trades,
+    phone: phone ?? this.phone,
+    email: email,
+    address: address,
+    rating: rating,
+    notes: notes,
+    createdAt: createdAt,
+  );
 
   /// « Nom (Entreprise) » ou l'un des deux.
   String get displayName => [

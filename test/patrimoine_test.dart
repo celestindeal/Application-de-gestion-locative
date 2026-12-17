@@ -21,6 +21,7 @@ import 'package:gestion_locative/modules/patrimoine/models/property.dart';
 import 'package:gestion_locative/modules/prospection/models/opportunity.dart';
 import 'package:gestion_locative/modules/prospection/models/search_mandate.dart';
 import 'package:gestion_locative/modules/prospection/models/simulation.dart';
+import 'package:gestion_locative/modules/prospection/opportunity_contacts.dart';
 import 'package:gestion_locative/modules/societes/landlord_migration.dart';
 import 'package:gestion_locative/modules/societes/models/company.dart';
 import 'package:gestion_locative/modules/travaux/models/work_expense.dart';
@@ -441,5 +442,104 @@ void main() {
       await ensurePersonalCompany(companies: companies, buildings: [perso]),
       isFalse,
     );
+  });
+
+  test('dupliquer une simulation : mêmes hypothèses, nouvel id', () {
+    final sim = Simulation(
+      id: 's1',
+      name: 'Prix affiché',
+      opportunityId: 'o1',
+      inputs: const RentabilityInputs(
+        priceCents: 20000000,
+        agencyFeesCents: 1000000,
+        loanYears: 20,
+      ),
+      notes: 'SCI à l’IS',
+    );
+    final copy = sim.duplicate(id: 's2');
+    expect(copy.id, 's2');
+    expect(copy.name, 'Prix affiché (copie)');
+    expect(copy.opportunityId, 'o1');
+    expect(copy.notes, 'SCI à l’IS');
+    expect(copy.inputs.toJson(), sim.inputs.toJson());
+  });
+
+  group('contacts des pistes dans l’annuaire', () {
+    late SembastRepository<Contact> contacts;
+    late SembastRepository<Opportunity> opps;
+    var n = 0;
+
+    setUp(() async {
+      final db = await newDatabaseFactoryMemory().openDatabase('c${n++}');
+      contacts = SembastRepository(db, 'contacts', Contact.fromJson);
+      opps = SembastRepository(db, 'opportunities', Opportunity.fromJson);
+    });
+
+    test('nouveau contact créé, puis relié sans doublon', () async {
+      final o = Opportunity(id: 'o1', title: 'Immeuble Test');
+      final id = await linkOpportunityContact(
+        contacts: contacts,
+        opportunity: o,
+        name: 'Julie Agent',
+        phone: '06 00 00 00 10',
+      );
+      expect(id, contactIdForOpportunity('o1'));
+      final c = (await contacts.getById(id!))!;
+      expect(c.role, ContactRole.agent);
+      expect(c.phone, '06 00 00 00 10');
+
+      // Autre piste, même personne : la fiche existante est reprise.
+      final id2 = await linkOpportunityContact(
+        contacts: contacts,
+        opportunity: Opportunity(id: 'o2', title: 'Autre'),
+        name: 'julie agent',
+        phone: '',
+      );
+      expect(id2, id);
+      expect(await contacts.getAll(), hasLength(1));
+    });
+
+    test('fiche choisie : le téléphone est mis à jour', () async {
+      await contacts.save(
+        Contact(id: 'k', name: 'Paul Vendeur', role: ContactRole.vendeur),
+      );
+      final id = await linkOpportunityContact(
+        contacts: contacts,
+        opportunity: Opportunity(id: 'o1', title: 'T'),
+        name: 'Paul Vendeur',
+        phone: '07 00 00 00 20',
+        contactId: 'k',
+      );
+      expect(id, 'k');
+      expect((await contacts.getById('k'))!.phone, '07 00 00 00 20');
+    });
+
+    test('pistes existantes reliées une seule fois', () async {
+      await opps.save(
+        Opportunity(
+          id: 'o1',
+          title: 'T',
+          contactName: 'Julie Agent',
+          contactPhone: '06',
+        ),
+      );
+      await opps.save(Opportunity(id: 'o2', title: 'Sans contact'));
+      expect(
+        await linkAllOpportunityContacts(
+          opportunities: opps,
+          contacts: contacts,
+        ),
+        1,
+      );
+      expect((await opps.getById('o1'))!.contactId, isNotNull);
+      expect(
+        await linkAllOpportunityContacts(
+          opportunities: opps,
+          contacts: contacts,
+        ),
+        0,
+      );
+      expect(await contacts.getAll(), hasLength(1));
+    });
   });
 }

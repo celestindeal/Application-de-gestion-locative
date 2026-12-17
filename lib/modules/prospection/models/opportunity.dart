@@ -62,6 +62,7 @@ class Opportunity implements Entity {
     this.dpe = '',
     this.contactName = '',
     this.contactPhone = '',
+    this.contactId,
     this.rating = 0,
     this.visits = const [],
     this.notes = '',
@@ -103,6 +104,9 @@ class Opportunity implements Entity {
   final String contactName;
   final String contactPhone;
 
+  /// Fiche de l'annuaire correspondante (créée ou choisie depuis la piste).
+  final String? contactId;
+
   /// Note de 0 à 5.
   final int rating;
   final List<Visit> visits;
@@ -138,6 +142,7 @@ class Opportunity implements Entity {
     String? dpe,
     String? contactName,
     String? contactPhone,
+    String? contactId,
     int? rating,
     List<Visit>? visits,
     String? notes,
@@ -159,6 +164,7 @@ class Opportunity implements Entity {
     dpe: dpe ?? this.dpe,
     contactName: contactName ?? this.contactName,
     contactPhone: contactPhone ?? this.contactPhone,
+    contactId: contactId ?? this.contactId,
     rating: rating ?? this.rating,
     visits: visits ?? this.visits,
     notes: notes ?? this.notes,
@@ -187,6 +193,7 @@ class Opportunity implements Entity {
     'dpe': dpe,
     'contactName': contactName,
     'contactPhone': contactPhone,
+    'contactId': contactId,
     'rating': rating,
     'visits': visits.map((v) => v.toJson()).toList(),
     'notes': notes,
@@ -212,6 +219,7 @@ class Opportunity implements Entity {
     dpe: j['dpe'] as String? ?? '',
     contactName: j['contactName'] as String? ?? '',
     contactPhone: j['contactPhone'] as String? ?? '',
+    contactId: j['contactId'] as String?,
     rating: (j['rating'] as num?)?.toInt() ?? 0,
     visits: ((j['visits'] as List?) ?? const [])
         .map((v) => Visit.fromJson((v as Map).cast<String, Object?>()))

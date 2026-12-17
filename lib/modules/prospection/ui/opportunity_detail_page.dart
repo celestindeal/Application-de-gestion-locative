@@ -424,6 +424,18 @@ class _InfoCard extends StatelessWidget {
               o.contactPhone,
             ].where((s) => s.isNotEmpty).join(' · '),
           ),
+          if (o.contactId != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => context.go('/annuaire/${o.contactId}'),
+                  icon: const Icon(Icons.contacts_outlined),
+                  label: const Text('Fiche du contact dans l’annuaire'),
+                ),
+              ),
+            ),
           InfoRow('Ajoutée le', Dates.long(o.createdAt)),
           if (o.url.isNotEmpty)
             Padding(
