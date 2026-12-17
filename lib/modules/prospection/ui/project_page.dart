@@ -52,9 +52,7 @@ class ProjectPage extends ConsumerWidget {
     }
     if (!b.isProject) {
       // Acquis : l'immeuble est au patrimoine.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (context.mounted) context.go(buildingPath(b, tab: tab));
-      });
+      redirectIfOnTop(context, buildingPath(b, tab: tab));
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     final o = ref.watch(opportunityOfBuildingProvider(b.id));
@@ -189,11 +187,7 @@ class OpportunityRedirectPage extends ConsumerWidget {
     final o = ref.watch(opportunityProvider(opportunityId));
     final loading = ref.watch(opportunitiesProvider).isLoading;
     if (o?.buildingId != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (context.mounted) {
-          context.go('/prospection/projets/${o!.buildingId}');
-        }
-      });
+      redirectIfOnTop(context, '/prospection/projets/${o!.buildingId}');
     }
     return PageScaffold(
       title: o?.title ?? 'Piste',

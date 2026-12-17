@@ -39,17 +39,17 @@ final prospectionModule = AppModule(
           builder: (_, s) =>
               OpportunityFormPage(searchId: s.uri.queryParameters['recherche']),
         ),
+        // Pas sous `pistes/:id` : cette page ne fait que rediriger vers le
+        // projet, et sous le formulaire elle l'emporterait.
+        GoRoute(
+          path: 'pistes/:id/modifier',
+          builder: (_, s) =>
+              OpportunityFormPage(opportunityId: s.pathParameters['id']),
+        ),
         GoRoute(
           path: 'pistes/:id',
           builder: (_, s) =>
               OpportunityRedirectPage(opportunityId: s.pathParameters['id']!),
-          routes: [
-            GoRoute(
-              path: 'modifier',
-              builder: (_, s) =>
-                  OpportunityFormPage(opportunityId: s.pathParameters['id']),
-            ),
-          ],
         ),
         GoRoute(
           path: 'projets/:id',

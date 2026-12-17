@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
+import '../../location/letting.dart';
 import '../../location/location_providers.dart';
 import '../../location/models/lease.dart';
 import '../../location/models/tenant.dart';
@@ -165,7 +166,16 @@ class BuildingLotsTab extends ConsumerWidget {
                   : ended.isNotEmpty
                   ? 'Libéré le ${Dates.day(ended.first.endDate!)}'
                   : '';
-              final second = names.isNotEmpty ? names : vacancy;
+              // Dédit reçu : départ dans le mois, sans bail signé pour la suite.
+              final leaving =
+                  active?.endDate != null &&
+                      next.isEmpty &&
+                      !active!.endDate!.isAfter(
+                        endingSoonLimit(DateUtils.dateOnly(DateTime.now())),
+                      )
+                  ? ' · départ le ${Dates.day(active.endDate!)}'
+                  : '';
+              final second = names.isNotEmpty ? '$names$leaving' : vacancy;
               return Card(
                 margin: const EdgeInsets.symmetric(vertical: 4),
                 child: ListTile(

@@ -69,9 +69,7 @@ class BuildingHubPage extends ConsumerWidget {
     }
     if (b.isProject) {
       // Projet en cours : sa page est dans Prospection.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (context.mounted) context.go(buildingPath(b, tab: tab));
-      });
+      redirectIfOnTop(context, buildingPath(b, tab: tab));
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     final lots = ref.watch(lotsOfBuildingProvider(b.id));

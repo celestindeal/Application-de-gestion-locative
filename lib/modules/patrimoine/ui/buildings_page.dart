@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
+import '../../location/letting.dart';
 import '../../location/location_providers.dart';
+import '../../location/ui/letting_card.dart';
 import '../../location/models/lease.dart';
 import '../../societes/models/company.dart';
 import '../../societes/societes_providers.dart';
@@ -25,6 +27,7 @@ class BuildingsPage extends ConsumerWidget {
     final leases = ref.watch(leasesProvider).value ?? const <Lease>[];
     final companies = ref.watch(companiesProvider).value ?? const <Company>[];
     final allLots = ref.watch(propertiesProvider).value ?? const <Property>[];
+    final letting = ref.watch(lettingPrioritiesProvider);
 
     void add() => context.go('/patrimoine/nouveau');
     final projects = ref.watch(projectBuildingsProvider).length;
@@ -98,6 +101,7 @@ class BuildingsPage extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
             children: [
+              const LettingPrioritiesCard(),
               ?projectsBanner,
               StatGrid(
                 children: [
@@ -140,6 +144,9 @@ class BuildingsPage extends ConsumerWidget {
                 for (final b in entry.value)
                   _BuildingCard(
                     building: b,
+                    letting: letting
+                        .where((i) => i.building.id == b.id)
+                        .toList(),
                     stats: OccupancyStats(
                       allLots.where((l) => l.buildingId == b.id).toList(),
                       leases,
@@ -155,15 +162,45 @@ class BuildingsPage extends ConsumerWidget {
 }
 
 class _BuildingCard extends StatelessWidget {
-  const _BuildingCard({required this.building, required this.stats});
+  const _BuildingCard({
+    required this.building,
+    required this.stats,
+    required this.letting,
+  });
   final Building building;
   final OccupancyStats stats;
+
+  /// Lots de l'immeuble à louer en priorité.
+  final List<LettingItem> letting;
+
+  /// « 2 à louer », « 1 reloué », « 1 fin de bail » : priorités visibles
+  /// sur la carte de l'immeuble.
+  List<(String, Color)> _lettingChips(BuildContext context) {
+    int count(bool Function(LettingItem) f) => letting.where(f).length;
+    final vacant = count((i) => i.need == LettingNeed.vacant && !i.relet);
+    final relet = count((i) => i.need == LettingNeed.vacant && i.relet);
+    final ending = count((i) => i.need == LettingNeed.ending);
+    return [
+      if (vacant > 0) ('$vacant à louer', Theme.of(context).colorScheme.error),
+      if (relet > 0)
+        ('$relet reloué${relet > 1 ? 's' : ''}', AppTokens.location),
+      if (ending > 0)
+        ('$ending fin${ending > 1 ? 's' : ''} de bail', AppTokens.travaux),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final b = building;
+    final urgent = letting.any((i) => i.need == LettingNeed.vacant && !i.relet);
     return Card(
+      shape: urgent
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppTokens.radius),
+              side: BorderSide(color: theme.colorScheme.error, width: 1.5),
+            )
+          : null,
       margin: const EdgeInsets.symmetric(vertical: 5),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -210,6 +247,8 @@ class _BuildingCard extends StatelessWidget {
                           ' · ${stats.occupied} loué${stats.occupied > 1 ? 's' : ''}',
                           style: theme.textTheme.bodySmall,
                         ),
+                        for (final (label, color) in _lettingChips(context))
+                          StatusChip(label, color: color),
                       ],
                     ),
                   ],

@@ -74,6 +74,11 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
   bool _furnished = false;
   DateTime? _purchaseDate;
   String? _buildingId;
+
+  /// Lot d'un projet (piste en cours) : l'adresse peut attendre.
+  bool get _inProject =>
+      _buildings.where((b) => b.id == _buildingId).firstOrNull?.isProject ??
+      false;
   List<Building> _buildings = const [];
   Property? _existing;
   bool _loading = true;
@@ -138,8 +143,12 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
         _purchaseDate = p.purchaseDate;
         _buildingId = p.buildingId;
       }
-    } else {
-      // Nouveau lot : adresse de l'immeuble proposée.
+    }
+    // Adresse vide (nouveau lot, ou lot d'un projet créé sans adresse) :
+    // celle de l'immeuble est proposée.
+    if (_address.text.isEmpty &&
+        _postalCode.text.isEmpty &&
+        _city.text.isEmpty) {
       final b = _buildings.where((b) => b.id == _buildingId).firstOrNull;
       if (b != null) {
         _address.text = b.address;
@@ -326,7 +335,7 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
                       controller: _address,
                       label: 'Adresse',
                       hint: 'Numéro, rue, bâtiment, appartement…',
-                      required: true,
+                      required: !_inProject,
                       autofillHints: const [AutofillHints.streetAddressLine1],
                     ),
                     FieldRow(
@@ -334,13 +343,13 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
                         AppTextField(
                           controller: _postalCode,
                           label: 'Code postal',
-                          required: true,
+                          required: !_inProject,
                           keyboardType: TextInputType.number,
                         ),
                         AppTextField(
                           controller: _city,
                           label: 'Ville',
-                          required: true,
+                          required: !_inProject,
                         ),
                       ],
                     ),

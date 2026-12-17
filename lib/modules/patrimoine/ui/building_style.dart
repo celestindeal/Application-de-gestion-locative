@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/ui/ui.dart';
 import '../../location/models/lease.dart';
@@ -32,6 +33,17 @@ String buildingPath(Building b, {String? tab}) =>
 String buildingPathOf(String id, {required bool project, String? tab}) {
   final base = project ? '/prospection/projets/$id' : '/patrimoine/$id';
   return tab == null ? base : '$base?onglet=${Uri.encodeQueryComponent(tab)}';
+}
+
+/// Redirige vers [location] après l'affichage, seulement si cette page est
+/// au premier plan : une page parente construite sous un formulaire (route
+/// imbriquée) ne doit pas l'emporter sur lui.
+void redirectIfOnTop(BuildContext context, String location) {
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!context.mounted) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    context.go(location);
+  });
 }
 
 /// Étapes de la frise (« Vendu » n'y figure pas : c'est une sortie).

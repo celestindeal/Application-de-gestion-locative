@@ -15,6 +15,7 @@ import '../patrimoine/patrimoine_providers.dart';
 import '../patrimoine/ui/building_style.dart';
 import '../societes/models/company.dart';
 import '../societes/societes_providers.dart';
+import '../location/ui/letting_card.dart';
 import 'upcoming_card.dart';
 
 /// Accueil : chiffres clés du périmètre et loyers du mois (le geste du
@@ -90,6 +91,8 @@ class HomePage extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 12),
+            // Priorité : que les lots prêts soient loués.
+            const LettingPrioritiesCard(),
             const UpcomingCard(),
             const RentMonthView(),
           ],
