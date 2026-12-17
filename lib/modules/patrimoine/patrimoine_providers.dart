@@ -33,29 +33,52 @@ final propertiesProvider = StreamProvider<List<Property>>(
       ),
 );
 
+/// Immeubles du patrimoine : tous sauf les projets en cours
+/// ([Building.isProject], affichés dans Prospection).
+final portfolioBuildingsProvider = Provider<AsyncValue<List<Building>>>(
+  (ref) => ref
+      .watch(buildingsProvider)
+      .whenData((l) => l.where((b) => !b.isProject).toList()),
+);
+
+/// Immeubles en projet (piste en prospection ou en cours d'achat).
+final projectBuildingsProvider = Provider<List<Building>>(
+  (ref) => (ref.watch(buildingsProvider).value ?? const <Building>[])
+      .where((b) => b.isProject)
+      .toList(),
+);
+
 // ---- Périmètre (société sélectionnée) --------------------------------------
 
-/// Immeubles de la société sélectionnée (tous si aucune).
+/// Immeubles du patrimoine de la société sélectionnée (tous si aucune).
+/// Les projets n'y figurent pas.
 final scopedBuildingsProvider = Provider<AsyncValue<List<Building>>>((ref) {
   final scope = ref.watch(scopeProvider);
   return ref
-      .watch(buildingsProvider)
+      .watch(portfolioBuildingsProvider)
       .whenData(
         (l) =>
             scope == null ? l : l.where((b) => b.companyId == scope).toList(),
       );
 });
 
-/// Identifiants des lots du périmètre (null = pas de filtre).
+/// Identifiants des lots du périmètre (null = pas de filtre). Les lots des
+/// projets en sont exclus.
 final scopedPropertyIdsProvider = Provider<Set<String>?>((ref) {
   final scope = ref.watch(scopeProvider);
-  if (scope == null) return null;
-  final buildings = (ref.watch(buildingsProvider).value ?? const <Building>[])
-      .where((b) => b.companyId == scope)
+  final all = ref.watch(buildingsProvider).value ?? const <Building>[];
+  if (scope == null && !all.any((b) => b.isProject)) return null;
+  final buildings = all
+      .where((b) => !b.isProject && (scope == null || b.companyId == scope))
       .map((b) => b.id)
       .toSet();
   return (ref.watch(propertiesProvider).value ?? const <Property>[])
-      .where((p) => buildings.contains(p.buildingId))
+      .where(
+        (p) =>
+            buildings.contains(p.buildingId) ||
+            // Lot pas encore rangé dans un immeuble (migration en cours).
+            (scope == null && p.buildingId == null),
+      )
       .map((p) => p.id)
       .toSet();
 });

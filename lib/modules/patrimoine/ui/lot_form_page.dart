@@ -18,8 +18,13 @@ class LotFormPage extends ConsumerStatefulWidget {
     this.propertyId,
     this.buildingId,
     this.returnTo,
+    this.allowDelete = false,
   });
   final String? propertyId;
+
+  /// Bouton « Supprimer » dans la barre (lots d'un projet : sans bail ni
+  /// paiement, ils se suppriment depuis le formulaire).
+  final bool allowDelete;
 
   /// Page où revenir après l'enregistrement (sinon la fiche du lot).
   final String? returnTo;
@@ -231,12 +236,35 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
     context.go(widget.returnTo ?? '/lots/${property.id}');
   }
 
+  Future<void> _delete() async {
+    final p = _existing;
+    if (p == null) return;
+    final ok = await confirmDialog(
+      context,
+      title: 'Supprimer « ${p.name} » ?',
+      message: 'Cette action est définitive.',
+      confirmLabel: 'Supprimer',
+      destructive: true,
+    );
+    if (!ok) return;
+    await ref.read(propertyRepositoryProvider).delete(p.id);
+    if (!mounted) return;
+    showMessage(context, 'Lot supprimé');
+    context.go(widget.returnTo ?? '/patrimoine');
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Text(_isEdit ? 'Modifier le lot' : 'Nouveau lot'),
         actions: [
+          if (widget.allowDelete && _existing != null)
+            IconButton(
+              tooltip: 'Supprimer',
+              onPressed: _delete,
+              icon: const Icon(Icons.delete_outline),
+            ),
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: FilledButton(

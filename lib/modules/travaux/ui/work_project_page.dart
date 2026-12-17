@@ -6,6 +6,7 @@ import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
 import '../../annuaire/annuaire_providers.dart';
 import '../../annuaire/models/contact.dart';
+import '../../patrimoine/ui/building_style.dart';
 import '../models/work_expense.dart';
 import '../models/work_project.dart';
 import '../models/work_task.dart';
@@ -41,8 +42,12 @@ class WorkProjectPage extends ConsumerWidget {
     for (final e in ref.read(expensesOfProjectProvider(p.id))) {
       await ref.read(workExpenseRepositoryProvider).delete(e.id);
     }
+    final building = ref.read(buildingOfProjectProvider(p.id));
     await ref.read(workProjectRepositoryProvider).delete(p.id);
-    if (context.mounted) context.go('/travaux');
+    if (!context.mounted) return;
+    context.go(
+      building == null ? '/travaux' : buildingPath(building, tab: 'travaux'),
+    );
   }
 
   @override
@@ -73,10 +78,15 @@ class WorkProjectPage extends ConsumerWidget {
       child: PageScaffold(
         title: p.name,
         maxWidth: double.infinity,
+        // Travaux envisagés d'un projet : ils restent dans Prospection
+        // jusqu'à l'achat.
         breadcrumbs: [
-          ('Travaux', '/travaux'),
+          if (building?.isProject ?? false)
+            ('Prospection', '/prospection')
+          else
+            ('Travaux', '/travaux'),
           if (building != null)
-            (building.name, '/patrimoine/${building.id}?onglet=travaux'),
+            (building.name, buildingPath(building, tab: 'travaux')),
         ],
         actions: [
           PopupMenuButton<WorkProjectStatus>(

@@ -41,6 +41,7 @@ final financementModule = AppModule(
     BuildingTab(
       label: 'Emprunts',
       order: 30,
+      inProject: true,
       icon: Icons.account_balance_outlined,
       builder: (_, b) => BuildingLoansTab(building: b),
     ),

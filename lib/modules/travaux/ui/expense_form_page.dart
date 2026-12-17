@@ -153,7 +153,11 @@ class _ExpenseFormPageState extends ConsumerState<ExpenseFormPage> {
           ? 'Nouveau devis'
           : 'Nouvelle facture',
       breadcrumbs: [
-        ('Travaux', '/travaux'),
+        if (ref.watch(buildingOfProjectProvider(widget.projectId))?.isProject ??
+            false)
+          ('Prospection', '/prospection')
+        else
+          ('Travaux', '/travaux'),
         if (project != null)
           (project.name, '/travaux/${project.id}?onglet=devis'),
       ],

@@ -8,6 +8,7 @@ import '../models/opportunity.dart';
 import '../models/search_mandate.dart';
 import '../models/simulation.dart';
 import '../prospection_providers.dart';
+import 'project_actions.dart';
 import 'prospection_actions.dart';
 
 /// Prospection : tableau des pistes, recherches, simulations.
@@ -135,8 +136,9 @@ class _Board extends ConsumerWidget {
             icon: Icons.travel_explore,
             title: 'Aucune piste',
             message:
-                'Ajoutez les biens repérés (annonces, off-market) et faites-les '
-                'avancer de colonne en colonne jusqu\'à l\'achat.',
+                'Chaque piste est un projet : ses lots, ses travaux envisagés, '
+                'ses simulations et son suivi d\'achat. Faites-la avancer de '
+                'colonne en colonne : « Acquis » l\'ajoute au patrimoine.',
             action: FilledButton.icon(
               onPressed: () => context.go('/prospection/pistes/nouvelle'),
               icon: const Icon(Icons.add),
@@ -228,10 +230,11 @@ class _Column extends ConsumerWidget {
     final theme = Theme.of(context);
     final color = opportunityColor(status);
     return DragTarget<Opportunity>(
-      onWillAcceptWithDetails: (d) => d.data.status != status,
-      onAcceptWithDetails: (d) => ref
-          .read(opportunityRepositoryProvider)
-          .save(d.data.copyWith(status: status)),
+      // Une piste acquise est au patrimoine : elle ne bouge plus.
+      onWillAcceptWithDetails: (d) =>
+          d.data.status != status && d.data.status != OpportunityStatus.acquis,
+      // « Acquis » ouvre la fenêtre du passage au patrimoine.
+      onAcceptWithDetails: (d) => moveOpportunity(context, ref, d.data, status),
       builder: (context, candidates, _) => Container(
         width: width,
         margin: const EdgeInsets.symmetric(horizontal: 4),
@@ -337,7 +340,11 @@ class OpportunityCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppTokens.radius),
-        onTap: () => context.go('/prospection/pistes/${o.id}'),
+        onTap: () => context.go(
+          o.buildingId == null
+              ? '/prospection/pistes/${o.id}'
+              : '/prospection/projets/${o.buildingId}',
+        ),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(

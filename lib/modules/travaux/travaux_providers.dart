@@ -105,3 +105,32 @@ final buildingOfProjectProvider = Provider.family<Building?, String>((ref, id) {
   final p = ref.watch(workProjectProvider(id));
   return p == null ? null : ref.watch(buildingProvider(p.buildingId));
 });
+
+/// Budget cumulé des chantiers d'un immeuble : prévu, devis acceptés
+/// (engagé), devis en attente. Sert aux travaux envisagés d'un projet.
+typedef WorksSummary = ({
+  int count,
+  int plannedCents,
+  int committedCents,
+  int pendingQuotesCents,
+});
+
+final buildingWorksSummaryProvider = Provider.family<WorksSummary, String>((
+  ref,
+  id,
+) {
+  var planned = 0, committed = 0, pending = 0;
+  final projects = ref.watch(projectsOfBuildingProvider(id));
+  for (final p in projects) {
+    final b = ref.watch(projectBudgetProvider(p.id));
+    planned += b.plannedCents;
+    committed += b.committedCents;
+    pending += b.pendingQuotesCents;
+  }
+  return (
+    count: projects.length,
+    plannedCents: planned,
+    committedCents: committed,
+    pendingQuotesCents: pending,
+  );
+});

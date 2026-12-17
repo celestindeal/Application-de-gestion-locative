@@ -1,42 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:uuid/uuid.dart';
 
 import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
 import '../../patrimoine/models/building.dart';
 import '../../patrimoine/patrimoine_providers.dart';
-import '../../prospection/models/opportunity.dart';
-import '../../prospection/prospection_providers.dart';
+import '../../prospection/project_service.dart';
+import '../../prospection/ui/project_actions.dart';
 import '../acquisition_providers.dart';
 import '../models/acquisition.dart';
 
 /// Démarre le suivi d'achat d'un immeuble, pré-rempli depuis la piste.
-Future<Acquisition> startAcquisition(WidgetRef ref, Building b) async {
-  final opps = await ref.read(opportunityRepositoryProvider).getAll();
-  final o = opps.where((o) => o.buildingId == b.id).firstOrNull;
-  final offerAccepted =
-      o != null && o.status.index >= OpportunityStatus.offre.index;
-  final a = Acquisition(
-    id: const Uuid().v4(),
-    buildingId: b.id,
-    opportunityId: o?.id,
-    priceCents: b.purchasePriceCents ?? o?.offerPriceCents,
-    agent: o?.contactName ?? '',
-    steps: [
-      if (offerAccepted)
-        AcquisitionStep(
-          kind: AcquisitionStepKind.offre,
-          doneDate: o.statusChangedAt,
-        ),
-    ],
-  );
-  await ref.read(acquisitionRepositoryProvider).save(a);
-  return a;
-}
+Future<Acquisition> startAcquisition(WidgetRef ref, Building b) =>
+    ref.read(projectStoreProvider).ensureAcquisition(b);
 
-/// Coche / décoche un jalon. À la signature de l'acte, propose de mettre
-/// l'immeuble à jour (date, prix, frais, étape suivante).
+/// Coche / décoche un jalon. La piste suit (offre, compromis) ; à la
+/// signature de l'acte, propose le passage au patrimoine.
 Future<void> toggleStep(
   BuildContext context,
   WidgetRef ref,
@@ -48,15 +27,21 @@ Future<void> toggleStep(
         ? s.copyWith(clearDone: true)
         : s.copyWith(doneDate: DateUtils.dateOnly(DateTime.now())),
   );
-  await ref.read(acquisitionRepositoryProvider).save(updated);
+  await _saveSteps(ref, updated);
   if (!context.mounted) return;
   if (s.kind == AcquisitionStepKind.acte && !s.done) {
     await finalizePurchase(context, ref, updated);
   }
 }
 
-/// Fin de l'achat : l'immeuble reçoit la date d'acte, le prix et les frais,
-/// et passe à l'étape Travaux ou En location. La piste passe à « Acquis ».
+Future<void> _saveSteps(WidgetRef ref, Acquisition a) async {
+  await ref.read(acquisitionRepositoryProvider).save(a);
+  await ref.read(projectStoreProvider).onStepsChanged(a);
+}
+
+/// Fin de l'achat. Projet : passage au patrimoine (société, prix, frais,
+/// travaux). Immeuble déjà au patrimoine (suivi démarré à la main) : il
+/// reçoit la date d'acte, le prix et les frais.
 Future<void> finalizePurchase(
   BuildContext context,
   WidgetRef ref,
@@ -64,57 +49,28 @@ Future<void> finalizePurchase(
 ) async {
   final b = await ref.read(buildingRepositoryProvider).getById(a.buildingId);
   if (b == null || !context.mounted) return;
-  final next = await showDialog<BuildingStatus>(
-    context: context,
-    builder: (dialog) => AlertDialog(
-      title: const Text('Achat terminé 🎉'),
-      content: Text(
+  if (b.isProject) return acquireProject(context, ref, b);
+  final fees = (a.agencyFeesCents ?? 0) + (a.notaryFeesCents ?? 0);
+  final ok = await confirmDialog(
+    context,
+    title: 'Achat terminé 🎉',
+    message:
         "L'immeuble « ${b.name} » reçoit la date de l'acte, le prix "
         '(${a.priceCents == null ? '—' : Money.format(a.priceCents!)}) et les '
-        'frais (${Money.format((a.agencyFeesCents ?? 0) + (a.notaryFeesCents ?? 0))}). '
-        'Quelle est la suite ?',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialog),
-          child: const Text('Plus tard'),
-        ),
-        FilledButton.tonal(
-          onPressed: () => Navigator.pop(dialog, BuildingStatus.travaux),
-          child: const Text('Des travaux'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(dialog, BuildingStatus.location),
-          child: const Text('La mise en location'),
-        ),
-      ],
-    ),
+        'frais (${Money.format(fees)}).',
+    confirmLabel: 'Mettre à jour',
   );
-  if (next == null) return;
-  final fees = (a.agencyFeesCents ?? 0) + (a.notaryFeesCents ?? 0);
+  if (!ok) return;
   await ref
       .read(buildingRepositoryProvider)
       .save(
         b.copyWith(
-          status: next,
           purchaseDate: a.step(AcquisitionStepKind.acte).doneDate,
           purchasePriceCents: a.priceCents,
           acquisitionCostsCents: fees == 0 ? null : fees,
         ),
       );
-  if (a.opportunityId != null) {
-    final o = await ref
-        .read(opportunityRepositoryProvider)
-        .getById(a.opportunityId!);
-    if (o != null) {
-      await ref
-          .read(opportunityRepositoryProvider)
-          .save(o.copyWith(status: OpportunityStatus.acquis));
-    }
-  }
-  if (context.mounted) {
-    showMessage(context, 'Immeuble mis à jour : ${next.label}');
-  }
+  if (context.mounted) showMessage(context, 'Immeuble mis à jour');
 }
 
 /// Modifie les dates et notes d'un jalon.
@@ -177,7 +133,7 @@ Future<void> editStep(
       notes: text,
     ),
   );
-  await ref.read(acquisitionRepositoryProvider).save(updated);
+  await _saveSteps(ref, updated);
   if (!context.mounted) return;
   if (s.kind == AcquisitionStepKind.acte && !s.done && done != null) {
     await finalizePurchase(context, ref, updated);

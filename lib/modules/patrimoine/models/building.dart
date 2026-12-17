@@ -15,6 +15,11 @@ enum BuildingStatus {
   const BuildingStatus(this.label);
   final String label;
 
+  /// Étapes d'un projet (piste en cours) : l'immeuble n'est pas encore au
+  /// patrimoine.
+  bool get isProject =>
+      this == BuildingStatus.prospection || this == BuildingStatus.acquisition;
+
   static BuildingStatus fromName(Object? name) => BuildingStatus.values
       .firstWhere((t) => t.name == name, orElse: () => BuildingStatus.location);
 }
@@ -45,7 +50,8 @@ class Building implements Entity {
   /// Nom court, ex. « 12 rue Victor Hugo ».
   final String name;
 
-  /// Société propriétaire ([Company]).
+  /// Société propriétaire ([Company]). Vide pendant un projet tant que la
+  /// société acquéreuse n'est pas choisie ([hasCompany]).
   final String companyId;
   final BuildingStatus status;
   final String address;
@@ -78,6 +84,13 @@ class Building implements Entity {
   int? get totalCostCents => purchasePriceCents == null
       ? null
       : purchasePriceCents! + (acquisitionCostsCents ?? 0);
+
+  /// Projet d'achat (piste en prospection ou en cours d'acquisition) : il a
+  /// ses lots, travaux envisagés et simulations, mais n'apparaît pas dans le
+  /// patrimoine tant qu'il n'est pas acquis (voir `docs/CYCLE_DE_VIE.md`).
+  bool get isProject => status.isProject;
+
+  bool get hasCompany => companyId.isNotEmpty;
 
   Building copyWith({
     String? name,

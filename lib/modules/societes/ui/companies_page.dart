@@ -19,7 +19,8 @@ class CompaniesPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final companies = ref.watch(companiesProvider);
-    final buildings = ref.watch(buildingsProvider).value ?? const <Building>[];
+    final buildings =
+        ref.watch(portfolioBuildingsProvider).value ?? const <Building>[];
     final lots = ref.watch(propertiesProvider).value ?? const <Property>[];
     final leases = ref.watch(leasesProvider).value ?? const <Lease>[];
     final theme = Theme.of(context);

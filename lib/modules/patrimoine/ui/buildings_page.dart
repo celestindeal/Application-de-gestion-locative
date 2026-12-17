@@ -27,6 +27,27 @@ class BuildingsPage extends ConsumerWidget {
     final allLots = ref.watch(propertiesProvider).value ?? const <Property>[];
 
     void add() => context.go('/patrimoine/nouveau');
+    final projects = ref.watch(projectBuildingsProvider).length;
+    // Les projets (pistes en cours) vivent dans Prospection jusqu'à l'achat.
+    final projectsBanner = projects == 0
+        ? null
+        : Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            child: ListTile(
+              leading: const Icon(
+                Icons.travel_explore,
+                color: AppTokens.prospection,
+              ),
+              title: Text(
+                '$projects projet${projects > 1 ? 's' : ''} en cours d’achat',
+              ),
+              subtitle: const Text(
+                'Ils rejoignent le patrimoine au passage en acquis.',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go('/prospection'),
+            ),
+          );
 
     return PageScaffold(
       title: 'Immeubles & lots',
@@ -44,11 +65,25 @@ class BuildingsPage extends ConsumerWidget {
               title: 'Aucun immeuble pour le moment',
               message:
                   'Un immeuble regroupe des lots (appartements, parkings, '
-                  'locaux). Une maison seule est un immeuble à un lot.',
-              action: FilledButton.icon(
-                onPressed: add,
-                icon: const Icon(Icons.add),
-                label: const Text('Ajouter un immeuble'),
+                  'locaux). Une maison seule est un immeuble à un lot. Un '
+                  'bien à acheter se suit d’abord dans Prospection.',
+              action: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  FilledButton.icon(
+                    onPressed: add,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Ajouter un immeuble'),
+                  ),
+                  if (projects > 0)
+                    OutlinedButton.icon(
+                      onPressed: () => context.go('/prospection'),
+                      icon: const Icon(Icons.travel_explore),
+                      label: Text('$projects projet${projects > 1 ? 's' : ''}'),
+                    ),
+                ],
               ),
             );
           }
@@ -63,6 +98,7 @@ class BuildingsPage extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
             children: [
+              ?projectsBanner,
               StatGrid(
                 children: [
                   StatCard(

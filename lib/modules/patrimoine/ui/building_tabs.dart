@@ -101,14 +101,21 @@ class BuildingLotsTab extends ConsumerWidget {
     final leases = ref.watch(leasesProvider).value ?? const <Lease>[];
     final tenants = ref.watch(tenantsProvider).value ?? const <Tenant>[];
     final theme = Theme.of(context);
-    void add() => context.go('/patrimoine/${building.id}/lot/nouveau');
+    final project = building.isProject;
+    // Pendant un projet, les lots se modifient depuis la page du projet.
+    final base = project
+        ? '/prospection/projets/${building.id}/lot'
+        : '/patrimoine/${building.id}/lot';
+    void add() => context.go('$base/nouveau');
 
     if (lots.isEmpty) {
       return EmptyState(
         icon: Icons.door_front_door_outlined,
         title: 'Aucun lot',
-        message:
-            'Ajoutez les appartements, parkings ou locaux de cet immeuble.',
+        message: project
+            ? 'Décrivez les lots du projet (type, surface, loyer visé) : '
+                  'ils rejoindront le patrimoine à l’achat.'
+            : 'Ajoutez les appartements, parkings ou locaux de cet immeuble.',
         action: FilledButton.icon(
           onPressed: add,
           icon: const Icon(Icons.add),
@@ -161,13 +168,16 @@ class BuildingLotsTab extends ConsumerWidget {
                     ].join('\n'),
                   ),
                   isThreeLine: names.isNotEmpty,
-                  trailing: active == null
+                  trailing: project
+                      ? const Icon(Icons.edit_outlined)
+                      : active == null
                       ? const StatusChip('Vacant', color: AppTokens.travaux)
                       : Text(
                           '${Money.format(active.totalCents)}/mois',
                           style: theme.textTheme.labelLarge,
                         ),
-                  onTap: () => context.go('/lots/${p.id}'),
+                  onTap: () =>
+                      context.go(project ? '$base/${p.id}' : '/lots/${p.id}'),
                 ),
               );
             },

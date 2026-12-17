@@ -10,6 +10,7 @@ import '../../societes/societes_providers.dart';
 import '../models/building.dart';
 import '../models/lease_info.dart';
 import '../patrimoine_providers.dart';
+import 'building_style.dart';
 
 class BuildingFormPage extends ConsumerStatefulWidget {
   const BuildingFormPage({super.key, this.buildingId, this.returnTo});
@@ -52,6 +53,17 @@ class _BuildingFormPageState extends ConsumerState<BuildingFormPage> {
   bool _loading = true;
 
   bool get _isEdit => widget.buildingId != null;
+
+  /// Immeuble d'un projet en cours : étape pilotée par la piste, société
+  /// choisie au passage en acquis (peut rester « à définir »).
+  bool get _project => _existing?.isProject ?? false;
+
+  /// Étapes proposées pour un immeuble du patrimoine (les projets se
+  /// créent depuis Prospection).
+  List<BuildingStatus> get _statusChoices => [
+    for (final s in BuildingStatus.values)
+      if (!s.isProject || s == _existing?.status) s,
+  ];
 
   @override
   void initState() {
@@ -134,7 +146,7 @@ class _BuildingFormPageState extends ConsumerState<BuildingFormPage> {
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     var companyId = _companyId;
-    if (companyId == null) {
+    if (companyId == null && !_project) {
       // Aucune société : le patrimoine en nom propre est créé à la volée.
       companyId = Company.personalId;
       await ref
@@ -150,7 +162,7 @@ class _BuildingFormPageState extends ConsumerState<BuildingFormPage> {
     final building = Building(
       id: _existing?.id ?? const Uuid().v4(),
       name: _name.text.trim(),
-      companyId: companyId,
+      companyId: companyId ?? '',
       status: _status,
       address: _address.text.trim(),
       postalCode: _postalCode.text.trim(),
@@ -183,7 +195,7 @@ class _BuildingFormPageState extends ConsumerState<BuildingFormPage> {
     await ref.read(buildingRepositoryProvider).save(building);
     if (!mounted) return;
     showMessage(context, _isEdit ? 'Immeuble mis à jour' : 'Immeuble ajouté');
-    context.go(widget.returnTo ?? '/patrimoine/${building.id}');
+    context.go(widget.returnTo ?? buildingPath(building));
   }
 
   List<Widget> _leaseSection(BuildContext context) {
@@ -338,7 +350,12 @@ class _BuildingFormPageState extends ConsumerState<BuildingFormPage> {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: _isEdit ? "Modifier l'immeuble" : 'Nouvel immeuble',
-      breadcrumbs: const [('Patrimoine', '/patrimoine')],
+      breadcrumbs: _project
+          ? [
+              ('Prospection', '/prospection'),
+              (_existing!.name, buildingPath(_existing!)),
+            ]
+          : const [('Patrimoine', '/patrimoine')],
       maxWidth: AppTokens.formWidth,
       actions: [
         FilledButton(
@@ -366,12 +383,19 @@ class _BuildingFormPageState extends ConsumerState<BuildingFormPage> {
                         child: DropdownButtonFormField<String?>(
                           initialValue: _companyId,
                           isExpanded: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Propriétaire',
-                            border: OutlineInputBorder(),
+                          decoration: InputDecoration(
+                            labelText: _project
+                                ? 'Société acquéreuse envisagée'
+                                : 'Propriétaire',
+                            border: const OutlineInputBorder(),
                           ),
                           items: [
-                            if (_companies.isEmpty)
+                            if (_project)
+                              const DropdownMenuItem(
+                                value: '',
+                                child: Text('À définir à l’achat'),
+                              ),
+                            if (_companies.isEmpty && !_project)
                               const DropdownMenuItem(
                                 value: null,
                                 child: Text('Nom propre'),
@@ -388,22 +412,26 @@ class _BuildingFormPageState extends ConsumerState<BuildingFormPage> {
                           onChanged: (v) => setState(() => _companyId = v),
                         ),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: DropdownButtonFormField<BuildingStatus>(
-                          initialValue: _status,
-                          decoration: const InputDecoration(
-                            labelText: 'Étape',
-                            border: OutlineInputBorder(),
+                      if (!_project)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: DropdownButtonFormField<BuildingStatus>(
+                            initialValue: _status,
+                            decoration: const InputDecoration(
+                              labelText: 'Étape',
+                              border: OutlineInputBorder(),
+                            ),
+                            items: [
+                              for (final s in _statusChoices)
+                                DropdownMenuItem(
+                                  value: s,
+                                  child: Text(s.label),
+                                ),
+                            ],
+                            onChanged: (v) =>
+                                setState(() => _status = v ?? _status),
                           ),
-                          items: [
-                            for (final s in BuildingStatus.values)
-                              DropdownMenuItem(value: s, child: Text(s.label)),
-                          ],
-                          onChanged: (v) =>
-                              setState(() => _status = v ?? _status),
                         ),
-                      ),
                     ],
                   ),
                   const SectionTitle('Adresse'),

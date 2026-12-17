@@ -56,9 +56,11 @@ Un même dossier traverse toutes les phases, sans ressaisie :
 - **`Opportunity`** (piste) : annonce (lien, prix, surface, DPE), visites,
   contacts (agent), note, photos, simulations. Rattachée à une
   **`SearchMandate`** (recherche : objectif, budget, villes, rendement visé).
-- **Conversion** : « On l'achète » transforme la piste en `Building` (+ lots),
-  et garde le lien `opportunityId` → on compare toujours le **prévisionnel**
-  (simulation) au **réel** (compta).
+- **Piste = projet** (décembre 2026) : dès sa création, la piste a son
+  `Building` (+ lots) à l'étape Prospection, hors patrimoine ; « Passer en
+  acquis » le fait entrer au patrimoine de la société choisie. Le lien
+  piste ↔ immeuble reste → on compare toujours le **prévisionnel**
+  (simulation) au **réel** (compta). Voir [CYCLE_DE_VIE.md](CYCLE_DE_VIE.md).
 - **`Acquisition`** : jalons (offre, compromis, conditions suspensives, accord
   de prêt, acte), intervenants (notaire, banque, courtier), frais réels.
 - **`Loan`** (emprunt) : capital, taux, durée, assurance, différé → échéancier
@@ -237,7 +239,7 @@ Ordinateur — barre latérale à sections, repliable :
 │                      │ └───────────────────────────────────────────┘ │
 │ PROJETS              │  Synthèse | Lots | Travaux | Location |        │
 │  Prospection         │  Finances | Documents | Journal                │
-│  Acquisitions        │                                               │
+│                      │                                               │
 │  Travaux             │  ┌ Loyers/mois ┐ ┌ Cash-flow ┐ ┌ Vacance ┐    │
 │                      │  └─────────────┘ └───────────┘ └─────────┘    │
 │ PATRIMOINE           │                                               │
@@ -254,8 +256,9 @@ Ordinateur — barre latérale à sections, repliable :
 ```
 
 iPhone — barre du bas à 5 entrées : **Accueil · Patrimoine · Location ·
-Travaux · Plus** (Plus = Prospection, Acquisitions, Compta, Juridique, Annuaire,
-Documents, Paramètres). Bouton **+** contextuel (photo de chantier, visite,
+Travaux · Plus** (Plus = Prospection, Compta, Juridique, Annuaire,
+Documents, Paramètres). Le menu Acquisitions a disparu : le suivi d'achat est
+l'onglet *Achat* du projet. Bouton **+** contextuel (photo de chantier, visite,
 paiement, dépense).
 
 ### 4.3 Écrans clés

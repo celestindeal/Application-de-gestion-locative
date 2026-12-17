@@ -9,6 +9,7 @@ import '../acquisition/models/acquisition.dart';
 import '../acquisition/ui/acquisition_actions.dart';
 import '../patrimoine/models/building.dart';
 import '../patrimoine/patrimoine_providers.dart';
+import '../patrimoine/ui/building_style.dart';
 import '../travaux/models/work_expense.dart';
 import '../travaux/models/work_project.dart';
 import '../travaux/models/work_task.dart';
@@ -41,8 +42,11 @@ class UpcomingCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final buildings =
-        ref.watch(scopedBuildingsProvider).value ?? const <Building>[];
+    // Immeubles du périmètre et projets en cours (jalons d'achat).
+    final buildings = [
+      ...ref.watch(scopedBuildingsProvider).value ?? const <Building>[],
+      ...ref.watch(projectBuildingsProvider),
+    ];
     final byId = {for (final b in buildings) b.id: b};
     final acquisitions =
         ref.watch(acquisitionsProvider).value ?? const <Acquisition>[];
@@ -70,7 +74,7 @@ class UpcomingCard extends ConsumerWidget {
                 byId[a.buildingId]!.name,
                 if (date != null) '${Dates.day(date)} (${relativeDays(date)})',
               ].join(' · '),
-              route: '/patrimoine/${a.buildingId}?onglet=achat',
+              route: buildingPath(byId[a.buildingId]!, tab: 'achat'),
               date: date,
             );
           }(),

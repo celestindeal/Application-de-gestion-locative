@@ -74,12 +74,18 @@ Projets (de la recherche à la mise en location) :
 
 6. **Prospection** : recherches (objectif, secteur, budget, rendement visé) et
    pistes en tableau Kanban (glisser une carte d'une étape à l'autre ; appui long
-   sur iPhone). Sur une piste : visites, **simulateur de rentabilité** (rendements,
-   cash-flow avant/après impôt selon le régime, TRI, projection), puis
-   **« On l'achète »** qui crée l'immeuble à l'étape Acquisition.
-7. **Acquisitions** (onglet *Achat* de l'immeuble) : jalons de l'offre à l'acte,
-   avec échéances usuelles calculées depuis le compromis ; à l'acte, l'immeuble
-   reçoit prix, frais et date, et passe en Travaux ou En location.
+   sur iPhone). **Chaque piste est un projet** : un immeuble et ses lots sont
+   créés dès la saisie, hors patrimoine. La page du projet regroupe :
+   *Projet* (avancement, visites, annonce), *Lots*, *Achat* (jalons de l'offre à
+   l'acte, échéances calculées depuis le compromis, prix, frais, intervenants),
+   *Emprunts*, *Travaux* envisagés (chantiers, planning, devis) et
+   *Rentabilité* (**simulateur** : rendements, cash-flow avant/après impôt, TRI ;
+   le budget des travaux envisagés y est repris).
+7. **Passer en acquis** (bouton du projet, colonne « Acquis » du Kanban ou jalon
+   « Acte signé ») : choix de la société, date d'acte, prix et frais. L'immeuble
+   rejoint le patrimoine avec tout ce qui a été saisi, ses travaux apparaissent
+   dans **Travaux** (planning recalé sur l'acte si besoin). Détails :
+   [docs/CYCLE_DE_VIE.md](docs/CYCLE_DE_VIE.md).
 8. **Emprunts** : prêts réels, capital restant dû, tableau d'amortissement.
 9. **Travaux** : chantiers avec planning (Gantt sur ordinateur), devis et factures
    (accepter, facturer, payer) et budget prévu / engagé / payé par corps de métier.

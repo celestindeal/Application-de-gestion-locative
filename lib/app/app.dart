@@ -1,15 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/env.dart';
 import '../data/providers.dart';
+import '../data/sync/sync_service.dart';
 import '../core/ui/tokens.dart';
 import '../modules/annuaire/annuaire_providers.dart';
 import '../modules/patrimoine/lot_migration.dart';
 import '../modules/patrimoine/models/property.dart';
 import '../modules/patrimoine/patrimoine_providers.dart';
 import '../modules/prospection/opportunity_contacts.dart';
+import '../modules/prospection/project_service.dart';
 import '../modules/prospection/prospection_providers.dart';
 import '../modules/societes/landlord_migration.dart';
 import '../modules/societes/societes_providers.dart';
@@ -33,6 +37,11 @@ class _GestionLocativeAppState extends ConsumerState<GestionLocativeApp> {
     // Synchronisation avec le serveur : au démarrage, toutes les 30 s, et au
     // retour dans l'app.
     final sync = ref.read(syncServiceProvider)..start();
+    // Migrations qui créent des données : pas pendant une réception (un
+    // immeuble peut arriver avant sa piste), on les relance ensuite.
+    _syncSub = sync.status.listen((s) {
+      if (s.state != SyncState.syncing) _migrateProjects();
+    });
     if (AppEnv.isTest) {
       ref.read(gmailServiceProvider).testGuard = (message, self) async {
         final context = rootNavigatorKey.currentContext;
@@ -58,6 +67,27 @@ class _GestionLocativeAppState extends ConsumerState<GestionLocativeApp> {
       );
     } finally {
       _migrating = false;
+    }
+  }
+
+  StreamSubscription<SyncStatus>? _syncSub;
+  bool _migratingProjects = false;
+
+  /// Chaque piste a son projet (immeuble hors patrimoine + lots), chaque
+  /// immeuble en cours d'achat a sa piste.
+  Future<void> _migrateProjects() async {
+    final opps = ref.read(opportunitiesProvider).value;
+    final buildings = ref.read(buildingsProvider).value;
+    if (_migratingProjects || opps == null || buildings == null) return;
+    if (ref.read(syncServiceProvider).current.state == SyncState.syncing) {
+      return;
+    }
+    if (!needsProjectMigration(opps, buildings)) return;
+    _migratingProjects = true;
+    try {
+      await ref.read(projectStoreProvider).migrate();
+    } finally {
+      _migratingProjects = false;
     }
   }
 
@@ -97,6 +127,7 @@ class _GestionLocativeAppState extends ConsumerState<GestionLocativeApp> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _syncSub?.cancel();
     super.dispose();
   }
 
@@ -134,6 +165,7 @@ class _GestionLocativeAppState extends ConsumerState<GestionLocativeApp> {
           companies: ref.read(companyRepositoryProvider),
           buildings: buildings,
         );
+        _migrateProjects();
       }
     });
     ref.listen(opportunitiesProvider, (_, next) {
@@ -142,6 +174,7 @@ class _GestionLocativeAppState extends ConsumerState<GestionLocativeApp> {
           opps.any((o) => o.contactId == null && o.contactName.isNotEmpty)) {
         _linkContacts();
       }
+      if (opps != null) _migrateProjects();
     });
     ref.listen(settingsProvider, (_, next) {
       final s = next.value;

@@ -6,6 +6,7 @@ import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
 import '../../financement/financement_providers.dart';
 import '../../patrimoine/models/building.dart';
+import '../../patrimoine/ui/building_style.dart';
 import '../acquisition_providers.dart';
 import '../models/acquisition.dart';
 import 'acquisition_actions.dart';
@@ -27,7 +28,8 @@ class BuildingPurchaseTab extends ConsumerWidget {
         title: "Suivi de l'achat",
         message:
             'Offre, compromis, rétractation, prêt, conditions suspensives, '
-            'acte : suivez chaque étape et ses échéances.',
+            'acte : suivez chaque étape et ses échéances. Le suivi démarre '
+            'tout seul quand la piste passe à « Offre ».',
         action: FilledButton.icon(
           onPressed: () => startAcquisition(ref, building),
           icon: const Icon(Icons.play_arrow),
@@ -160,7 +162,7 @@ class _FiguresCard extends ConsumerWidget {
           title: 'Prix et frais',
           trailing: IconButton(
             tooltip: 'Modifier',
-            onPressed: () => context.go('/acquisitions/${a.id}/modifier'),
+            onPressed: () => context.go('/prospection/achats/${a.id}/modifier'),
             icon: const Icon(Icons.edit_outlined),
           ),
           padding: const EdgeInsets.only(bottom: 8),
@@ -219,9 +221,8 @@ class _FiguresCard extends ConsumerWidget {
                     label: const Text('Enregistrer le prêt obtenu'),
                   )
                 : TextButton.icon(
-                    onPressed: () => context.go(
-                      '/patrimoine/${building.id}?onglet=emprunts',
-                    ),
+                    onPressed: () =>
+                        context.go(buildingPath(building, tab: 'emprunts')),
                     icon: const Icon(Icons.account_balance_outlined),
                     label: Text(
                       '${loans.length} emprunt${loans.length > 1 ? 's' : ''} '

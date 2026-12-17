@@ -5,126 +5,83 @@ import 'package:go_router/go_router.dart';
 import '../../../core/format.dart';
 import '../../../core/platform/file_io.dart';
 import '../../../core/ui/ui.dart';
+import '../../acquisition/acquisition_providers.dart';
+import '../../acquisition/ui/acquisition_actions.dart';
+import '../../patrimoine/models/building.dart';
+import '../../patrimoine/patrimoine_providers.dart';
+import '../../patrimoine/ui/building_style.dart';
+import '../../travaux/travaux_providers.dart';
 import '../models/opportunity.dart';
 import '../models/simulation.dart';
+import '../project_service.dart';
 import '../prospection_providers.dart';
+import 'project_actions.dart';
 import 'prospection_actions.dart';
 
-/// Fiche d'une piste : étape, chiffres, visites, simulations, achat.
-class OpportunityDetailPage extends ConsumerWidget {
-  const OpportunityDetailPage({super.key, required this.opportunityId});
-  final String opportunityId;
+/// Onglet « Projet » : l'avancement de la piste et tout ce qui sert à
+/// décider (chiffres, travaux envisagés, simulations, visites, annonce).
+/// Reste visible une fois l'immeuble acquis, comme historique.
+class ProjectOverviewTab extends ConsumerWidget {
+  const ProjectOverviewTab({super.key, required this.building});
+  final Building building;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final o = ref.watch(opportunityProvider(opportunityId));
+    final o = ref.watch(opportunityOfBuildingProvider(building.id));
     if (o == null) {
-      final loading = ref.watch(opportunitiesProvider).isLoading;
-      return PageScaffold(
-        title: 'Piste',
-        breadcrumbs: const [('Prospection', '/prospection')],
-        body: loading
-            ? const Center(child: CircularProgressIndicator())
-            : const EmptyState(
-                icon: Icons.search_off,
-                title: 'Piste introuvable',
-                message: 'Elle a peut-être été supprimée.',
-              ),
-      );
+      return const Center(child: CircularProgressIndicator());
     }
-    final sims = ref.watch(simulationsOfOpportunityProvider(o.id));
+    final sims = ref.watch(simulationsOfBuildingProvider(building.id));
     final wide = MediaQuery.sizeOf(context).width >= 1200;
 
     final main = [
-      _StageCard(opportunity: o),
-      _FiguresCard(opportunity: o),
-      _SimulationsCard(opportunity: o, simulations: sims),
+      _StageCard(opportunity: o, building: building),
+      _FiguresCard(opportunity: o, building: building),
+      if (building.isProject) _WorksCard(building: building),
+      _SimulationsCard(opportunity: o, building: building, simulations: sims),
     ];
     final side = [_VisitsCard(opportunity: o), _InfoCard(opportunity: o)];
-
-    return PageScaffold(
-      title: o.title,
-      breadcrumbs: const [('Prospection', '/prospection')],
-      actions: [
-        IconButton(
-          tooltip: 'Modifier',
-          onPressed: () => context.go('/prospection/pistes/${o.id}/modifier'),
-          icon: const Icon(Icons.edit_outlined),
-        ),
-        PopupMenuButton<String>(
-          onSelected: (v) => switch (v) {
-            'abandon' => _setStatus(ref, o, OpportunityStatus.abandonne),
-            'reprendre' => _setStatus(ref, o, OpportunityStatus.repere),
-            'supprimer' => _delete(context, ref, o),
-            _ => null,
-          },
-          itemBuilder: (_) => [
-            if (o.status != OpportunityStatus.abandonne)
-              const PopupMenuItem(value: 'abandon', child: Text('Abandonner'))
-            else
-              const PopupMenuItem(
-                value: 'reprendre',
-                child: Text('Reprendre la piste'),
-              ),
-            const PopupMenuItem(value: 'supprimer', child: Text('Supprimer')),
-          ],
-        ),
-      ],
-      body: wide
-          ? SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(flex: 3, child: Column(children: main)),
-                  const SizedBox(width: 12),
-                  Expanded(flex: 2, child: Column(children: side)),
-                ],
-              ),
-            )
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 96),
-              children: [...main, ...side],
+    return wide
+        ? SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 3, child: Column(children: main)),
+                const SizedBox(width: 12),
+                Expanded(flex: 2, child: Column(children: side)),
+              ],
             ),
-    );
-  }
-
-  Future<void> _setStatus(WidgetRef ref, Opportunity o, OpportunityStatus s) =>
-      ref.read(opportunityRepositoryProvider).save(o.copyWith(status: s));
-
-  Future<void> _delete(
-    BuildContext context,
-    WidgetRef ref,
-    Opportunity o,
-  ) async {
-    final ok = await confirmDialog(
-      context,
-      title: 'Supprimer la piste ?',
-      message:
-          'La piste et ses visites seront supprimées. '
-          'Les simulations sont conservées.',
-      confirmLabel: 'Supprimer',
-      destructive: true,
-    );
-    if (!ok) return;
-    await ref.read(opportunityRepositoryProvider).delete(o.id);
-    if (context.mounted) context.go('/prospection');
+          )
+        : ListView(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 96),
+            children: [...main, ...side],
+          );
   }
 }
 
-/// Étape de la piste, et bouton pour passer à la suivante.
+/// Étape de la piste, prochain jalon d'achat, passage à l'étape suivante.
 class _StageCard extends ConsumerWidget {
-  const _StageCard({required this.opportunity});
+  const _StageCard({required this.opportunity, required this.building});
   final Opportunity opportunity;
+  final Building building;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final o = opportunity;
+    final b = building;
     final steps = OpportunityStatus.pipeline;
     final current = steps.indexOf(o.status);
     final next = current >= 0 && current < steps.length - 1
         ? steps[current + 1]
         : null;
+    final a = ref.watch(acquisitionOfBuildingProvider(b.id));
+    final milestone = a?.nextStep;
+    final milestoneDate = milestone == null
+        ? null
+        : a!.expectedDate(milestone.kind);
+    final theme = Theme.of(context);
+    final abandoned = o.status == OpportunityStatus.abandonne;
     return SectionCard(
       title: 'Avancement',
       trailing: StatusChip(o.status.label, color: opportunityColor(o.status)),
@@ -138,31 +95,64 @@ class _StageCard extends ConsumerWidget {
                 LifecycleStep(s.label, Icons.circle, opportunityColor(s)),
             ],
           ),
+          if (b.isProject && !abandoned && milestone != null && a != null) ...[
+            const SizedBox(height: 12),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(
+                Icons.handshake_outlined,
+                color: AppTokens.acquisition,
+              ),
+              title: Text('Prochain jalon : ${milestone.kind.label}'),
+              subtitle: milestoneDate == null
+                  ? Text('${a.doneCount} / ${a.steps.length} jalons franchis')
+                  : Text(
+                      '${Dates.day(milestoneDate)} (${relativeDays(milestoneDate)})',
+                      style:
+                          milestoneDate.isBefore(
+                            DateUtils.dateOnly(DateTime.now()),
+                          )
+                          ? TextStyle(color: theme.colorScheme.error)
+                          : null,
+                    ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go(buildingPath(b, tab: 'achat')),
+            ),
+          ],
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              if (o.buildingId != null)
+              if (!b.isProject)
                 FilledButton.icon(
-                  onPressed: () => context.go('/patrimoine/${o.buildingId}'),
+                  onPressed: () => context.go(buildingPath(b)),
                   icon: const Icon(Icons.domain),
-                  label: const Text("Voir l'immeuble"),
+                  label: const Text('Voir au patrimoine'),
                 )
-              else if (o.status != OpportunityStatus.abandonne) ...[
+              else if (abandoned)
+                FilledButton.tonalIcon(
+                  onPressed: () => moveOpportunity(
+                    context,
+                    ref,
+                    o,
+                    OpportunityStatus.repere,
+                  ),
+                  icon: const Icon(Icons.restart_alt),
+                  label: const Text('Reprendre le projet'),
+                )
+              else ...[
                 if (next != null && next != OpportunityStatus.acquis)
                   FilledButton.tonalIcon(
-                    onPressed: () => ref
-                        .read(opportunityRepositoryProvider)
-                        .save(o.copyWith(status: next)),
+                    onPressed: () => moveOpportunity(context, ref, o, next),
                     icon: const Icon(Icons.arrow_forward),
                     label: Text('Passer à « ${next.label} »'),
                   ),
                 if (o.status.index >= OpportunityStatus.offre.index)
                   FilledButton.icon(
-                    onPressed: () => convertToBuilding(context, ref, o),
-                    icon: const Icon(Icons.handshake_outlined),
-                    label: const Text("On l'achète"),
+                    onPressed: () => acquireProject(context, ref, b),
+                    icon: const Icon(Icons.domain_add_outlined),
+                    label: const Text('Passer en acquis'),
                   ),
               ],
             ],
@@ -173,18 +163,22 @@ class _StageCard extends ConsumerWidget {
   }
 }
 
-class _FiguresCard extends StatelessWidget {
-  const _FiguresCard({required this.opportunity});
+class _FiguresCard extends ConsumerWidget {
+  const _FiguresCard({required this.opportunity, required this.building});
   final Opportunity opportunity;
+  final Building building;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final o = opportunity;
+    final lots = ref.watch(lotsOfBuildingProvider(building.id));
     final rent = o.currentRentCents;
     final price = o.offerPriceCents ?? o.askingPriceCents;
     final yieldNow = rent == null || price == null || price == 0
         ? null
         : rent * 12 / price;
+    final lotSurface = lots.fold<double>(0, (s, l) => s + (l.surface ?? 0));
+    final surface = o.surface ?? (lotSurface == 0 ? null : lotSurface);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: StatGrid(
@@ -212,11 +206,9 @@ class _FiguresCard extends StatelessWidget {
           ),
           StatCard(
             label: 'Surface',
-            value: o.surface == null ? '—' : '${o.surface!.round()} m²',
+            value: surface == null ? '—' : '${surface.round()} m²',
             icon: Icons.square_foot,
-            caption: o.lotCount == null
-                ? null
-                : '${o.lotCount} lot${o.lotCount! > 1 ? 's' : ''}',
+            caption: '${lots.length} lot${lots.length > 1 ? 's' : ''}',
           ),
           StatCard(
             label: 'Rendement brut actuel',
@@ -233,12 +225,62 @@ class _FiguresCard extends StatelessWidget {
   }
 }
 
+/// Travaux envisagés : chantiers, budget, devis. Ils restent dans le
+/// projet et rejoignent la rubrique Travaux à l'achat.
+class _WorksCard extends ConsumerWidget {
+  const _WorksCard({required this.building});
+  final Building building;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final w = ref.watch(buildingWorksSummaryProvider(building.id));
+    final open = TextButton.icon(
+      onPressed: () => context.go(buildingPath(building, tab: 'travaux')),
+      icon: Icon(w.count == 0 ? Icons.add : Icons.chevron_right),
+      label: Text(w.count == 0 ? 'Planifier' : 'Ouvrir'),
+    );
+    return SectionCard(
+      title: 'Travaux envisagés',
+      trailing: open,
+      padding: const EdgeInsets.only(bottom: 8),
+      child: w.count == 0
+          ? const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                'Découpez les travaux en chantiers, chiffrez-les, '
+                'planifiez-les et ajoutez les devis reçus. Ils restent dans '
+                'le projet et rejoignent la rubrique Travaux à l’achat.',
+              ),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                InfoRow(
+                  'Chantiers',
+                  '${w.count} chantier${w.count > 1 ? 's' : ''}',
+                ),
+                InfoRow('Budget envisagé', Money.format(w.plannedCents)),
+                if (w.committedCents > 0)
+                  InfoRow('Devis acceptés', Money.format(w.committedCents)),
+                if (w.pendingQuotesCents > 0)
+                  InfoRow(
+                    'Devis en attente',
+                    Money.format(w.pendingQuotesCents),
+                  ),
+              ],
+            ),
+    );
+  }
+}
+
 class _SimulationsCard extends ConsumerWidget {
   const _SimulationsCard({
     required this.opportunity,
+    required this.building,
     required this.simulations,
   });
   final Opportunity opportunity;
+  final Building building;
   final List<Simulation> simulations;
 
   @override
@@ -247,8 +289,12 @@ class _SimulationsCard extends ConsumerWidget {
     return SectionCard(
       title: 'Simulations de rentabilité',
       trailing: TextButton.icon(
-        onPressed: () =>
-            openNewSimulation(context, ref, opportunity: opportunity),
+        onPressed: () => openNewSimulation(
+          context,
+          ref,
+          opportunity: opportunity,
+          building: building,
+        ),
         icon: const Icon(Icons.add),
         label: const Text('Simuler'),
       ),
@@ -258,7 +304,8 @@ class _SimulationsCard extends ConsumerWidget {
               padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text(
                 'Simulez prix, travaux, emprunt et loyers pour obtenir '
-                'rendement, cash-flow et TRI.',
+                'rendement, cash-flow et TRI. Le budget des travaux '
+                'envisagés est repris automatiquement.',
               ),
             )
           : Column(
@@ -379,23 +426,21 @@ class _VisitsCard extends ConsumerWidget {
     final text = notes.text.trim();
     notes.dispose();
     if (result == null) return;
-    final others = opportunity.visits.where((v) => !identical(v, visit));
-    final visits = [
-      ...others,
-      if (result == 'save') Visit(date: date, notes: text),
-    ];
     final o = opportunity;
-    await ref
-        .read(opportunityRepositoryProvider)
-        .save(
-          o.copyWith(
-            visits: visits,
-            // Première visite : la piste passe automatiquement à « Visité ».
-            status: o.status == OpportunityStatus.repere && result == 'save'
-                ? OpportunityStatus.visite
-                : null,
-          ),
-        );
+    final others = o.visits.where((v) => !identical(v, visit));
+    final updated = o.copyWith(
+      visits: [
+        ...others,
+        if (result == 'save') Visit(date: date, notes: text),
+      ],
+    );
+    await ref.read(opportunityRepositoryProvider).save(updated);
+    // Première visite : la piste passe automatiquement à « Visité ».
+    if (o.status == OpportunityStatus.repere && result == 'save') {
+      await ref
+          .read(projectStoreProvider)
+          .setStatus(updated, OpportunityStatus.visite);
+    }
   }
 }
 
@@ -407,7 +452,7 @@ class _InfoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final o = opportunity;
     return SectionCard(
-      title: 'Informations',
+      title: 'Annonce et contact',
       padding: const EdgeInsets.only(bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -436,6 +481,8 @@ class _InfoCard extends StatelessWidget {
                 ),
               ),
             ),
+          if (o.rating > 0)
+            InfoRow('Appréciation', '${'★' * o.rating}${'☆' * (5 - o.rating)}'),
           InfoRow('Ajoutée le', Dates.long(o.createdAt)),
           if (o.url.isNotEmpty)
             Padding(

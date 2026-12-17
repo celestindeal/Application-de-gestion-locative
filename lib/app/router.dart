@@ -22,6 +22,11 @@ final appRouter = GoRouter(
       return '/location?onglet=${path.substring(1)}';
     }
     if (path.startsWith('/locataires/')) return '/location$path';
+    // Le menu Acquisitions est fondu dans les projets de Prospection.
+    if (path == '/acquisitions') return '/prospection';
+    if (path.startsWith('/acquisitions/')) {
+      return '/prospection/achats/${path.substring(14)}';
+    }
     return null;
   },
   routes: [

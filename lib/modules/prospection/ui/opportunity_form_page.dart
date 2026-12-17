@@ -12,6 +12,7 @@ import '../../annuaire/ui/contact_picker.dart';
 import '../models/opportunity.dart';
 import '../opportunity_contacts.dart';
 import '../models/search_mandate.dart';
+import '../project_service.dart';
 import '../prospection_providers.dart';
 
 /// Création / modification d'une piste.
@@ -169,12 +170,23 @@ class _OpportunityFormPageState extends ConsumerState<OpportunityFormPage> {
       contactId: _contactId,
       role: _contactRole,
     );
-    await ref
-        .read(opportunityRepositoryProvider)
-        .save(o.copyWith(contactId: contactId));
+    final store = ref.read(projectStoreProvider);
+    var saved = o.copyWith(contactId: contactId);
+    if (saved.buildingId == null) {
+      // Nouvelle piste : son projet (immeuble hors patrimoine + lots).
+      saved = await store.createProject(saved);
+    } else if (saved.status == OpportunityStatus.acquis) {
+      await ref.read(opportunityRepositoryProvider).save(saved);
+    } else {
+      // Enregistre et met le projet à jour (immeuble, suivi d'achat).
+      await store.setStatus(saved, saved.status);
+    }
     if (!mounted) return;
-    showMessage(context, _isEdit ? 'Piste mise à jour' : 'Piste ajoutée');
-    context.go('/prospection/pistes/${o.id}');
+    showMessage(
+      context,
+      _isEdit ? 'Piste mise à jour' : 'Projet créé avec ses lots',
+    );
+    context.go('/prospection/projets/${saved.buildingId}');
   }
 
   Future<void> _pickContact() async {
@@ -225,10 +237,17 @@ class _OpportunityFormPageState extends ConsumerState<OpportunityFormPage> {
                       AppDropdown<OpportunityStatus>(
                         label: 'Étape',
                         value: _status,
+                        // « Acquis » : par « Passer en acquis » (société,
+                        // acte, prix), pas depuis ce formulaire.
                         items: {
-                          for (final s in OpportunityStatus.values) s: s.label,
+                          for (final s in OpportunityStatus.values)
+                            if (s != OpportunityStatus.acquis ||
+                                _status == OpportunityStatus.acquis)
+                              s: s.label,
                         },
-                        onChanged: (v) => setState(() => _status = v!),
+                        onChanged: _status == OpportunityStatus.acquis
+                            ? (_) {}
+                            : (v) => setState(() => _status = v!),
                       ),
                       AppDropdown<String?>(
                         label: 'Recherche',
@@ -277,7 +296,9 @@ class _OpportunityFormPageState extends ConsumerState<OpportunityFormPage> {
                       ),
                       AppTextField(
                         controller: _lots,
-                        label: 'Nombre de lots',
+                        label: _isEdit
+                            ? 'Nombre de lots (annonce)'
+                            : 'Nombre de lots à créer',
                         keyboardType: TextInputType.number,
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
@@ -294,6 +315,16 @@ class _OpportunityFormPageState extends ConsumerState<OpportunityFormPage> {
                     controller: _rent,
                     label: 'Loyers actuels (par mois, HC)',
                   ),
+                  if (!_isEdit)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        'La piste devient un projet : un immeuble et ses lots '
+                        'sont créés (hors patrimoine), à compléter dans '
+                        'l’onglet Lots.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
                   const SectionTitle('Contact'),
                   Align(
                     alignment: Alignment.centerLeft,

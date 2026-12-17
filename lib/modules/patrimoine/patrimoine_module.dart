@@ -94,6 +94,7 @@ final patrimoineModule = AppModule(
     BuildingTab(
       label: 'Lots',
       order: 10,
+      inProject: true,
       icon: Icons.door_front_door_outlined,
       builder: (_, b) => BuildingLotsTab(building: b),
     ),

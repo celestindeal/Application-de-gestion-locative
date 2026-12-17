@@ -46,19 +46,20 @@ class WorkTask implements Entity {
       endDate != null &&
       endDate!.isBefore(DateTime(at.year, at.month, at.day));
 
-  WorkTask copyWith({int? progress}) => WorkTask(
-    id: id,
-    projectId: projectId,
-    name: name,
-    trade: trade,
-    contactId: contactId,
-    startDate: startDate,
-    endDate: endDate,
-    progress: progress ?? this.progress,
-    budgetCents: budgetCents,
-    notes: notes,
-    createdAt: createdAt,
-  );
+  WorkTask copyWith({int? progress, DateTime? startDate, DateTime? endDate}) =>
+      WorkTask(
+        id: id,
+        projectId: projectId,
+        name: name,
+        trade: trade,
+        contactId: contactId,
+        startDate: startDate ?? this.startDate,
+        endDate: endDate ?? this.endDate,
+        progress: progress ?? this.progress,
+        budgetCents: budgetCents,
+        notes: notes,
+        createdAt: createdAt,
+      );
 
   @override
   Map<String, Object?> toJson() => {

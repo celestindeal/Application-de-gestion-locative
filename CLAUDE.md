@@ -3,8 +3,10 @@
 Application Flutter **web uniquement** (PWA) de gestion de patrimoine immobilier
 (SCI, immeubles, lots, location…), en français. Utilisateur : propriétaire
 bailleur, usage personnel sur PC et iPhone (Safari).
-Voir README.md, et **docs/REFONTE.md** pour l'architecture cible et la feuille de
-route par phases (phase 0 « fondations » faite).
+Voir README.md, **docs/REFONTE.md** pour l'architecture cible et la feuille de
+route par phases (phase 0 « fondations » faite), et **docs/CYCLE_DE_VIE.md**
+pour le parcours piste → projet → patrimoine et le modèle de données visé
+(agenda, fiscalité, compta).
 
 ## Commandes
 
@@ -56,9 +58,11 @@ route par phases (phase 0 « fondations » faite).
   `<module>_module.dart`). Le module se déclare (`AppModule` : entrée de
   navigation, routes, onglets de la fiche immeuble) et s'ajoute à `appModules`
   dans `lib/app/modules.dart` ; le routeur et la navigation en découlent.
-  Onglets de la fiche immeuble triés par `BuildingTab.order` (Synthèse 0, Lots 10,
-  Achat 20, Emprunts 30, Travaux 40, Location 50, Charges 55, Rentabilité 60) ; `?onglet=`
-  = libellé en minuscules.
+  Onglets de la fiche immeuble triés par `BuildingTab.order` (Synthèse 0, Projet 5,
+  Lots 10, Achat 20, Emprunts 30, Travaux 40, Location 50, Charges 55, Rentabilité 60) ;
+  `?onglet=` = libellé en minuscules. Chaque onglet dit s'il apparaît pendant un
+  projet (`inProject`) et/ou au patrimoine (`inPortfolio`, défaut), plus
+  `visibleWhen`.
 - Calculs financiers purs dans `lib/domain/finance/` (prêt, rentabilité,
   fiscalité, TRI), testés dans `test/finance_test.dart`. Jours calendaires :
   `DateUtils.addDaysToDate` / `DateTime(y, m, d + n)`, jamais `Duration(days:)`
@@ -80,6 +84,16 @@ route par phases (phase 0 « fondations » faite).
   (immeuble, avec étape du cycle de vie) › `Property` (= le **lot** ; nom de
   classe, store `properties` et code `bien` historiques conservés). Un lot sans
   immeuble est rangé automatiquement (`lot_migration.dart`, ids déterministes).
+- **Projets** : une piste (`Opportunity`) a dès sa création son immeuble et ses
+  lots, à l'étape `prospection`/`acquisition` = `Building.isProject` : hors
+  patrimoine (filtré par `portfolioBuildingsProvider` / `scoped…`), société
+  vide possible (`hasCompany`). Page `/prospection/projets/:id` (`ProjectPage`),
+  la fiche `/patrimoine/:id` redirige si besoin ; liens via `buildingPath(b)`.
+  Transitions dans `prospection/project_service.dart` (`ProjectStore` :
+  `createProject`, `setStatus`, `acquire`, `deleteProject`, `migrate`) — ne pas
+  sauvegarder une piste ou une étape d'immeuble à la main. Le suivi d'achat
+  (`acquisition/`) n'est plus un module de navigation : son onglet *Achat* est
+  déclaré par la prospection.
 - Périmètre : `scopeProvider` (société choisie dans la navigation) ; utiliser les
   providers `scoped…` pour les listes et chiffres.
 - UI : composants communs dans `lib/core/ui/` (`import '…/core/ui/ui.dart'`) :

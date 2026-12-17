@@ -51,15 +51,19 @@ class WorkProject implements Entity {
   final String description;
   final DateTime createdAt;
 
-  WorkProject copyWith({WorkProjectStatus? status}) => WorkProject(
+  WorkProject copyWith({
+    WorkProjectStatus? status,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) => WorkProject(
     id: id,
     buildingId: buildingId,
     propertyId: propertyId,
     name: name,
     status: status ?? this.status,
     budgetCents: budgetCents,
-    startDate: startDate,
-    endDate: endDate,
+    startDate: startDate ?? this.startDate,
+    endDate: endDate ?? this.endDate,
     description: description,
     createdAt: createdAt,
   );

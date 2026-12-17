@@ -12,6 +12,7 @@ import '../../patrimoine/cost_basis_providers.dart';
 import '../../patrimoine/patrimoine_providers.dart';
 import '../../patrimoine/ui/cost_breakdown_card.dart';
 import '../../patrimoine/ui/building_style.dart';
+import '../project_service.dart';
 import '../prospection_providers.dart';
 import 'prospection_actions.dart';
 
@@ -38,6 +39,105 @@ class BuildingRentabilityTab extends ConsumerWidget {
       if (planned == 0) return '';
       final d = real - planned;
       return '${d >= 0 ? '+' : ''}${moneyShort(d)} vs prévu';
+    }
+
+    final simsCard = SectionCard(
+      title: 'Simulations (prévisionnel)',
+      trailing: TextButton.icon(
+        onPressed: () => openNewSimulation(
+          context,
+          ref,
+          building: b,
+          opportunity: ref.read(opportunityOfBuildingProvider(b.id)),
+        ),
+        icon: const Icon(Icons.add),
+        label: const Text('Simuler'),
+      ),
+      padding: const EdgeInsets.only(bottom: 8),
+      child: sims.isEmpty
+          ? Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                b.isProject
+                    ? 'Aucune simulation. Le budget des travaux envisagés est '
+                          'repris dans chaque nouvelle simulation.'
+                    : 'Aucune simulation rattachée. Celles du projet y restent '
+                          'attachées après l\'achat.',
+              ),
+            )
+          : Column(
+              children: [
+                for (final s in sims)
+                  Builder(
+                    builder: (context) {
+                      final r = s.result;
+                      final cf = r.monthlyCashflowAfterTax;
+                      return ListTile(
+                        leading: const Icon(Icons.calculate_outlined),
+                        title: Text(s.name),
+                        subtitle: Text(
+                          'brut ${Pct.ratio(r.grossYield)} · '
+                          'net ${Pct.ratio(r.netYield)} · '
+                          'TRI ${Pct.ratio(r.irr)}',
+                        ),
+                        trailing: Text(
+                          '${Money.format(cf)}/mois',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: cf >= 0
+                                ? AppTokens.location
+                                : theme.colorScheme.error,
+                          ),
+                        ),
+                        onTap: () =>
+                            context.go('/prospection/simulations/${s.id}'),
+                      );
+                    },
+                  ),
+              ],
+            ),
+    );
+
+    if (b.isProject) {
+      // Avant l'achat, pas de réel : le prévisionnel du scénario principal.
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+        children: [
+          if (plan != null)
+            StatGrid(
+              children: [
+                StatCard(
+                  label: 'Coût total prévu',
+                  value: moneyShort(plan.inputs.totalCostCents),
+                  icon: Icons.account_balance_wallet_outlined,
+                  caption:
+                      'dont ${moneyShort(plan.inputs.worksCents)} de travaux',
+                ),
+                StatCard(
+                  label: 'Rendement brut prévu',
+                  value: Pct.ratio(plan.grossYield),
+                  icon: Icons.percent,
+                  color: AppTokens.acquisition,
+                  caption: 'Net ${Pct.ratio(plan.netYield)}',
+                ),
+                StatCard(
+                  label: 'Cash-flow prévu',
+                  value: '${moneyShort(plan.monthlyCashflowAfterTax)}/mois',
+                  icon: Icons.trending_up,
+                  color: AppTokens.location,
+                  caption: 'Après impôt, an 1',
+                ),
+                StatCard(
+                  label: 'TRI',
+                  value: Pct.ratio(plan.irr),
+                  icon: Icons.show_chart,
+                  caption: '« ${sims.first.name} »',
+                ),
+              ],
+            ),
+          if (plan != null) const SizedBox(height: 12),
+          simsCard,
+        ],
+      );
     }
 
     return ListView(
@@ -92,53 +192,7 @@ class BuildingRentabilityTab extends ConsumerWidget {
                     '${moneyShort(plan.inputs.worksCents)} de travaux.',
         ),
         AnnualAnalysisCard.building(buildingId: b.id),
-        SectionCard(
-          title: 'Simulations (prévisionnel)',
-          trailing: TextButton.icon(
-            onPressed: () => openNewSimulation(context, ref, building: b),
-            icon: const Icon(Icons.add),
-            label: const Text('Simuler'),
-          ),
-          padding: const EdgeInsets.only(bottom: 8),
-          child: sims.isEmpty
-              ? const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: Text(
-                    'Aucune simulation rattachée. Les simulations d\'une piste '
-                    'y sont rattachées automatiquement à l\'achat.',
-                  ),
-                )
-              : Column(
-                  children: [
-                    for (final s in sims)
-                      Builder(
-                        builder: (context) {
-                          final r = s.result;
-                          final cf = r.monthlyCashflowAfterTax;
-                          return ListTile(
-                            leading: const Icon(Icons.calculate_outlined),
-                            title: Text(s.name),
-                            subtitle: Text(
-                              'brut ${Pct.ratio(r.grossYield)} · '
-                              'net ${Pct.ratio(r.netYield)} · '
-                              'TRI ${Pct.ratio(r.irr)}',
-                            ),
-                            trailing: Text(
-                              '${Money.format(cf)}/mois',
-                              style: theme.textTheme.labelLarge?.copyWith(
-                                color: cf >= 0
-                                    ? AppTokens.location
-                                    : theme.colorScheme.error,
-                              ),
-                            ),
-                            onTap: () =>
-                                context.go('/prospection/simulations/${s.id}'),
-                          );
-                        },
-                      ),
-                  ],
-                ),
-        ),
+        simsCard,
       ],
     );
   }

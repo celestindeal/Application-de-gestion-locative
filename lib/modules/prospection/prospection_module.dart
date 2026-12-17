@@ -2,13 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/modules.dart';
+import '../acquisition/ui/acquisition_form_page.dart';
+import '../acquisition/ui/building_purchase_tab.dart';
+import '../patrimoine/ui/building_form_page.dart';
+import '../patrimoine/ui/lot_form_page.dart';
+import 'project_service.dart';
 import 'ui/building_rentability_tab.dart';
-import 'ui/opportunity_detail_page.dart';
 import 'ui/opportunity_form_page.dart';
+import 'ui/project_page.dart';
+import 'ui/project_tab.dart';
 import 'ui/prospection_page.dart';
 import 'ui/search_form_page.dart';
 import 'ui/simulator_page.dart';
 
+/// Prospection : recherches, pistes et projets d'achat.
+///
+/// Une piste est dès sa création un projet : un immeuble (et ses lots) hors
+/// patrimoine, sur lequel on travaille jusqu'à l'achat (simulations,
+/// travaux envisagés, devis, offre, compromis, acte). Le suivi d'achat
+/// (jalons, modèle `acquisition/`) fait partie du projet.
 final prospectionModule = AppModule(
   id: 'prospection',
   label: 'Prospection',
@@ -30,7 +42,7 @@ final prospectionModule = AppModule(
         GoRoute(
           path: 'pistes/:id',
           builder: (_, s) =>
-              OpportunityDetailPage(opportunityId: s.pathParameters['id']!),
+              OpportunityRedirectPage(opportunityId: s.pathParameters['id']!),
           routes: [
             GoRoute(
               path: 'modifier',
@@ -38,6 +50,44 @@ final prospectionModule = AppModule(
                   OpportunityFormPage(opportunityId: s.pathParameters['id']),
             ),
           ],
+        ),
+        GoRoute(
+          path: 'projets/:id',
+          builder: (_, s) => ProjectPage(
+            buildingId: s.pathParameters['id']!,
+            tab: s.uri.queryParameters['onglet'],
+          ),
+          routes: [
+            GoRoute(
+              path: 'immeuble',
+              builder: (_, s) => BuildingFormPage(
+                buildingId: s.pathParameters['id'],
+                returnTo: '/prospection/projets/${s.pathParameters['id']}',
+              ),
+            ),
+            GoRoute(
+              path: 'lot/nouveau',
+              builder: (_, s) => LotFormPage(
+                buildingId: s.pathParameters['id'],
+                returnTo:
+                    '/prospection/projets/${s.pathParameters['id']}?onglet=lots',
+              ),
+            ),
+            GoRoute(
+              path: 'lot/:lotId',
+              builder: (_, s) => LotFormPage(
+                propertyId: s.pathParameters['lotId'],
+                allowDelete: true,
+                returnTo:
+                    '/prospection/projets/${s.pathParameters['id']}?onglet=lots',
+              ),
+            ),
+          ],
+        ),
+        GoRoute(
+          path: 'achats/:id/modifier',
+          builder: (_, s) =>
+              AcquisitionFormPage(acquisitionId: s.pathParameters['id']!),
         ),
         GoRoute(
           path: 'recherches/nouvelle',
@@ -60,8 +110,26 @@ final prospectionModule = AppModule(
   ],
   buildingTabs: [
     BuildingTab(
+      label: 'Projet',
+      order: 5,
+      inProject: true,
+      icon: Icons.travel_explore_outlined,
+      // Une fois acquis : historique de la piste, s'il y en a une.
+      visibleWhen: (ref, b) =>
+          ref.watch(opportunityOfBuildingProvider(b.id)) != null,
+      builder: (_, b) => ProjectOverviewTab(building: b),
+    ),
+    BuildingTab(
+      label: 'Achat',
+      order: 20,
+      inProject: true,
+      icon: Icons.handshake_outlined,
+      builder: (_, b) => BuildingPurchaseTab(building: b),
+    ),
+    BuildingTab(
       label: 'Rentabilité',
       order: 60,
+      inProject: true,
       icon: Icons.query_stats,
       builder: (_, b) => BuildingRentabilityTab(building: b),
     ),

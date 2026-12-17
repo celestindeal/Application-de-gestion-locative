@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
+import '../../patrimoine/patrimoine_providers.dart';
+import '../../patrimoine/ui/building_style.dart';
 import '../acquisition_providers.dart';
 import '../models/acquisition.dart';
 
@@ -31,6 +33,10 @@ class _AcquisitionFormPageState extends ConsumerState<AcquisitionFormPage> {
   Acquisition? _existing;
   bool _loading = true;
 
+  /// Achat d'un projet (piste en cours) ou d'un immeuble du patrimoine.
+  bool _project = false;
+  String? _buildingName;
+
   List<TextEditingController> get _controllers => [
     _price,
     _agency,
@@ -55,6 +61,11 @@ class _AcquisitionFormPageState extends ConsumerState<AcquisitionFormPage> {
         .getById(widget.acquisitionId);
     if (a != null) {
       _existing = a;
+      final b = await ref
+          .read(buildingRepositoryProvider)
+          .getById(a.buildingId);
+      _project = b?.isProject ?? false;
+      _buildingName = b?.name;
       String m(int? c) => c == null ? '' : Money.toInput(c);
       _price.text = m(a.priceCents);
       _agency.text = m(a.agencyFeesCents);
@@ -106,7 +117,7 @@ class _AcquisitionFormPageState extends ConsumerState<AcquisitionFormPage> {
     await ref.read(acquisitionRepositoryProvider).save(a);
     if (!mounted) return;
     showMessage(context, 'Achat mis à jour');
-    context.go('/patrimoine/${a.buildingId}?onglet=achat');
+    context.go(buildingPathOf(a.buildingId, project: _project, tab: 'achat'));
   }
 
   @override
@@ -114,9 +125,19 @@ class _AcquisitionFormPageState extends ConsumerState<AcquisitionFormPage> {
     return PageScaffold(
       title: "Prix et intervenants de l'achat",
       breadcrumbs: [
-        ('Acquisitions', '/acquisitions'),
+        if (_project)
+          ('Prospection', '/prospection')
+        else
+          ('Patrimoine', '/patrimoine'),
         if (_existing != null)
-          ('Immeuble', '/patrimoine/${_existing!.buildingId}?onglet=achat'),
+          (
+            _buildingName ?? 'Immeuble',
+            buildingPathOf(
+              _existing!.buildingId,
+              project: _project,
+              tab: 'achat',
+            ),
+          ),
       ],
       maxWidth: AppTokens.formWidth,
       actions: [

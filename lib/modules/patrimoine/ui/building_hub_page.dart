@@ -67,16 +67,22 @@ class BuildingHubPage extends ConsumerWidget {
               ),
       );
     }
+    if (b.isProject) {
+      // Projet en cours : sa page est dans Prospection.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) context.go(buildingPath(b, tab: tab));
+      });
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
     final lots = ref.watch(lotsOfBuildingProvider(b.id));
     final companies = ref.watch(companiesProvider).value ?? const <Company>[];
     final company = companies.where((c) => c.id == b.companyId).firstOrNull;
-    final tabs = allBuildingTabs;
-    final initial = tabs.indexWhere((t) => t.label.toLowerCase() == tab);
+    final tabs = buildingTabsFor(ref, b);
     final theme = Theme.of(context);
 
-    return DefaultTabController(
-      length: tabs.length,
-      initialIndex: initial < 0 ? 0 : initial,
+    return BuildingTabController(
+      tabs: tabs,
+      initialTab: tab,
       child: PageScaffold(
         title: b.name,
         breadcrumbs: const [('Patrimoine', '/patrimoine')],
@@ -135,36 +141,84 @@ class BuildingHubPage extends ConsumerWidget {
                 ),
               ),
             ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TabBar(
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                tabs: [
-                  for (final t in tabs) Tab(icon: Icon(t.icon), text: t.label),
-                ],
-              ),
-            ),
-            const Divider(height: 1),
             Expanded(
-              child: TabBarView(
-                children: [
-                  for (final t in tabs)
-                    Align(
-                      alignment: Alignment.topCenter,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          maxWidth: AppTokens.pageWidth,
-                        ),
-                        child: t.builder(context, b),
-                      ),
-                    ),
-                ],
-              ),
+              child: BuildingTabsView(building: b, tabs: tabs),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Contrôleur des onglets d'une fiche immeuble (projet ou patrimoine).
+/// [initialTab] : libellé en minuscules (paramètre `onglet`).
+class BuildingTabController extends StatelessWidget {
+  const BuildingTabController({
+    super.key,
+    required this.tabs,
+    required this.initialTab,
+    required this.child,
+  });
+  final List<BuildingTab> tabs;
+  final String? initialTab;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final initial = tabs.indexWhere((t) => t.label.toLowerCase() == initialTab);
+    return DefaultTabController(
+      // Recréé si l'onglet demandé ou la liste des onglets change.
+      key: ValueKey('$initialTab|${tabs.map((t) => t.label).join(',')}'),
+      length: tabs.length,
+      initialIndex: initial < 0 ? 0 : initial,
+      child: child,
+    );
+  }
+}
+
+/// Barre d'onglets et contenu d'une fiche immeuble.
+class BuildingTabsView extends StatelessWidget {
+  const BuildingTabsView({
+    super.key,
+    required this.building,
+    required this.tabs,
+  });
+  final Building building;
+  final List<BuildingTab> tabs;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: [
+              for (final t in tabs) Tab(icon: Icon(t.icon), text: t.label),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        Expanded(
+          child: TabBarView(
+            children: [
+              for (final t in tabs)
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: AppTokens.pageWidth,
+                    ),
+                    child: t.builder(context, building),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

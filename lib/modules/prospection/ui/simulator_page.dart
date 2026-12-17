@@ -199,6 +199,7 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
     await ref.read(simulationRepositoryProvider).delete(_sim!.id);
     if (!mounted) return;
     final opp = _sim!.opportunityId;
+    // L'adresse de la piste redirige vers son projet.
     context.go(
       opp == null
           ? '/prospection?onglet=simulations'
@@ -295,7 +296,13 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
     ];
     final crumbs = <Crumb>[
       ('Prospection', '/prospection'),
-      if (opp != null) (opp.title, '/prospection/pistes/${opp.id}'),
+      if (opp != null)
+        (
+          opp.title,
+          opp.buildingId == null
+              ? '/prospection/pistes/${opp.id}'
+              : '/prospection/projets/${opp.buildingId}',
+        ),
     ];
 
     // Côte à côte seulement si la place suffit (barre latérale comprise).

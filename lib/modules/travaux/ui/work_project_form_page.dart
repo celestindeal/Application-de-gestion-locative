@@ -108,9 +108,19 @@ class _WorkProjectFormPageState extends ConsumerState<WorkProjectFormPage> {
   @override
   Widget build(BuildContext context) {
     final lots = _lots.where((l) => l.buildingId == _buildingId).toList();
+    final building = _buildings.where((b) => b.id == _buildingId).firstOrNull;
     return PageScaffold(
       title: _isEdit ? 'Modifier le chantier' : 'Nouveau chantier',
-      breadcrumbs: const [('Travaux', '/travaux')],
+      breadcrumbs: [
+        if (building?.isProject ?? false) ...[
+          ('Prospection', '/prospection'),
+          (
+            building!.name,
+            '/prospection/projets/${building.id}?onglet=travaux',
+          ),
+        ] else
+          ('Travaux', '/travaux'),
+      ],
       maxWidth: AppTokens.formWidth,
       actions: [
         FilledButton(
@@ -147,7 +157,10 @@ class _WorkProjectFormPageState extends ConsumerState<WorkProjectFormPage> {
                       AppDropdown<String?>(
                         label: 'Immeuble',
                         value: _buildingId,
-                        items: {for (final b in _buildings) b.id: b.name},
+                        items: {
+                          for (final b in _buildings)
+                            b.id: b.isProject ? '${b.name} (projet)' : b.name,
+                        },
                         onChanged: (v) => setState(() {
                           _buildingId = v;
                           _propertyId = null;

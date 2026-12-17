@@ -23,6 +23,17 @@ extension BuildingStatusStyle on BuildingStatus {
   };
 }
 
+/// Adresse de la fiche d'un immeuble : page du projet tant qu'il est en
+/// prospection ou en cours d'achat, fiche du patrimoine ensuite.
+/// [tab] : libellé d'onglet en minuscules (`achat`, `travaux`…).
+String buildingPath(Building b, {String? tab}) =>
+    buildingPathOf(b.id, project: b.isProject, tab: tab);
+
+String buildingPathOf(String id, {required bool project, String? tab}) {
+  final base = project ? '/prospection/projets/$id' : '/patrimoine/$id';
+  return tab == null ? base : '$base?onglet=${Uri.encodeQueryComponent(tab)}';
+}
+
 /// Étapes de la frise (« Vendu » n'y figure pas : c'est une sortie).
 const lifecycleStatuses = [
   BuildingStatus.prospection,

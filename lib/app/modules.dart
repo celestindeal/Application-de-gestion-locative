@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../modules/accueil/accueil_module.dart';
-import '../modules/acquisition/acquisition_module.dart';
 import '../modules/annuaire/annuaire_module.dart';
 import '../modules/charges/charges_module.dart';
 import '../modules/financement/financement_module.dart';
@@ -27,20 +27,40 @@ enum NavSection {
 }
 
 /// Onglet qu'un module ajoute à la fiche d'un immeuble.
+///
+/// La même fiche sert au projet (piste en prospection, page
+/// `/prospection/projets/:id`) et à l'immeuble du patrimoine
+/// (`/patrimoine/:id`) : chaque onglet dit où il apparaît.
 class BuildingTab {
   const BuildingTab({
     required this.label,
     required this.icon,
     required this.builder,
     this.order = 50,
+    this.inProject = false,
+    this.inPortfolio = true,
+    this.visibleWhen,
   });
   final String label;
 
-  /// Position dans la fiche (Synthèse 0, Lots 10, Achat 20, Emprunts 30,
-  /// Travaux 40, Location 50, Charges 55, Rentabilité 60).
+  /// Position dans la fiche (Synthèse 0, Projet 5, Lots 10, Achat 20,
+  /// Emprunts 30, Travaux 40, Location 50, Charges 55, Rentabilité 60).
   final int order;
   final IconData icon;
   final Widget Function(BuildContext context, Building building) builder;
+
+  /// Affiché pendant le projet ([Building.isProject]).
+  final bool inProject;
+
+  /// Affiché une fois l'immeuble au patrimoine.
+  final bool inPortfolio;
+
+  /// Condition supplémentaire (ex. l'immeuble vient d'une piste).
+  final bool Function(WidgetRef ref, Building building)? visibleWhen;
+
+  bool isVisible(WidgetRef ref, Building b) =>
+      (b.isProject ? inProject : inPortfolio) &&
+      (visibleWhen?.call(ref, b) ?? true);
 }
 
 /// Déclaration d'un module : son entrée de navigation, ses routes, et ce
@@ -86,7 +106,6 @@ class AppModule {
 final List<AppModule> appModules = [
   accueilModule,
   prospectionModule,
-  acquisitionModule,
   travauxModule,
   patrimoineModule,
   locationModule,
@@ -101,3 +120,7 @@ final List<AppModule> appModules = [
 List<BuildingTab> get allBuildingTabs =>
     [for (final m in appModules) ...m.buildingTabs]
       ..sort((a, b) => a.order.compareTo(b.order));
+
+/// Onglets affichés pour cet immeuble (projet ou patrimoine).
+List<BuildingTab> buildingTabsFor(WidgetRef ref, Building b) =>
+    allBuildingTabs.where((t) => t.isVisible(ref, b)).toList();

@@ -65,6 +65,7 @@ final travauxModule = AppModule(
     BuildingTab(
       label: 'Travaux',
       order: 40,
+      inProject: true,
       icon: Icons.construction_outlined,
       builder: (_, b) => BuildingWorksTab(building: b),
     ),
