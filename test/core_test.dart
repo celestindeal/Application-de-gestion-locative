@@ -56,6 +56,26 @@ void main() {
     expect(l.coversMonth(2026, 10), isFalse);
   });
 
+  test('bail terminé en cours de mois : lot libre, loyer du mois dû', () {
+    final l = Lease(
+      id: 'l',
+      propertyId: 'p',
+      tenantIds: const ['t'],
+      startDate: DateTime(2024, 1, 1),
+      endDate: DateTime(2026, 12, 15),
+      rentCents: 60000,
+    );
+    // Occupé jusqu'au jour de fin inclus, libre dès le lendemain.
+    expect(l.isActiveOn(DateTime(2026, 12, 15, 18)), isTrue);
+    expect(l.isActiveOn(DateTime(2026, 12, 16)), isFalse);
+    // Le mois de sortie reste à encaisser, au prorata.
+    expect(l.coversMonth(2026, 12), isTrue);
+    expect(l.occupiedDays(2026, 12), 15);
+    // Bail qui démarre plus tard : pas encore en cours.
+    expect(l.isActiveOn(DateTime(2023, 12, 31)), isFalse);
+    expect(l.isActiveOn(DateTime(2024, 1, 1)), isTrue);
+  });
+
   group('Prorata et date de paiement', () {
     final lease = Lease(
       id: 'l',

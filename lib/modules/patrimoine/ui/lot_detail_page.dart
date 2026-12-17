@@ -175,12 +175,23 @@ class LotDetailPage extends ConsumerWidget {
                 Card(
                   child: ListTile(
                     leading: Icon(
-                      l.isActive ? Icons.key : Icons.history,
+                      l.isActive
+                          ? Icons.key
+                          : l.isUpcoming
+                          ? Icons.schedule
+                          : Icons.history,
                       color: l.isActive
                           ? Theme.of(context).colorScheme.primary
                           : null,
                     ),
-                    title: Text(names(l).isEmpty ? 'Sans locataire' : names(l)),
+                    title: Text(
+                      '${names(l).isEmpty ? 'Sans locataire' : names(l)}'
+                      '${l.isEnded
+                          ? ' · terminé'
+                          : l.isUpcoming
+                          ? ' · à venir'
+                          : ''}',
+                    ),
                     subtitle: Text(
                       '${Money.format(l.rentCents)} + ${Money.format(l.chargesCents)} de charges\n'
                       'Depuis le ${Dates.day(l.startDate)}'

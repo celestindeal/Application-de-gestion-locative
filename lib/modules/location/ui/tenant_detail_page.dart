@@ -171,7 +171,11 @@ class _LeaseCard extends StatelessWidget {
                   ),
                 ),
                 StatusChip(
-                  l.isActive ? 'En cours' : 'Terminé',
+                  l.isActive
+                      ? 'En cours'
+                      : l.isUpcoming
+                      ? 'À venir'
+                      : 'Terminé',
                   color: l.isActive ? AppTokens.location : null,
                 ),
               ],

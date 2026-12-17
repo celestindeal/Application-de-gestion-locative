@@ -152,6 +152,20 @@ class BuildingLotsTab extends ConsumerWidget {
                         )
                         .whereType<String>()
                         .join(', ');
+              // Lot vide : depuis quand, et s'il est déjà reloué.
+              final own = leases.where((l) => l.propertyId == p.id);
+              final next = own.where((l) => l.isUpcoming).toList()
+                ..sort((a, b) => a.startDate.compareTo(b.startDate));
+              final ended = own.where((l) => l.isEnded).toList()
+                ..sort((a, b) => b.endDate!.compareTo(a.endDate!));
+              final vacancy = project || active != null
+                  ? ''
+                  : next.isNotEmpty
+                  ? 'Reloué à partir du ${Dates.day(next.first.startDate)}'
+                  : ended.isNotEmpty
+                  ? 'Libéré le ${Dates.day(ended.first.endDate!)}'
+                  : '';
+              final second = names.isNotEmpty ? names : vacancy;
               return Card(
                 margin: const EdgeInsets.symmetric(vertical: 4),
                 child: ListTile(
@@ -164,10 +178,10 @@ class BuildingLotsTab extends ConsumerWidget {
                         surfaceLabel(p.surface),
                         if (p.furnished) 'meublé',
                       ].where((s) => s.isNotEmpty).join(' · '),
-                      if (names.isNotEmpty) names,
+                      if (second.isNotEmpty) second,
                     ].join('\n'),
                   ),
-                  isThreeLine: names.isNotEmpty,
+                  isThreeLine: second.isNotEmpty,
                   trailing: project
                       ? const Icon(Icons.edit_outlined)
                       : active == null

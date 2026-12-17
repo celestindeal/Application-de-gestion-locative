@@ -107,7 +107,26 @@ class Lease implements Entity {
     return true;
   }
 
-  bool get isActive => coversMonth(DateTime.now().year, DateTime.now().month);
+  /// Bail en vigueur ce jour-là : locataire entré et pas encore sorti (la
+  /// date de fin est le dernier jour d'occupation).
+  bool isActiveOn(DateTime day) {
+    final d = _day(day);
+    if (_day(startDate).isAfter(d)) return false;
+    return endDate == null || !_day(endDate!).isBefore(d);
+  }
+
+  /// Bail en cours aujourd'hui : c'est lui qui rend le lot « loué » (stats,
+  /// occupation, vacance). Un bail terminé, même ce mois-ci, ne compte plus.
+  /// Pour les loyers d'un mois, voir [coversMonth] : le mois de sortie reste
+  /// dû, au prorata.
+  bool get isActive => isActiveOn(DateTime.now());
+
+  /// Bail signé qui n'a pas encore commencé.
+  bool get isUpcoming => _day(startDate).isAfter(_day(DateTime.now()));
+
+  /// Bail terminé (date de fin passée).
+  bool get isEnded =>
+      endDate != null && _day(endDate!).isBefore(_day(DateTime.now()));
 
   static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
