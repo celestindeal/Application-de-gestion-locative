@@ -124,6 +124,14 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   obligatoire vide (bloquer, ou « Néant ») ; clause résolutoire recopiée mot pour
   mot. Données : `Property.leaseInfo`, `Building.leaseInfo`, `Lease.contract`.
   Baux d'exemple : `LEASE_SAMPLES_DIR=<dossier> flutter test test/lease_contract_test.dart`.
+- **Dossiers de présentation PDF** (`lib/modules/dossiers/`) : société,
+  immeuble, projet (dossier de financement). Contenu en Dart pur
+  (`report_text.dart`, testé dans `test/dossiers_test.dart`), rendu par
+  `report_pdf.dart`, bouton `ReportExportButton`. Ni notes personnelles ni noms
+  de locataires. Exemples à relire (et `sauvegarde.json` à restaurer dans
+  l'app) : `REPORT_SAMPLES_DIR=<dossier> flutter test test/dossiers_test.dart`.
+  Roboto n'a pas l'espace U+202F de `Money.format` : dans un mot, elle
+  s'affiche en carré (voir `reportWords`).
 - Sauvegarde JSON (`BackupService`, format v2) : générée depuis `allEntityTypes`,
   le format v1 reste lisible. Rien à faire par entité, sauf la déclarer.
 - Bailleur (quittances, baux) : le propriétaire de l'immeuble. Une société est

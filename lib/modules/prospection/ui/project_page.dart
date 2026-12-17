@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/modules.dart';
 import '../../../core/ui/ui.dart';
+import '../../dossiers/report_export.dart';
 import '../../patrimoine/patrimoine_providers.dart';
 import '../../patrimoine/ui/building_hub_page.dart';
 import '../../patrimoine/ui/building_style.dart';
@@ -70,6 +71,7 @@ class ProjectPage extends ConsumerWidget {
         breadcrumbs: const [('Prospection', '/prospection')],
         maxWidth: double.infinity,
         actions: [
+          ReportExportButton.building(b.id),
           if (o != null)
             IconButton(
               tooltip: 'Modifier la piste',

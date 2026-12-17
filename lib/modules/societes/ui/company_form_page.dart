@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
+import '../../dossiers/report_export.dart';
 import '../../patrimoine/models/building.dart';
 import '../../patrimoine/patrimoine_providers.dart';
 import '../../patrimoine/ui/building_style.dart';
@@ -186,6 +187,8 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
       breadcrumbs: const [('Sociétés', '/societes')],
       maxWidth: AppTokens.formWidth,
       actions: [
+        if (_isEdit && _existing != null)
+          ReportExportButton.company(_existing!.id),
         if (_isEdit && _existing != null)
           IconButton(
             tooltip: 'Supprimer',

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/modules.dart';
 import '../../../core/ui/ui.dart';
+import '../../dossiers/report_export.dart';
 import '../../societes/models/company.dart';
 import '../../societes/societes_providers.dart';
 import '../models/building.dart';
@@ -86,6 +87,7 @@ class BuildingHubPage extends ConsumerWidget {
         breadcrumbs: const [('Patrimoine', '/patrimoine')],
         maxWidth: double.infinity,
         actions: [
+          ReportExportButton.building(b.id),
           IconButton(
             tooltip: 'Modifier',
             icon: const Icon(Icons.edit_outlined),
