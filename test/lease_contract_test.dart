@@ -8,6 +8,7 @@ import 'package:gestion_locative/modules/location/lease_document/lease_check.dar
 import 'package:gestion_locative/modules/location/lease_document/lease_doc_data.dart';
 import 'package:gestion_locative/modules/location/lease_document/lease_text.dart';
 import 'package:gestion_locative/modules/location/models/lease.dart';
+import 'package:gestion_locative/modules/location/receipts/receipt_pdf.dart';
 import 'package:gestion_locative/modules/location/models/lease_contract.dart';
 import 'package:gestion_locative/modules/location/models/tenant.dart';
 import 'package:gestion_locative/modules/parametres/models/landlord_settings.dart';
@@ -634,6 +635,26 @@ void main() {
     final rtf = String.fromCharCodes(renderRtf(f));
     expect(rtf, startsWith(r'{\rtf1'));
     expect(rtf, contains(r'\u233?')); // « é »
+  });
+
+  test('montants ≥ 1 000 € : pas d’espace U+202F (absente de Roboto)', () {
+    String raw(List<DocBlock> blocks) => blocks
+        .map(
+          (b) => switch (b) {
+            DocField(:final label, :final value) => '$label$value',
+            DocPara(:final text) => text,
+            DocBullet(:final text) => text,
+            DocTable(:final rows) => rows.expand((r) => r).join(),
+            _ => '',
+          },
+        )
+        .join('\n');
+    final blocks = leaseDocFile(_data()).blocks;
+    expect(raw(blocks), contains('\u202F'));
+    final safe = raw([for (final b in blocks) pdfSafeBlock(b)]);
+    expect(safe, isNot(contains('\u202F')));
+    expect(safe, contains('1\u00A0540,00'));
+    expect(pdfMoney(154000), isNot(contains('\u202F')));
   });
 
   group('1. cohérence des dates', () {

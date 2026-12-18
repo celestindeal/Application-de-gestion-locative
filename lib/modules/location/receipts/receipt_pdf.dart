@@ -120,6 +120,14 @@ Future<pw.ThemeData> pdfTheme() async {
   );
 }
 
+/// Roboto n'a pas l'espace fine insécable (U+202F) que `Money.format` met
+/// entre les milliers : elle s'imprimerait en carré. On la remplace par
+/// l'espace insécable ordinaire (U+00A0), présente dans la police.
+String pdfText(String text) => text.replaceAll('\u202F', '\u00A0');
+
+/// Montant prêt à imprimer dans un PDF (voir [pdfText]).
+String pdfMoney(int cents) => pdfText(Money.format(cents));
+
 /// Génère la quittance (ou le reçu en cas de paiement partiel) en PDF,
 /// conforme à l'article 21 de la loi n° 89-462 du 6 juillet 1989 :
 /// détail du loyer et des charges, période, identité des parties, adresse.
@@ -183,13 +191,13 @@ Future<Uint8List> buildReceiptPdf(ReceiptData d) async {
   final statement = p.isPartial
       ? '${l.signatory}, bailleur du logement désigné ci-dessus, '
             'déclare avoir reçu de ${d.tenantNames} la somme de '
-            '${Money.format(p.paidCents)} à titre d\'acompte sur le loyer et '
+            '${pdfMoney(p.paidCents)} à titre d\'acompte sur le loyer et '
             'les charges de la période $period. '
-            'Il reste dû la somme de ${Money.format(p.remainingCents)}. '
+            'Il reste dû la somme de ${pdfMoney(p.remainingCents)}. '
             'Le présent reçu ne vaut pas quittance.'
       : '${l.signatory}, bailleur du logement désigné ci-dessus, '
             'déclare avoir reçu de ${d.tenantNames} la somme de '
-            '${Money.format(p.paidCents)} au titre du paiement du loyer et des '
+            '${pdfMoney(p.paidCents)} au titre du paiement du loyer et des '
             'charges pour la période $period, et lui en donne quittance, sous '
             'réserve de tous mes droits.';
 
@@ -270,18 +278,11 @@ Future<Uint8List> buildReceiptPdf(ReceiptData d) async {
               1: pw.FlexColumnWidth(1.4),
             },
             children: [
-              row('Loyer hors charges$prorata', Money.format(p.rentCents)),
-              row(
-                'Provision pour charges$prorata',
-                Money.format(p.chargesCents),
-              ),
-              row(
-                'Total dû pour la période',
-                Money.format(p.dueCents),
-                bold: true,
-              ),
-              row('Montant reçu', Money.format(p.paidCents), bold: true),
-              if (p.isPartial) row('Reste dû', Money.format(p.remainingCents)),
+              row('Loyer hors charges$prorata', pdfMoney(p.rentCents)),
+              row('Provision pour charges$prorata', pdfMoney(p.chargesCents)),
+              row('Total dû pour la période', pdfMoney(p.dueCents), bold: true),
+              row('Montant reçu', pdfMoney(p.paidCents), bold: true),
+              if (p.isPartial) row('Reste dû', pdfMoney(p.remainingCents)),
               row('Date du paiement', Dates.day(p.paymentDate)),
             ],
           ),

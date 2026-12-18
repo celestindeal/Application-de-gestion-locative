@@ -104,8 +104,51 @@ class DocFile {
 
 final _accent = PdfColor.fromHex('#1F4E79');
 
+/// Bloc dont le texte est imprimable en Roboto (voir [pdfText]).
+DocBlock pdfSafeBlock(DocBlock b) => switch (b) {
+  DocTitle(:final text) => DocTitle(pdfText(text)),
+  DocCentered(:final text, :final bold, :final small) => DocCentered(
+    pdfText(text),
+    bold: bold,
+    small: small,
+  ),
+  DocSection(:final text) => DocSection(pdfText(text)),
+  DocSub(:final text) => DocSub(pdfText(text)),
+  DocField(:final label, :final value) => DocField(
+    pdfText(label),
+    pdfText(value),
+  ),
+  DocPara(:final text, :final small, :final bold) => DocPara(
+    pdfText(text),
+    small: small,
+    bold: bold,
+  ),
+  DocBullet(:final text, :final level) => DocBullet(
+    pdfText(text),
+    level: level,
+  ),
+  DocSignatures(:final signers, :final intro) => DocSignatures([
+    for (final s in signers) DocSigner(pdfText(s.title), pdfText(s.name)),
+  ], intro: pdfText(intro)),
+  DocTable(:final headers, :final rows, :final flex) => DocTable(
+    [for (final h in headers) pdfText(h)],
+    [
+      for (final r in rows) [for (final c in r) pdfText(c)],
+    ],
+    flex,
+  ),
+  DocPageBreak() => b,
+};
+
 /// Rendu PDF (police Roboto : symbole € et accents).
-Future<Uint8List> renderPdf(DocFile f) async {
+Future<Uint8List> renderPdf(DocFile source) async {
+  final f = DocFile(
+    title: source.title,
+    author: source.author,
+    blocks: [for (final b in source.blocks) pdfSafeBlock(b)],
+    footerNote: pdfText(source.footerNote),
+    initials: source.initials,
+  );
   final doc = pw.Document(
     title: f.title,
     author: f.author,
