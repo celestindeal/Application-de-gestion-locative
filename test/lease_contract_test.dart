@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gestion_locative/modules/location/lease_document/doc_model.dart';
+import 'package:gestion_locative/modules/location/lease_document/irl.dart';
 import 'package:gestion_locative/modules/location/lease_document/lease_check.dart';
 import 'package:gestion_locative/modules/location/lease_document/lease_doc_data.dart';
 import 'package:gestion_locative/modules/location/lease_document/lease_text.dart';
@@ -18,6 +19,15 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
 // Données fictives. Cas de la spécification du générateur de bail (§9).
+
+/// Notice d'information de test (le vrai texte est dans assets/lease/).
+const _notice = '''
+// commentaire ignoré
+# NOTICE D'INFORMATION
+## 1. Établissement du contrat
+Texte de la notice.
+- une puce
+''';
 
 /// Paramètres : seule l'adresse Gmail sert encore (contrôle des e-mails).
 const _landlord = LandlordSettings(email: 'bailleur@example.fr');
@@ -73,7 +83,7 @@ Building _building({
   id: 'b',
   name: 'Résidence Exemple',
   companyId: companyId,
-  address: '10 rue de l’Exemple',
+  address: '138 rue de la Richelandière',
   postalCode: '42100',
   city: 'Saint-Étienne',
   constructionYear: year,
@@ -93,11 +103,24 @@ Property _lot({
   bool furnished = true,
   String dpe = 'D',
   List<FurnitureItem>? furniture,
+  String heating = 'individuel',
+  String heatingSplit = '',
+  String equipment = 'hotte aspirante',
+  List<DwellingEquipment> equipmentItems = const [
+    DwellingEquipment.kitchen,
+    DwellingEquipment.showerRoom,
+    DwellingEquipment.separateWc,
+  ],
+  DateTime? dpeDate,
+  GasInstallation gas = GasInstallation.none,
+  int? gasYear,
+  bool? electricityOld = true,
+  int? electricityYear,
 }) => Property(
   id: 'p',
   name: 'T2 étage 10',
   buildingId: 'b',
-  address: '10 rue de l’Exemple',
+  address: '138 rue de la Richelandière',
   postalCode: '42100',
   city: 'Saint-Étienne',
   surface: 60,
@@ -105,26 +128,28 @@ Property _lot({
   floor: '10',
   door: '102',
   furnished: furnished,
-  heating: 'individuel',
+  heating: heating,
   hotWater: 'individuelle',
   energyClass: dpe,
   otherParts: 'balcon',
-  equipment:
-      'cuisine équipée (plaques, four, hotte), salle d’eau avec '
-      'douche, WC séparé',
+  equipment: equipment,
   privateAnnexes: 'cave n° 12',
   commonAreas: 'ascenseur, local vélos, local poubelles',
   itAccess: 'raccordement à la fibre optique, prise TV',
   leaseInfo: DwellingInfo(
     fiscalId: '421000000001',
-    dpeDate: DateTime(2024, 3, 15),
+    heatingSplit: heatingSplit,
+    equipmentItems: equipmentItems,
+    dpeDate: dpeDate ?? DateTime(2024, 3, 15),
     dpeNumber: '2442E0000000X',
     energyCostMinEuros: 900,
     energyCostMaxEuros: 1250,
     energyPriceYear: 2023,
     ceilingHeight: 2.5,
-    electricityOver15Years: true,
-    gas: GasInstallation.none,
+    electricityOver15Years: electricityOld,
+    electricityInstallationYear: electricityYear,
+    gas: gas,
+    gasInstallationYear: gasYear,
     furniture: furniture ?? (furnished ? _fullFurniture : const []),
   ),
 );
@@ -137,6 +162,9 @@ Lease _lease({
   int? duration,
   DateTime? start,
   String special = '',
+  String irl = '3e trimestre 2026',
+  String payment = 'virement bancaire',
+  bool chargesFlat = false,
   LeaseContract? contract,
 }) => Lease(
   id: 'l',
@@ -147,9 +175,10 @@ Lease _lease({
   chargesCents: charges,
   depositCents: deposit,
   durationMonths: duration,
-  irlQuarter: '2e trimestre 2026',
+  irlQuarter: irl,
   irlValue: 146.68,
-  paymentMethod: 'virement bancaire',
+  paymentMethod: payment,
+  chargesFlat: chargesFlat,
   worksDescription: 'Néant',
   specialConditions: special,
   contract:
@@ -167,6 +196,7 @@ LeaseDocData _data({
   Building? building,
   Company? company,
   List<Tenant>? tenants,
+  String notice = _notice,
 }) => LeaseDocData(
   lease: lease ?? _lease(),
   property: lot ?? _lot(),
@@ -174,6 +204,7 @@ LeaseDocData _data({
   company: company ?? _me,
   tenants: tenants ?? [_tenant('t1', 'Anaïs', 'Exemple')],
   landlord: _landlord,
+  notice: notice,
 );
 
 Company _sci({required bool family, CompanyKind kind = CompanyKind.sciIr}) =>
@@ -258,6 +289,9 @@ void main() {
         'Chauffage',
         'Eau chaude',
         'Inventaire du mobilier',
+        "Éléments d'équipement",
+        'Installation de gaz',
+        'Installation électrique',
         'Mode de paiement',
         'IRL',
         "e-mail de Anaïs EXEMPLE est celui du bailleur",
@@ -277,7 +311,20 @@ void main() {
       expect(t, contains('Durée du contrat : 1 an'));
       expect(t, contains('Identifiant fiscal du logement : 421000000001'));
       expect(t, contains('entre 900 € et 1 250 € par an'));
-      expect(t, contains('INVENTAIRE ET ÉTAT DÉTAILLÉ DU MOBILIER'));
+      // L'inventaire relève du futur module : le bail y renvoie seulement.
+      expect(t, isNot(contains('INVENTAIRE ET ÉTAT DÉTAILLÉ DU MOBILIER')));
+      expect(t, contains('inventaire et état détaillé du mobilier annexé'));
+      expect(
+        t,
+        contains('Un état des lieux, un inventaire et un état détaillé du'),
+      );
+      expect(
+        t,
+        contains(
+          "Éléments d'équipements du logement : cuisine équipée, salle "
+          'd’eau avec douche, WC séparés, hotte aspirante',
+        ),
+      );
       expect(t, isNot(contains('___')));
       final keys = annexChecklist(d).map((a) => a.key).toSet();
       expect(
@@ -292,6 +339,7 @@ void main() {
           'notice',
         ]),
       );
+      expect(keys, isNot(contains('gaz')));
     });
 
     test('DG supérieur à 2 mois : bloqué', () {
@@ -518,39 +566,409 @@ void main() {
     expect(rtf, contains(r'\u233?')); // « é »
   });
 
-  // Exemples à relire : LEASE_SAMPLES_DIR=<dossier> flutter test
+  group('1. cohérence des dates', () {
+    LeaseContract signed(DateTime sign, {bool confirmed = false}) =>
+        LeaseContract(
+          previousTenantRecent: false,
+          signPlace: 'Saint-Étienne',
+          signDate: sign,
+          backdatedConfirmed: confirmed,
+        );
+
+    test('prise d’effet avant la signature : bloqué, sauf confirmation', () {
+      final d = _data(
+        lease: _lease(
+          start: DateTime(2026, 12, 1),
+          contract: signed(DateTime(2026, 12, 10)),
+        ),
+      );
+      expect(
+        _blocking(d).map((i) => i.message).join(),
+        contains('avant la signature'),
+      );
+      final ok = _data(
+        lease: _lease(
+          start: DateTime(2026, 12, 1),
+          contract: signed(DateTime(2026, 12, 10), confirmed: true),
+        ),
+      );
+      expect(_blocking(ok), isEmpty);
+      expect(
+        _warnings(ok).map((i) => i.message).join(),
+        contains('régularisé a posteriori'),
+      );
+      // Même jour : pas d'alerte.
+      final same = _data(
+        lease: _lease(
+          start: DateTime(2026, 12, 10),
+          contract: signed(DateTime(2026, 12, 10, 15)),
+        ),
+      );
+      expect(
+        checkLease(same).where((i) => i.message.contains('signature du')),
+        isEmpty,
+      );
+    });
+
+    test('DPE postérieur à la signature : bloqué', () {
+      final d = _data(lot: _lot(dpeDate: DateTime(2026, 12, 11)));
+      expect(
+        _blocking(d).map((i) => i.message).join(),
+        contains('après la signature'),
+      );
+    });
+
+    test('trimestre IRL : dernier publié à la signature', () {
+      expect(
+        IrlQuarter.latestPublished(DateTime(2026, 12, 10)).label,
+        '3e trimestre 2026',
+      );
+      expect(
+        IrlQuarter.latestPublished(DateTime(2026, 10, 5)).label,
+        '2e trimestre 2026',
+      );
+      expect(
+        IrlQuarter.latestPublished(DateTime(2027, 2, 1)).label,
+        '4e trimestre 2026',
+      );
+      expect(
+        IrlQuarter.latestPublished(DateTime(2027, 1, 5)).label,
+        '3e trimestre 2026',
+      );
+      for (final raw in [
+        '2e trimestre 2026',
+        'T2 2026',
+        '2ème trimestre 2026',
+        'IRL du deuxième trimestre 2026',
+      ]) {
+        expect(IrlQuarter.parse(raw), const IrlQuarter(2026, 2), reason: raw);
+      }
+      expect(IrlQuarter.parse('1er trimestre 2025'), const IrlQuarter(2025, 1));
+      expect(IrlQuarter.parse('n’importe quoi'), isNull);
+      // Proposé par défaut.
+      expect(_data().suggestedIrlQuarter.label, '3e trimestre 2026');
+      // Ancien trimestre : avertissement.
+      final old = _data(lease: _lease(irl: '2e trimestre 2026'));
+      expect(_blocking(old), isEmpty);
+      expect(
+        _warnings(old).map((i) => i.message).join(),
+        contains('le dernier trimestre publié par l’INSEE est le 3e trimestre'),
+      );
+      // Trimestre pas encore publié (bail de 2025 avec l'IRL du T2 2026).
+      final future = _data(
+        lease: _lease(
+          start: DateTime(2025, 9, 1),
+          contract: signed(DateTime(2025, 8, 25)),
+          irl: '2e trimestre 2026',
+        ),
+        lot: _lot(dpeDate: DateTime(2024, 3, 15)),
+      );
+      expect(
+        _blocking(future).map((i) => i.message).join(),
+        contains('pas encore publié'),
+      );
+      expect(
+        checkLease(_data()).where((i) => i.message.contains('IRL')),
+        isEmpty,
+      );
+    });
+  });
+
+  test('2. répartition du chauffage collectif : liste ou texte précis', () {
+    String msgs(String split) => _blocking(
+      _data(
+        lot: _lot(heating: 'collectif', heatingSplit: split),
+      ),
+    ).map((i) => i.message).join();
+    expect(msgs('répartition'), contains('Chauffage collectif'));
+    expect(msgs(''), contains('Chauffage collectif'));
+    expect(msgs(heatingSplitOptions.first), isNot(contains('Chauffage')));
+    expect(
+      msgs('au prorata des m² chauffés, compteur de calories'),
+      isNot(contains('Chauffage')),
+    );
+    final t = _text(
+      leaseDocFile(
+        _data(
+          lot: _lot(heating: 'collectif', heatingSplit: heatingSplitOptions[0]),
+        ),
+      ),
+    );
+    expect(
+      t,
+      contains(
+        'collectif – modalités de répartition de la consommation du '
+        'locataire : selon les tantièmes de chauffage du règlement de '
+        'copropriété',
+      ),
+    );
+  });
+
+  test('3. éléments d’équipement : jamais vides ni « Néant »', () {
+    for (final lot in [
+      _lot(equipment: '', equipmentItems: const []),
+      _lot(equipment: 'Néant', equipmentItems: const []),
+      _lot(equipment: 'néant.', equipmentItems: const []),
+    ]) {
+      expect(
+        _blocking(_data(lot: lot)).map((i) => i.message).join(),
+        contains("Éléments d'équipement"),
+      );
+    }
+    // Texte libre seul : accepté, mais il faut cocher cuisine et sanitaires.
+    final free = _data(
+      lot: _lot(equipment: 'cuisine, salle d’eau', equipmentItems: const []),
+    );
+    expect(_blocking(free), isEmpty);
+    expect(
+      _warnings(free).map((i) => i.message).join(),
+      contains('cuisine et un équipement sanitaire'),
+    );
+    expect(
+      _warnings(_data()).where((i) => i.message.contains('équipement')),
+      isEmpty,
+    );
+  });
+
+  test('4. destination des locaux et servitude de résidence principale', () {
+    final t = _text(leaseDocFile(_data()));
+    expect(t, contains('Usage d’habitation à titre de résidence principale'));
+    expect(t, isNot(contains('servitude de résidence principale')));
+    final mixed = _text(
+      leaseDocFile(
+        _data(
+          lease: _lease(
+            contract: LeaseContract(
+              previousTenantRecent: false,
+              signPlace: 'Saint-Étienne',
+              signDate: DateTime(2026, 12, 10),
+              mixedUse: true,
+            ),
+          ),
+          building: _building(easement: true),
+        ),
+      ),
+    );
+    expect(
+      mixed,
+      contains(
+        'Usage mixte professionnel et d’habitation à titre de résidence '
+        'principale',
+      ),
+    );
+    expect(
+      mixed,
+      contains(
+        'Logement soumis à la servitude de résidence principale '
+        '(art. L. 151-14-1 du code de l’urbanisme)',
+      ),
+    );
+  });
+
+  test('5. notice d’information jointe à la fin du bail', () {
+    final f = leaseDocFile(_data());
+    final t = _text(f);
+    expect(t.indexOf("NOTICE D'INFORMATION"), greaterThan(t.indexOf('XI.')));
+    expect(t, contains('Texte de la notice.'));
+    expect(t, isNot(contains('commentaire ignoré')));
+    expect(f.blocks.whereType<DocPageBreak>(), isNotEmpty);
+    // Sans notice : génération bloquée.
+    for (final n in ['', '// seulement des commentaires\n']) {
+      expect(
+        _blocking(_data(notice: n)).map((i) => i.message).join(),
+        contains('Notice d’information'),
+      );
+    }
+    // Le fichier de ressources existe et est déclaré.
+    expect(File('assets/lease/notice_information.txt').existsSync(), isTrue);
+    expect(File('pubspec.yaml').readAsStringSync(), contains('assets/lease/'));
+  });
+
+  test('6. diagnostics gaz et électricité seulement au-delà de 15 ans', () {
+    Set<String> keys(Property lot) =>
+        annexChecklist(_data(lot: lot)).map((a) => a.key).toSet();
+    // Signature le 10/12/2026.
+    expect(
+      keys(_lot(gas: GasInstallation.present, gasYear: 2000)),
+      contains('gaz'),
+    );
+    expect(
+      keys(_lot(gas: GasInstallation.present, gasYear: 2020)),
+      isNot(contains('gaz')),
+    );
+    expect(keys(_lot(gas: GasInstallation.old)), contains('gaz'));
+    expect(keys(_lot(gas: GasInstallation.none)), isNot(contains('gaz')));
+    expect(
+      keys(_lot(electricityOld: null, electricityYear: 2015)),
+      isNot(contains('electricite')),
+    );
+    expect(
+      keys(_lot(electricityOld: null, electricityYear: 2011)),
+      contains('electricite'),
+    );
+    expect(keys(_lot(electricityOld: false)), isNot(contains('electricite')));
+    // Non renseigné : bloqué.
+    expect(
+      _blocking(_data(lot: _lot(gas: GasInstallation.unknown)))
+          .map((i) => i.message)
+          .join(),
+      contains('Installation de gaz'),
+    );
+    expect(
+      _blocking(_data(lot: _lot(gas: GasInstallation.present)))
+          .map((i) => i.message)
+          .join(),
+      contains('année d’installation'),
+    );
+    expect(
+      _blocking(_data(lot: _lot(electricityOld: null)))
+          .map((i) => i.message)
+          .join(),
+      contains('Installation électrique'),
+    );
+    final t = _text(leaseDocFile(_data(lot: _lot(gas: GasInstallation.none))));
+    expect(t, isNot(contains("installation intérieure de gaz")));
+    expect(t, contains("installation intérieure d'électricité"));
+  });
+
+  test('7. « Montant du forfait de charges » et mode de paiement', () {
+    final flat = _text(leaseDocFile(_data(lease: _lease(chargesFlat: true))));
+    expect(flat, contains('2. Montant du forfait de charges'));
+    expect(flat, isNot(contains('Montant des forfait')));
+    expect(
+      _text(leaseDocFile(_data())),
+      contains('2. Montant des provisions sur charges'),
+    );
+    expect(
+      _text(leaseDocFile(_data())),
+      contains(
+        'Mode de paiement : '
+        'virement bancaire',
+      ),
+    );
+    // Espèces au-delà de 1 000 € par mois : avertissement.
+    final cash = _data(
+      lease: _lease(payment: paymentMethodOptions[2], rent: 95000),
+    );
+    expect(
+      _warnings(cash).map((i) => i.message).join(),
+      contains('Paiement en espèces'),
+    );
+    expect(
+      _warnings(
+        _data(lease: _lease(payment: paymentMethodOptions[2], rent: 50000)),
+      ).where((i) => i.message.contains('espèces')),
+      isEmpty,
+    );
+  });
+
+  test('8. dernier loyer du précédent locataire toujours affiché', () {
+    expect(
+      _text(leaseDocFile(_data())),
+      contains(
+        'c) Informations relatives au loyer du dernier locataire :\n'
+        'Sans objet (pas de précédent locataire ou départ depuis plus de '
+        '18 mois).',
+      ),
+    );
+    final recent = _data(
+      lease: Lease(
+        id: 'l',
+        propertyId: 'p',
+        tenantIds: const ['t1'],
+        startDate: DateTime(2027, 1, 1),
+        rentCents: 77000,
+        chargesCents: 10000,
+        depositCents: 154000,
+        previousRentCents: 75000,
+        irlQuarter: '3e trimestre 2026',
+        irlValue: 146.68,
+        paymentMethod: 'virement bancaire',
+        worksDescription: 'Néant',
+        contract: LeaseContract(
+          previousTenantRecent: true,
+          previousRentPaidDate: DateTime(2026, 9, 1),
+          previousRentRevisionDate: DateTime(2026, 1, 1),
+          signPlace: 'Saint-Étienne',
+          signDate: DateTime(2026, 12, 10),
+        ),
+      ),
+    );
+    expect(_blocking(recent), isEmpty);
+    final t = _text(leaseDocFile(recent));
+    expect(
+      t,
+      contains(
+        'montant du dernier loyer acquitté par le précédent locataire : '
+        '750,00 € hors charges',
+      ),
+    );
+    expect(t, contains('date de versement : 01/09/2026'));
+    expect(t, contains('date de la dernière révision du loyer : 01/01/2026'));
+  });
+
+  test('lettres des rubriques IV et XI identiques au contrat type', () {
+    final meuble = _text(leaseDocFile(_data()));
+    expect(meuble, contains('D. Modalités de paiement'));
+    expect(meuble, contains('F. Dépenses énergétiques'));
+    final nu = _text(
+      leaseDocFile(
+        _data(lot: _lot(furnished: false), lease: _lease(deposit: 77000)),
+      ),
+    );
+    expect(nu, contains('C. Contribution pour le partage'));
+    expect(nu, contains('E. Modalités de paiement'));
+    expect(nu, contains('G. Dépenses énergétiques'));
+    for (final t in [meuble, nu]) {
+      expect(t, contains('B. Un dossier de diagnostic technique'));
+      expect(t, contains("C. Une notice d'information"));
+      expect(t, contains('D. Un état des lieux'));
+    }
+  });
+
+  // Baux de test à relire (PDF) : LEASE_SAMPLES_DIR=tests/baux flutter test
   // test/lease_contract_test.dart
-  test('génération des exemples', () async {
+  test('génération des baux de test', () async {
     final dir = Platform.environment['LEASE_SAMPLES_DIR'];
     if (dir == null) return;
     final out = Directory(dir)..createSync(recursive: true);
-    final caution = LeaseContract(
-      previousTenantRecent: true,
-      previousRentPaidDate: DateTime(2026, 9, 1),
-      previousRentRevisionDate: DateTime(2026, 1, 1),
+    final notice = File('assets/lease/notice_information.txt')
+        .readAsStringSync();
+    final sign = DateTime(2026, 12, 10);
+    LeaseContract contract({
+      GuaranteeType guarantee = GuaranteeType.none,
+      bool previousRecent = false,
+    }) => LeaseContract(
+      previousTenantRecent: previousRecent,
+      previousRentPaidDate: previousRecent ? DateTime(2026, 9, 1) : null,
+      previousRentRevisionDate: previousRecent ? DateTime(2026, 1, 1) : null,
       signPlace: 'Saint-Étienne',
-      signDate: DateTime(2026, 12, 10),
-      guarantee: GuaranteeType.person,
-      guarantorName: 'M. Jean Garant',
-      guarantorAddress: '3 rue de la Caution, 69000 Lyon',
-      guarantorMaxCents: 2772000,
-      guarantorOpenEnded: false,
-      guarantorDuration: '3 ans à compter de la prise d’effet du bail',
+      signDate: sign,
+      guarantee: guarantee,
+      guarantorName: guarantee == GuaranteeType.person ? 'M. Jean Garant' : '',
+      guarantorAddress: guarantee == GuaranteeType.person
+          ? '3 rue de la Caution, 69000 Lyon'
+          : '',
+      guarantorMaxCents: guarantee == GuaranteeType.person ? 2772000 : null,
+      guaranteeOrganization: guarantee == GuaranteeType.visale
+          ? 'visa n° V000000000'
+          : '',
+    );
+    LeaseDocData data({
+      Property? lot,
+      Building? building,
+      Company? company,
+      Lease? lease,
+    }) => _data(
+      lot: lot,
+      building: building,
+      company: company,
+      lease: lease,
+      notice: notice,
     );
     final samples = <String, LeaseDocData>{
-      '1_meuble_nom_propre_INCOMPLET': _data(
-        lot: Property(
-          id: 'p',
-          name: 'T2',
-          buildingId: 'b',
-          address: '10 rue de l’Exemple',
-          postalCode: '42100',
-          city: 'Saint-Étienne',
-          surface: 60,
-          rooms: 2,
-          floor: '10',
-          furnished: true,
-        ),
+      // a) Données du bail de test (Richelandière) corrigées.
+      'a_meuble_nom_propre': data(
         lease: Lease(
           id: 'l',
           propertyId: 'p',
@@ -559,13 +977,14 @@ void main() {
           rentCents: 77000,
           chargesCents: 10000,
           depositCents: 154000,
+          irlQuarter: '3e trimestre 2026',
+          irlValue: 146.68,
+          paymentMethod: 'virement bancaire',
+          worksDescription: 'Néant',
+          contract: contract(),
         ),
-        tenants: [
-          _tenant('t1', 'Anaïs', 'Exemple', email: 'bailleur@example.fr'),
-        ],
       ),
-      '1_meuble_nom_propre': _data(),
-      '2_vide_nom_propre_couple_caution': _data(
+      'b_vide_nom_propre_2_bailleurs': data(
         lot: _lot(furnished: false),
         building: _building(
           co: const [
@@ -584,81 +1003,47 @@ void main() {
           chargesCents: 10000,
           depositCents: 77000,
           previousRentCents: 75000,
-          irlQuarter: '2e trimestre 2026',
+          irlQuarter: '3e trimestre 2026',
           irlValue: 146.68,
           paymentMethod: 'virement bancaire',
           worksDescription: 'Réfection des peintures du séjour',
-          contract: caution.copyWith(),
+          contract: contract(previousRecent: true),
         ),
       ),
-      '3_meuble_SCI_non_familiale_caution_REFUSEE': _data(
+      'c_meuble_SCI_non_familiale': data(
         company: _sci(family: false),
         building: _building(companyId: 'sci'),
-        lease: _lease(
-          contract: LeaseContract(
-            previousTenantRecent: false,
-            signPlace: 'Saint-Étienne',
-            signDate: DateTime(2026, 12, 10),
-            guarantee: GuaranteeType.person,
-            guarantorName: 'M. Jean Garant',
-            guarantorAddress: '3 rue de la Caution, 69000 Lyon',
-            guarantorMaxCents: 2772000,
-          ),
-        ),
+        lease: _lease(contract: contract(guarantee: GuaranteeType.visale)),
       ),
-      '3_meuble_SCI_non_familiale_Visale': _data(
-        company: _sci(family: false),
-        building: _building(companyId: 'sci'),
-        lease: _lease(
-          contract: LeaseContract(
-            previousTenantRecent: false,
-            signPlace: 'Saint-Étienne',
-            signDate: DateTime(2026, 12, 10),
-            guarantee: GuaranteeType.visale,
-            guaranteeOrganization: 'visa n° V000000000',
-          ),
-        ),
-      ),
-      '4_vide_SCI_non_familiale_6_ans': _data(
+      'd_vide_SCI_non_familiale_caution_REFUSE': data(
         company: _sci(family: false, kind: CompanyKind.sciIs),
         building: _building(companyId: 'sci'),
         lot: _lot(furnished: false),
-        lease: _lease(deposit: 77000),
-      ),
-      '4_vide_SCI_non_familiale_3_ans_REFUSE': _data(
-        company: _sci(family: false, kind: CompanyKind.sciIs),
-        building: _building(companyId: 'sci'),
-        lot: _lot(furnished: false),
-        lease: _lease(deposit: 77000, duration: 36),
-      ),
-      '5_vide_SCI_familiale_DPE_F': _data(
-        company: _sci(family: true),
-        building: _building(companyId: 'sci', tense: true),
-        lot: _lot(furnished: false, dpe: 'F'),
-        lease: _lease(deposit: 77000),
-      ),
-      '5_DPE_G_REFUSE': _data(lot: _lot(dpe: 'G')),
-      '6_vide_colocation_zone_tendue': _data(
-        lot: _lot(furnished: false),
-        building: _building(tense: true),
-        lease: _lease(tenants: const ['t1', 't2'], deposit: 77000),
-        tenants: [
-          _tenant('t1', 'Anaïs', 'Exemple'),
-          _tenant('t2', 'Lucas', 'Essai', civility: 'M.'),
-        ],
-      ),
-      '7_clause_interdite': _data(
         lease: _lease(
-          special:
-              'Prélèvement automatique obligatoire. Les animaux sont '
-              'acceptés.',
+          deposit: 77000,
+          contract: contract(guarantee: GuaranteeType.person),
         ),
       ),
+      'e1_DPE_F_revision_remplacee': data(lot: _lot(dpe: 'F')),
+      'e2_DPE_G_REFUSE': data(lot: _lot(dpe: 'G')),
     };
-    final report = StringBuffer('# Contrôle des baux d’exemple\n\n');
+    // Tant que le texte officiel n'est pas dans assets/lease/, les baux
+    // sont produits sans notice pour relecture (signalé dans le rapport).
+    final noNotice = !samples.values.first.hasNotice;
+    final report = StringBuffer('# Contrôle des baux de test\n\n');
+    if (noNotice) {
+      report.writeln(
+        '> ⚠️ Notice d’information absente de assets/lease/ : baux produits '
+        'SANS notice, pour relecture seulement (l’application bloque la '
+        'génération).\n',
+      );
+    }
     for (final e in samples.entries) {
       final d = e.value;
-      final issues = checkLease(d);
+      final issues = [
+        for (final i in checkLease(d))
+          if (!(noNotice && i.message.startsWith('Notice d’information'))) i,
+      ];
       final blocking = issues.where((i) => i.blocking).toList();
       report
         ..writeln('## ${e.key}\n')
@@ -671,20 +1056,36 @@ void main() {
         ..writeln();
       for (final i in issues) {
         report.writeln(
-          '- ${i.blocking ? '⛔' : '⚠️'} [${i.target.label}] '
-          '${i.message}',
+          '- ${i.blocking ? '⛔' : '⚠️'} [${i.target.label}] ${i.message}',
         );
       }
       report.writeln();
-      if (blocking.isNotEmpty) continue;
+      if (blocking.isNotEmpty) {
+        // Génération refusée : le PDF est le rapport de contrôle.
+        final refused = DocFile(
+          title: 'Génération refusée - ${e.key}',
+          author: 'Contrôle du bail',
+          footerNote: LeaseRules.contractTypeVersion,
+          initials: false,
+          blocks: [
+            const DocTitle('GÉNÉRATION DU BAIL REFUSÉE'),
+            DocCentered(e.key, small: true),
+            const DocSection('Points bloquants'),
+            for (final i in blocking)
+              DocBullet('[${i.target.label}] ${i.message}'),
+            if (issues.any((i) => !i.blocking)) ...[
+              const DocSection('Avertissements'),
+              for (final i in issues.where((i) => !i.blocking))
+                DocBullet('[${i.target.label}] ${i.message}'),
+            ],
+          ],
+        );
+        File('${out.path}/${e.key}.pdf')
+            .writeAsBytesSync(await renderPdf(refused));
+        continue;
+      }
       final f = leaseDocFile(d);
       File('${out.path}/${e.key}.pdf').writeAsBytesSync(await renderPdf(f));
-      File('${out.path}/${e.key}.rtf').writeAsBytesSync(renderRtf(f));
-      if (d.lease.contract.guarantee == GuaranteeType.person) {
-        final g = guaranteeActDocFile(d);
-        File('${out.path}/${e.key}_acte_caution.pdf')
-            .writeAsBytesSync(await renderPdf(g));
-      }
       report.writeln('Pièces à joindre :\n');
       for (final a in annexChecklist(d)) {
         report.writeln(

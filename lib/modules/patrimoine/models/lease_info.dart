@@ -62,10 +62,13 @@ class FurnitureItem {
   );
 }
 
-/// Installation intérieure de gaz.
+/// Installation intérieure de gaz. Avec l'année d'installation
+/// ([DwellingInfo.gasInstallationYear]), l'âge se calcule à la signature ;
+/// [recent] / [old] servent quand l'année est inconnue.
 enum GasInstallation {
   unknown('Non renseigné'),
   none('Pas de gaz'),
+  present('Gaz, âge non renseigné'),
   recent('Gaz, installation de moins de 15 ans'),
   old('Gaz, installation de plus de 15 ans');
 
@@ -74,6 +77,77 @@ enum GasInstallation {
 
   static GasInstallation fromName(Object? name) => GasInstallation.values
       .firstWhere((g) => g.name == name, orElse: () => GasInstallation.unknown);
+}
+
+/// Âge au-delà duquel une installation intérieure de gaz ou d'électricité
+/// doit faire l'objet d'un diagnostic annexé au bail.
+const installationDiagnosticYears = 15;
+
+/// Installation de plus de 15 ans à la date [at], d'après son année ou, à
+/// défaut, l'âge déclaré. Avec la seule année, l'installation de l'année
+/// « limite » est comptée comme ancienne (le diagnostic est alors exigé).
+bool? installationOver15({required DateTime at, int? year, bool? declaredOld}) {
+  if (year != null) return at.year - year >= installationDiagnosticYears;
+  return declaredOld;
+}
+
+/// Élément d'équipement du logement (rubrique II.A du contrat type).
+enum DwellingEquipment {
+  kitchen('cuisine équipée', EquipmentGroup.kitchen),
+  kitchenette('coin cuisine (kitchenette) équipé', EquipmentGroup.kitchen),
+  kitchenUnequipped(
+    'cuisine non équipée (arrivées et évacuations d’eau, alimentation des '
+    'appareils de cuisson)',
+    EquipmentGroup.kitchen,
+  ),
+  showerRoom('salle d’eau avec douche', EquipmentGroup.sanitary),
+  bathroom('salle de bains avec baignoire', EquipmentGroup.sanitary),
+  separateWc('WC séparés', EquipmentGroup.sanitary),
+  wcInBathroom('WC dans la salle d’eau', EquipmentGroup.sanitary),
+  washingMachine('branchement pour lave-linge', EquipmentGroup.other),
+  dishwasher('branchement pour lave-vaisselle', EquipmentGroup.other),
+  wardrobes('placards intégrés', EquipmentGroup.other),
+  ventilation('ventilation mécanique contrôlée (VMC)', EquipmentGroup.other),
+  doubleGlazing('double vitrage', EquipmentGroup.other),
+  intercom('interphone ou visiophone', EquipmentGroup.other);
+
+  const DwellingEquipment(this.label, this.group);
+  final String label;
+  final EquipmentGroup group;
+
+  static DwellingEquipment? fromName(Object? name) =>
+      DwellingEquipment.values.where((e) => e.name == name).firstOrNull;
+}
+
+enum EquipmentGroup {
+  kitchen('Cuisine'),
+  sanitary('Sanitaires'),
+  other('Autres');
+
+  const EquipmentGroup(this.label);
+  final String label;
+}
+
+/// Modalités de répartition de la consommation d'un chauffage ou d'une
+/// eau chaude collectifs : choix proposés (sinon texte libre d'au moins
+/// [customSplitMinLength] caractères).
+const heatingSplitOptions = [
+  'selon les tantièmes de chauffage du règlement de copropriété',
+  'selon les compteurs ou répartiteurs individuels de frais de chauffage',
+  'selon la surface habitable du logement',
+];
+const hotWaterSplitOptions = [
+  'selon les tantièmes d’eau chaude du règlement de copropriété',
+  'selon le compteur individuel d’eau chaude du logement',
+  'selon la surface habitable du logement',
+];
+const customSplitMinLength = 20;
+
+/// Modalité de répartition acceptable : un choix de la liste, ou un texte
+/// libre assez précis (« répartition » seul ne dit rien).
+bool splitIsValid(String value, List<String> options) {
+  final v = value.trim();
+  return options.contains(v) || v.length >= customSplitMinLength;
 }
 
 /// Informations du lot propres au contrat de bail (clé JSON `leaseInfo`
@@ -93,7 +167,10 @@ class DwellingInfo {
     this.energyPriceYear,
     this.ceilingHeight,
     this.electricityOver15Years,
+    this.electricityInstallationYear,
     this.gas = GasInstallation.unknown,
+    this.gasInstallationYear,
+    this.equipmentItems = const [],
     this.furniture = const [],
   });
 
@@ -123,9 +200,47 @@ class DwellingInfo {
   /// Hauteur sous plafond (m), pour le contrôle de décence.
   final double? ceilingHeight;
 
-  /// Installation électrique de plus de 15 ans (null = non renseigné).
+  /// Installation électrique de plus de 15 ans (null = non renseigné),
+  /// quand l'année d'installation est inconnue.
   final bool? electricityOver15Years;
+  final int? electricityInstallationYear;
   final GasInstallation gas;
+  final int? gasInstallationYear;
+
+  /// Éléments d'équipement cochés (le texte libre du lot `equipment`
+  /// complète la liste).
+  final List<DwellingEquipment> equipmentItems;
+
+  /// Installation de gaz : oui / non / null (non renseigné).
+  bool? get hasGas => switch (gas) {
+    GasInstallation.unknown => null,
+    GasInstallation.none => false,
+    _ => true,
+  };
+
+  /// Installation de gaz de plus de 15 ans à la date donnée (null =
+  /// inconnu).
+  bool? gasOver15(DateTime at) {
+    final has = hasGas;
+    if (has != true) return has;
+    return installationOver15(
+      at: at,
+      year: gasInstallationYear,
+      declaredOld: switch (gas) {
+        GasInstallation.old => true,
+        GasInstallation.recent => false,
+        _ => null,
+      },
+    );
+  }
+
+  /// Installation électrique de plus de 15 ans à la date donnée (null =
+  /// inconnu).
+  bool? electricityOver15(DateTime at) => installationOver15(
+    at: at,
+    year: electricityInstallationYear,
+    declaredOld: electricityOver15Years,
+  );
 
   /// Inventaire du mobilier (logement meublé).
   final List<FurnitureItem> furniture;
@@ -143,7 +258,10 @@ class DwellingInfo {
     'energyPriceYear': energyPriceYear,
     'ceilingHeight': ceilingHeight,
     'electricityOver15Years': electricityOver15Years,
+    'electricityInstallationYear': electricityInstallationYear,
     'gas': gas.name,
+    'gasInstallationYear': gasInstallationYear,
+    'equipmentItems': [for (final e in equipmentItems) e.name],
     'furniture': [for (final f in furniture) f.toJson()],
   };
 
@@ -163,7 +281,14 @@ class DwellingInfo {
       energyPriceYear: (json['energyPriceYear'] as num?)?.toInt(),
       ceilingHeight: (json['ceilingHeight'] as num?)?.toDouble(),
       electricityOver15Years: json['electricityOver15Years'] as bool?,
+      electricityInstallationYear: (json['electricityInstallationYear'] as num?)
+          ?.toInt(),
       gas: GasInstallation.fromName(json['gas']),
+      gasInstallationYear: (json['gasInstallationYear'] as num?)?.toInt(),
+      equipmentItems: [
+        for (final e in (json['equipmentItems'] as List?) ?? const [])
+          ?DwellingEquipment.fromName(e),
+      ],
       furniture: [
         for (final f in (json['furniture'] as List?) ?? const [])
           if (f is Map) FurnitureItem.fromJson(f.cast<String, Object?>()),

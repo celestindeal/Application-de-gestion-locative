@@ -72,6 +72,7 @@ flutter:
   # Police embarquée dans les quittances PDF (gère le symbole €).
   assets:
     - assets/fonts/
+    - assets/lease/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

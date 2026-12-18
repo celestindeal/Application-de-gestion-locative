@@ -14,6 +14,20 @@ enum GuaranteeType {
       .firstWhere((g) => g.name == name, orElse: () => GuaranteeType.none);
 }
 
+/// Modes de paiement proposés (sinon « autre », texte libre). Le
+/// prélèvement automatique ne peut pas être imposé : seulement s'il est
+/// choisi par le locataire, via « autre ».
+const paymentMethodOptions = [
+  'virement bancaire',
+  'chèque',
+  'espèces, dans la limite prévue à l’article L. 112-6 du code monétaire '
+      'et financier',
+];
+
+/// Plafond des paiements en espèces d'un particulier (art. L. 112-6 et
+/// D. 112-3 du code monétaire et financier), en centimes.
+const cashPaymentCapCents = 100000;
+
 /// Clauses du contrat de bail à générer (clé JSON `contract` de Lease).
 /// Complète les champs historiques du bail (durée, IRL, modalité de
 /// paiement, travaux, conditions particulières…).
@@ -46,6 +60,7 @@ class LeaseContract {
     this.clauseMainResidence = true,
     this.signPlace = '',
     this.signDate,
+    this.backdatedConfirmed = false,
     this.electronicSignature = false,
     this.providedAnnexes = const [],
   });
@@ -113,6 +128,10 @@ class LeaseContract {
 
   final String signPlace;
   final DateTime? signDate;
+
+  /// Bail régularisé a posteriori : le bailleur confirme une prise d'effet
+  /// antérieure à la signature.
+  final bool backdatedConfirmed;
   final bool electronicSignature;
 
   /// Annexes cochées « fournie » dans la liste de contrôle.
@@ -146,6 +165,7 @@ class LeaseContract {
     clauseMainResidence: clauseMainResidence,
     signPlace: signPlace,
     signDate: signDate,
+    backdatedConfirmed: backdatedConfirmed,
     electronicSignature: electronicSignature,
     providedAnnexes: providedAnnexes ?? this.providedAnnexes,
   );
@@ -180,6 +200,7 @@ class LeaseContract {
     'clauseMainResidence': clauseMainResidence,
     'signPlace': signPlace,
     'signDate': _d(signDate),
+    'backdatedConfirmed': backdatedConfirmed,
     'electronicSignature': electronicSignature,
     'providedAnnexes': providedAnnexes,
   };
@@ -219,6 +240,7 @@ class LeaseContract {
       clauseMainResidence: b('clauseMainResidence', true),
       signPlace: s('signPlace'),
       signDate: Dates.tryParseIso(j['signDate']),
+      backdatedConfirmed: b('backdatedConfirmed', false),
       electronicSignature: b('electronicSignature', false),
       providedAnnexes:
           (j['providedAnnexes'] as List?)?.cast<String>().toList() ?? const [],

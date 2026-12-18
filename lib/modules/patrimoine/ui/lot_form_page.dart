@@ -63,9 +63,22 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
   final _energyMax = TextEditingController();
   final _energyYear = TextEditingController();
   final _height = TextEditingController();
+  final _electricityYear = TextEditingController();
+  final _gasYear = TextEditingController();
   DateTime? _dpeDate;
   bool? _electricityOld;
-  GasInstallation _gas = GasInstallation.unknown;
+
+  /// Installation de gaz : null = non renseigné.
+  bool? _hasGas;
+
+  /// Âge déclaré de l'installation de gaz si l'année est inconnue.
+  bool? _gasOld;
+  Set<DwellingEquipment> _equipmentItems = {};
+
+  /// Choix de la liste des modalités de répartition ('' = aucun,
+  /// [_otherSplit] = texte libre dans le contrôleur).
+  String _heatingSplitChoice = '';
+  String _hotWaterSplitChoice = '';
   List<FurnitureItem> _furniture = const [];
   String _heating = '';
   String _hotWater = '';
@@ -122,8 +135,22 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
         _fiscalId.text = li.fiscalId;
         _buildingPart.text = li.buildingPart;
         _staircase.text = li.staircase;
-        _heatingSplit.text = li.heatingSplit;
-        _hotWaterSplit.text = li.hotWaterSplit;
+        final (hc, ht) = _splitChoice(li.heatingSplit, heatingSplitOptions);
+        _heatingSplitChoice = hc;
+        _heatingSplit.text = ht;
+        final (wc, wt) = _splitChoice(li.hotWaterSplit, hotWaterSplitOptions);
+        _hotWaterSplitChoice = wc;
+        _hotWaterSplit.text = wt;
+        _equipmentItems = {...li.equipmentItems};
+        _electricityYear.text =
+            li.electricityInstallationYear?.toString() ?? '';
+        _gasYear.text = li.gasInstallationYear?.toString() ?? '';
+        _hasGas = li.hasGas;
+        _gasOld = switch (li.gas) {
+          GasInstallation.old => true,
+          GasInstallation.recent => false,
+          _ => null,
+        };
         _dpeNumber.text = li.dpeNumber;
         _energyMin.text = li.energyCostMinEuros?.toString() ?? '';
         _energyMax.text = li.energyCostMaxEuros?.toString() ?? '';
@@ -131,7 +158,6 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
         _height.text = li.ceilingHeight?.toString().replaceAll('.', ',') ?? '';
         _dpeDate = li.dpeDate;
         _electricityOld = li.electricityOver15Years;
-        _gas = li.gas;
         _furniture = li.furniture;
         String keep(String v, Set<String> allowed) =>
             allowed.contains(v) ? v : '';
@@ -187,10 +213,73 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
       _energyMax,
       _energyYear,
       _height,
+      _electricityYear,
+      _gasYear,
     ]) {
       c.dispose();
     }
     super.dispose();
+  }
+
+  static const _otherSplit = 'autre';
+
+  /// Valeur enregistrée → (choix de la liste, texte libre).
+  static (String, String) _splitChoice(String value, List<String> options) {
+    final v = value.trim();
+    if (v.isEmpty) return ('', '');
+    return options.contains(v) ? (v, '') : (_otherSplit, v);
+  }
+
+  String _splitValue(String choice, TextEditingController custom) =>
+      choice == _otherSplit ? custom.text.trim() : choice;
+
+  GasInstallation get _gas => switch (_hasGas) {
+    null => GasInstallation.unknown,
+    false => GasInstallation.none,
+    true => switch (_gasOld) {
+      true => GasInstallation.old,
+      false => GasInstallation.recent,
+      null => GasInstallation.present,
+    },
+  };
+
+  /// Modalités de répartition : liste de choix, ou « Autre » en texte libre.
+  List<Widget> _splitFields({
+    required String label,
+    required List<String> options,
+    required String choice,
+    required ValueChanged<String> onChanged,
+    required TextEditingController custom,
+  }) => [
+    AppDropdown<String>(
+      label: label,
+      value: choice,
+      items: {
+        '': '—',
+        for (final o in options) o: o,
+        _otherSplit: 'Autre (préciser)',
+      },
+      onChanged: (v) => onChanged(v ?? ''),
+    ),
+    if (choice == _otherSplit)
+      AppTextField(
+        controller: custom,
+        label: 'Modalités de répartition (autre)',
+        hint: 'Décrivez précisément la clé de répartition',
+        maxLines: 2,
+        validator: (v) => (v ?? '').trim().length < customSplitMinLength
+            ? '$customSplitMinLength caractères au moins'
+            : null,
+      ),
+  ];
+
+  String? _yearValidator(String? v) {
+    final t = (v ?? '').trim();
+    if (t.isEmpty) return null;
+    final y = int.tryParse(t);
+    return y == null || y < 1850 || y > DateTime.now().year
+        ? 'Année invalide'
+        : null;
   }
 
   Future<void> _save() async {
@@ -223,8 +312,12 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
         fiscalId: _fiscalId.text.replaceAll(' ', ''),
         buildingPart: _buildingPart.text.trim(),
         staircase: _staircase.text.trim(),
-        heatingSplit: _heatingSplit.text.trim(),
-        hotWaterSplit: _hotWaterSplit.text.trim(),
+        heatingSplit: _heating == 'collectif'
+            ? _splitValue(_heatingSplitChoice, _heatingSplit)
+            : '',
+        hotWaterSplit: _hotWater == 'collective'
+            ? _splitValue(_hotWaterSplitChoice, _hotWaterSplit)
+            : '',
         dpeDate: _dpeDate,
         dpeNumber: _dpeNumber.text.trim(),
         energyCostMinEuros: int.tryParse(_energyMin.text.trim()),
@@ -234,7 +327,15 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
           _height.text.replaceAll(',', '.').trim(),
         ),
         electricityOver15Years: _electricityOld,
+        electricityInstallationYear: int.tryParse(_electricityYear.text.trim()),
         gas: _gas,
+        gasInstallationYear: _hasGas == true
+            ? int.tryParse(_gasYear.text.trim())
+            : null,
+        equipmentItems: [
+          for (final e in DwellingEquipment.values)
+            if (_equipmentItems.contains(e)) e,
+        ],
         furniture: _furniture,
       ),
       createdAt: _existing?.createdAt,
@@ -417,13 +518,23 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
                       label: 'Autres parties du logement',
                       hint: 'Ex. balcon, terrasse, grenier — ou Néant',
                     ),
+                    _EquipmentChips(
+                      selected: _equipmentItems,
+                      onChanged: (s) => setState(() => _equipmentItems = s),
+                    ),
                     AppTextField(
                       controller: _equipment,
-                      label: 'Éléments d’équipement du logement',
-                      hint:
-                          'Ex. cuisine équipée (plaques, four, hotte), salle '
-                          'd’eau avec douche, WC',
+                      label: 'Autres éléments d’équipement (facultatif)',
+                      hint: 'Ex. hotte, sèche-serviettes, cellier',
                       maxLines: 2,
+                      validator: (v) =>
+                          RegExp(
+                            r'^\s*n[ée]ant\.?\s*$',
+                            caseSensitive: false,
+                          ).hasMatch(v ?? '')
+                          ? '« Néant » n’est pas accepté : il y a toujours '
+                                'une cuisine et des sanitaires'
+                          : null,
                     ),
                     FieldRow(
                       children: [
@@ -450,22 +561,26 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
                       ],
                     ),
                     if (_heating == 'collectif')
-                      AppTextField(
-                        controller: _heatingSplit,
+                      ..._splitFields(
                         label:
                             'Chauffage collectif : répartition de la '
                             'consommation',
-                        hint:
-                            'Ex. au tantième de copropriété, compteurs '
-                            'individuels…',
+                        options: heatingSplitOptions,
+                        choice: _heatingSplitChoice,
+                        onChanged: (v) =>
+                            setState(() => _heatingSplitChoice = v),
+                        custom: _heatingSplit,
                       ),
                     if (_hotWater == 'collective')
-                      AppTextField(
-                        controller: _hotWaterSplit,
+                      ..._splitFields(
                         label:
                             'Eau chaude collective : répartition de la '
                             'consommation',
-                        hint: 'Ex. compteur d’eau chaude individuel',
+                        options: hotWaterSplitOptions,
+                        choice: _hotWaterSplitChoice,
+                        onChanged: (v) =>
+                            setState(() => _hotWaterSplitChoice = v),
+                        custom: _hotWaterSplit,
                       ),
                     FieldRow(
                       children: [
@@ -541,28 +656,70 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
                         ),
                       ],
                     ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4, bottom: 4),
+                      child: Text(
+                        'Un diagnostic gaz ou électricité n’est annexé au bail '
+                        'que si l’installation a plus de 15 ans.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                    FieldRow(
+                      children: [
+                        AppTextField(
+                          controller: _electricityYear,
+                          label: 'Installation électrique : année',
+                          hint: 'Ex. 1998',
+                          keyboardType: TextInputType.number,
+                          validator: _yearValidator,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                        if (_electricityYear.text.trim().isEmpty)
+                          AppDropdown<bool?>(
+                            label: 'Sinon, son âge',
+                            value: _electricityOld,
+                            items: const {
+                              null: 'Non renseigné',
+                              false: 'Moins de 15 ans',
+                              true: 'Plus de 15 ans',
+                            },
+                            onChanged: (v) =>
+                                setState(() => _electricityOld = v),
+                          ),
+                      ],
+                    ),
                     FieldRow(
                       children: [
                         AppDropdown<bool?>(
-                          label: 'Installation électrique',
-                          value: _electricityOld,
+                          label: 'Installation intérieure de gaz',
+                          value: _hasGas,
                           items: const {
                             null: 'Non renseigné',
-                            false: 'Moins de 15 ans',
-                            true: 'Plus de 15 ans',
+                            false: 'Non',
+                            true: 'Oui',
                           },
-                          onChanged: (v) => setState(() => _electricityOld = v),
+                          onChanged: (v) => setState(() => _hasGas = v),
                         ),
-                        AppDropdown<GasInstallation>(
-                          label: 'Gaz',
-                          value: _gas,
-                          items: {
-                            for (final g in GasInstallation.values) g: g.label,
-                          },
-                          onChanged: (v) => setState(
-                            () => _gas = v ?? GasInstallation.unknown,
+                        if (_hasGas == true)
+                          AppTextField(
+                            controller: _gasYear,
+                            label: 'Gaz : année d’installation',
+                            hint: 'Ex. 2005',
+                            keyboardType: TextInputType.number,
+                            validator: _yearValidator,
+                            onChanged: (_) => setState(() {}),
                           ),
-                        ),
+                        if (_hasGas == true && _gasYear.text.trim().isEmpty)
+                          AppDropdown<bool?>(
+                            label: 'Sinon, son âge',
+                            value: _gasOld,
+                            items: const {
+                              null: 'Non renseigné',
+                              false: 'Moins de 15 ans',
+                              true: 'Plus de 15 ans',
+                            },
+                            onChanged: (v) => setState(() => _gasOld = v),
+                          ),
                       ],
                     ),
                     if (_furnished) ...[
@@ -603,6 +760,54 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
                 ),
               ),
             ),
+    );
+  }
+}
+
+/// Éléments d'équipement du logement, à cocher par groupe (cuisine,
+/// sanitaires, autres).
+class _EquipmentChips extends StatelessWidget {
+  const _EquipmentChips({required this.selected, required this.onChanged});
+  final Set<DwellingEquipment> selected;
+  final ValueChanged<Set<DwellingEquipment>> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final small = Theme.of(context).textTheme.bodySmall;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Éléments d’équipement du logement (au moins une cuisine et des '
+            'sanitaires)',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          for (final g in EquipmentGroup.values) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 4),
+              child: Text(g.label, style: small),
+            ),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final e in DwellingEquipment.values.where(
+                  (e) => e.group == g,
+                ))
+                  FilterChip(
+                    label: Text(e.label),
+                    selected: selected.contains(e),
+                    onSelected: (on) => onChanged(
+                      on ? {...selected, e} : ({...selected}..remove(e)),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

@@ -1,6 +1,7 @@
 import '../../../core/format.dart';
 import '../../patrimoine/models/lease_info.dart';
 import '../models/lease_contract.dart';
+import 'irl.dart';
 import 'lease_doc_data.dart';
 
 /// Gravité d'un point de contrôle du contrat.
@@ -87,6 +88,9 @@ Set<String> forbiddenClausesIn(String text) {
       if (t.contains(e.key)) e.value,
   };
 }
+
+bool _isNeant(String s) =>
+    RegExp(r'^n[ée]ant\.?$', caseSensitive: false).hasMatch(s.trim());
 
 /// Contrôle du contrat avant génération (spécification §8). Un point
 /// bloquant empêche de produire le document.
@@ -247,25 +251,45 @@ List<LeaseIssue> checkLease(LeaseDocData d) {
   if (empty(p.otherParts)) {
     block(FixTarget.lot, 'Autres parties du logement manquantes$neant.');
   }
-  if (empty(p.equipment)) {
-    block(FixTarget.lot, "Éléments d'équipement du logement manquants.");
+  final equipment = d.equipmentText.trim();
+  if (equipment.isEmpty || _isNeant(equipment)) {
+    block(
+      FixTarget.lot,
+      "Éléments d'équipement du logement manquants : un logement comporte "
+      'toujours au moins une cuisine (ou un coin cuisine) et des '
+      'installations sanitaires ; « Néant » n’est pas accepté.',
+    );
+  } else {
+    final groups = {for (final e in dw.equipmentItems) e.group};
+    if (!groups.contains(EquipmentGroup.kitchen) ||
+        !groups.contains(EquipmentGroup.sanitary)) {
+      warn(
+        FixTarget.lot,
+        "Éléments d'équipement : cochez au moins un équipement de cuisine et "
+        'un équipement sanitaire (fiche du lot).',
+      );
+    }
   }
   if (d.heatingMode.isEmpty) {
     block(FixTarget.lot, 'Chauffage : individuel ou collectif ?');
-  } else if (d.heatingMode == 'collectif' && empty(dw.heatingSplit)) {
+  } else if (d.heatingMode == 'collectif' &&
+      !splitIsValid(dw.heatingSplit, heatingSplitOptions)) {
     block(
       FixTarget.lot,
-      'Chauffage collectif : modalités de répartition de la consommation '
-      'manquantes.',
+      'Chauffage collectif : choisissez les modalités de répartition de la '
+      'consommation dans la liste (ou « Autre » : $customSplitMinLength '
+      'caractères au moins).',
     );
   }
   if (d.hotWaterMode.isEmpty) {
     block(FixTarget.lot, 'Eau chaude : individuelle ou collective ?');
-  } else if (d.hotWaterMode == 'collective' && empty(dw.hotWaterSplit)) {
+  } else if (d.hotWaterMode == 'collective' &&
+      !splitIsValid(dw.hotWaterSplit, hotWaterSplitOptions)) {
     block(
       FixTarget.lot,
-      'Eau chaude collective : modalités de répartition de la consommation '
-      'manquantes.',
+      'Eau chaude collective : choisissez les modalités de répartition de la '
+      'consommation dans la liste (ou « Autre » : $customSplitMinLength '
+      'caractères au moins).',
     );
   }
   if (empty(p.privateAnnexes)) {
@@ -332,6 +356,14 @@ List<LeaseIssue> checkLease(LeaseDocData d) {
     block(FixTarget.lot, 'Date et numéro ADEME du DPE manquants.');
   } else {
     final dd = dw.dpeDate!;
+    if (dd.isAfter(sign)) {
+      block(
+        FixTarget.lot,
+        'DPE daté du ${Dates.day(dd)}, après la signature du '
+        '${Dates.day(sign)} : le diagnostic doit être établi avant la '
+        'signature du bail.',
+      );
+    }
     final DateTime expiry;
     if (dd.isBefore(LeaseRules.dpeInvalidBefore)) {
       expiry = dd; // jamais valide
@@ -362,12 +394,31 @@ List<LeaseIssue> checkLease(LeaseDocData d) {
     );
   }
 
-  // Meublé : inventaire et mobilier minimal.
+  // Installations intérieures de gaz et d'électricité (diagnostic si plus
+  // de 15 ans).
+  if (dw.hasGas == null) {
+    block(
+      FixTarget.lot,
+      'Installation de gaz : indiquez s’il y en a une (et son année).',
+    );
+  } else if (dw.hasGas == true && d.gasDiagnosticRequired == null) {
+    block(
+      FixTarget.lot,
+      'Installation de gaz : année d’installation (ou plus / moins de '
+      '15 ans) manquante.',
+    );
+  }
+  if (d.electricityDiagnosticRequired == null) {
+    block(
+      FixTarget.lot,
+      'Installation électrique : année d’installation (ou plus / moins de '
+      '15 ans) manquante.',
+    );
+  }
+
+  // Meublé : mobilier minimal de l'inventaire (décret 2015-981).
   if (d.furnished) {
-    final present = {
-      for (final f in dw.furniture)
-        if (f.minimal != null) f.minimal!,
-    };
+    final present = d.minimalFurniturePresent;
     final missing = MinimalFurniture.values.where((m) => !present.contains(m));
     if (missing.isNotEmpty) {
       block(
@@ -428,6 +479,26 @@ List<LeaseIssue> checkLease(LeaseDocData d) {
     }
   }
 
+  // --- Dates ---
+  if (c.signDate != null && d.backdated) {
+    final msg =
+        'Prise d’effet le ${Dates.day(lease.startDate)}, avant la signature '
+        'du ${Dates.day(sign)}';
+    if (c.backdatedConfirmed) {
+      warn(
+        FixTarget.contract,
+        '$msg : bail régularisé a posteriori (confirmé). Le locataire ne '
+        'peut pas être tenu de loyers antérieurs à son entrée dans les lieux.',
+      );
+    } else {
+      block(
+        FixTarget.contract,
+        '$msg. Corrigez les dates, ou cochez « Bail régularisé a posteriori » '
+        'dans les clauses si c’est voulu.',
+      );
+    }
+  }
+
   // --- Durée ---
   final dur = d.durationMonths;
   if (d.furnished) {
@@ -478,8 +549,41 @@ List<LeaseIssue> checkLease(LeaseDocData d) {
       block(
         FixTarget.contract,
         'Révision du loyer : trimestre et valeur de l’IRL de référence '
-        'requis.',
+        'requis (dernier publié à la signature : '
+        '${d.suggestedIrlQuarter.label}).',
       );
+    } else {
+      final q = IrlQuarter.parse(lease.irlQuarter);
+      // Jour exact de publication incertain : fourchette autour du 15.
+      final newest = IrlQuarter.latestPublished(
+        sign,
+        day: IrlQuarter.earliestPublicationDay,
+      );
+      final oldest = IrlQuarter.latestPublished(
+        sign,
+        day: IrlQuarter.latestPublicationDay,
+      );
+      if (q == null) {
+        warn(
+          FixTarget.contract,
+          'Trimestre de l’IRL « ${lease.irlQuarter.trim()} » non reconnu '
+          '(ex. « ${oldest.label} »).',
+        );
+      } else if (q > newest) {
+        block(
+          FixTarget.contract,
+          'IRL du ${q.label} : pas encore publié par l’INSEE à la signature '
+          'du ${Dates.day(sign)}. Dernier trimestre publié : '
+          '${oldest.label}.',
+        );
+      } else if (q < oldest) {
+        warn(
+          FixTarget.contract,
+          'IRL du ${q.label} : incohérent avec la signature du '
+          '${Dates.day(sign)}, le dernier trimestre publié par l’INSEE est '
+          'le ${oldest.label}.',
+        );
+      }
     }
   } else if (!d.revisionForbidden) {
     warn(
@@ -496,6 +600,14 @@ List<LeaseIssue> checkLease(LeaseDocData d) {
   }
   if (empty(lease.paymentMethod)) {
     block(FixTarget.contract, 'Mode de paiement manquant (ex. virement).');
+  } else if (lease.paymentMethod.trim().startsWith('espèces') &&
+      lease.totalCents > cashPaymentCapCents) {
+    warn(
+      FixTarget.contract,
+      'Paiement en espèces : limité à ${Money.format(cashPaymentCapCents)} '
+      'par échéance, inférieur au montant mensuel '
+      '(${Money.format(lease.totalCents)}).',
+    );
   } else if (forbiddenClausesIn(lease.paymentMethod).isNotEmpty) {
     warn(
       FixTarget.contract,
@@ -547,6 +659,14 @@ List<LeaseIssue> checkLease(LeaseDocData d) {
         'requis.',
       );
     }
+  }
+
+  if (!d.hasNotice) {
+    block(
+      FixTarget.contract,
+      'Notice d’information (arrêté du 29 mai 2015) non chargée : '
+      'rechargez la page.',
+    );
   }
 
   // --- Signature et conditions particulières ---
@@ -615,21 +735,23 @@ List<AnnexItem> annexChecklist(LeaseDocData d) {
             'privatives)',
         detail: 'permis de construire antérieur au 1er juillet 1997',
       ),
-    if (dw.electricityOver15Years != false)
+    if (d.electricityDiagnosticRequired == true)
       AnnexItem(
         'electricite',
         "État de l'installation intérieure d'électricité",
-        detail: dw.electricityOver15Years == true
-            ? 'installation de plus de 15 ans (valable 6 ans)'
-            : 'si l’installation a plus de 15 ans (âge non renseigné)',
+        detail:
+            'installation de plus de 15 ans'
+            '${dw.electricityInstallationYear == null ? '' : ' (${dw.electricityInstallationYear})'}'
+            ', diagnostic valable 6 ans',
       ),
-    if (dw.gas == GasInstallation.old || dw.gas == GasInstallation.unknown)
+    if (d.gasDiagnosticRequired == true)
       AnnexItem(
         'gaz',
         "État de l'installation intérieure de gaz",
-        detail: dw.gas == GasInstallation.old
-            ? 'installation de plus de 15 ans (valable 6 ans)'
-            : 'si une installation de gaz de plus de 15 ans existe',
+        detail:
+            'installation de plus de 15 ans'
+            '${dw.gasInstallationYear == null ? '' : ' (${dw.gasInstallationYear})'}'
+            ', diagnostic valable 6 ans',
       ),
     AnnexItem(
       'erp',
@@ -647,7 +769,7 @@ List<AnnexItem> annexChecklist(LeaseDocData d) {
       'notice',
       "Notice d'information relative aux droits et obligations des "
           'locataires et des bailleurs',
-      detail: 'arrêté du 29 mai 2015 (modèle officiel sur service-public.fr)',
+      detail: 'arrêté du 29 mai 2015, jointe automatiquement à la fin du bail',
     ),
     AnnexItem(
       'edl',

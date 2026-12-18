@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -14,6 +15,14 @@ import '../models/lease.dart';
 import '../models/tenant.dart';
 import 'doc_model.dart';
 import 'lease_doc_data.dart';
+
+/// Fichier versionné du texte officiel de la notice d'information.
+const leaseNoticeAsset = 'assets/lease/notice_information.txt';
+
+/// Notice d'information (arrêté du 29 mai 2015), jointe à la fin du bail.
+final leaseNoticeProvider = FutureProvider<String>(
+  (ref) => rootBundle.loadString(leaseNoticeAsset),
+);
 
 /// Données du contrat d'un bail, tenues à jour (null tant que chargement
 /// ou si le bail / le lot est introuvable).
@@ -58,6 +67,7 @@ final leaseDocDataProvider = Provider.family<LeaseDocData?, String>((
         ?allTenants.where((t) => t.id == id).firstOrNull,
     ],
     landlord: ref.watch(settingsProvider).value ?? const LandlordSettings(),
+    notice: ref.watch(leaseNoticeProvider).value ?? '',
   );
 });
 

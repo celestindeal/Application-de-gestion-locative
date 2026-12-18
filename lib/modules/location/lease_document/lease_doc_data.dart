@@ -7,6 +7,7 @@ import '../../societes/models/company.dart';
 import '../models/lease.dart';
 import '../models/lease_contract.dart';
 import '../models/tenant.dart';
+import 'irl.dart';
 
 /// Règles réglementaires du contrat de bail, réunies ici plutôt que
 /// dispersées dans le code (à mettre à jour quand la loi change).
@@ -69,6 +70,7 @@ class LeaseDocData {
     required this.landlord,
     this.building,
     this.company,
+    this.notice = '',
   });
 
   final Lease lease;
@@ -80,6 +82,16 @@ class LeaseDocData {
   final Company? company;
   final LandlordSettings landlord;
   final List<Tenant> tenants;
+
+  /// Texte officiel de la notice d'information (arrêté du 29 mai 2015),
+  /// lu dans `assets/lease/` ; joint à la fin du bail.
+  final String notice;
+
+  /// La notice contient du texte (pas seulement les commentaires « // »
+  /// du fichier).
+  bool get hasNotice => notice
+      .split('\n')
+      .any((l) => l.trim().isNotEmpty && !l.trimLeft().startsWith('//'));
 
   DwellingInfo get dwelling => property.leaseInfo;
   BuildingLeaseInfo get buildingInfo =>
@@ -177,6 +189,36 @@ class LeaseDocData {
   }
 
   DateTime get signDate => lease.contract.signDate ?? DateTime.now();
+
+  /// Prise d'effet antérieure à la signature (bail régularisé a posteriori).
+  bool get backdated {
+    final s = signDate;
+    return lease.startDate.isBefore(DateTime(s.year, s.month, s.day));
+  }
+
+  /// Dernier trimestre de l'IRL publié par l'INSEE à la signature (proposé
+  /// par défaut).
+  IrlQuarter get suggestedIrlQuarter => IrlQuarter.latestPublished(signDate);
+
+  /// Éléments d'équipement du logement : cases cochées puis texte libre.
+  String get equipmentText => [
+    for (final e in dwelling.equipmentItems) e.label,
+    if (property.equipment.trim().isNotEmpty) property.equipment.trim(),
+  ].join(', ');
+
+  /// Mobilier de la liste minimale (décret 2015-981) présent dans
+  /// l'inventaire. Lu aujourd'hui sur le lot ; à brancher sur le futur
+  /// module inventaire / état des lieux.
+  Set<MinimalFurniture> get minimalFurniturePresent => {
+    for (final f in dwelling.furniture)
+      if (f.minimal != null) f.minimal!,
+  };
+
+  /// Diagnostics gaz / électricité exigés (installation de plus de 15 ans
+  /// à la signature ; null = non renseigné).
+  bool? get gasDiagnosticRequired => dwelling.gasOver15(signDate);
+  bool? get electricityDiagnosticRequired =>
+      dwelling.electricityOver15(signDate);
 
   /// Désignation du ou des bailleurs.
   List<LandlordParty> get landlords {

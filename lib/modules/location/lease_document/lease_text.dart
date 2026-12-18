@@ -24,7 +24,9 @@ String _surface(double s) => s == s.roundToDouble()
 
 String _euros(int e) => Money.format(e * 100).replaceAll(RegExp(r',00'), '');
 
-/// Contrat de location complet (et inventaire du mobilier en meublé).
+/// Contrat de location complet, suivi de la notice d'information.
+/// L'inventaire du mobilier n'y figure plus : il relèvera du module état
+/// des lieux / inventaire (le bail y renvoie).
 DocFile leaseDocFile(LeaseDocData d) {
   final blocks = <DocBlock>[
     ..._header(d),
@@ -40,7 +42,7 @@ DocFile leaseDocFile(LeaseDocData d) {
     ..._conditions(d),
     ..._annexes(d),
     ..._signatures(d),
-    if (d.furnished) ...[const DocPageBreak(), ..._inventory(d)],
+    if (d.hasNotice) ...[const DocPageBreak(), ...noticeBlocks(d.notice)],
   ];
   return DocFile(
     title: 'Contrat de location - ${d.property.name}',
@@ -174,7 +176,7 @@ List<DocBlock> _object(LeaseDocData d) {
     DocBullet('Surface habitable : ${_surface(p.surface!)} m²'),
     DocBullet('Nombre de pièces principales : ${p.rooms}'),
     DocBullet('Autres parties du logement : ${_orNeant(p.otherParts)}'),
-    DocBullet("Éléments d'équipements du logement : ${p.equipment.trim()}"),
+    DocBullet("Éléments d'équipements du logement : ${d.equipmentText}"),
     DocBullet(
       'Modalité de production de chauffage : '
       '${mode(d.heatingMode, dw.heatingSplit)}',
@@ -230,17 +232,21 @@ List<DocBlock> _object(LeaseDocData d) {
       "et de l'habitation.",
     ),
     DocBullet('Niveau de performance du logement : $dpe'),
-    DocSub(
-      'B. Destination des locaux : '
-      '${d.lease.contract.mixedUse ? 'usage mixte professionnel et d’habitation' : 'usage d’habitation'}',
+    const DocSub('B. Destination des locaux'),
+    DocPara(
+      d.lease.contract.mixedUse
+          ? 'Usage mixte professionnel et d’habitation à titre de résidence '
+                'principale'
+          : 'Usage d’habitation à titre de résidence principale',
     ),
     if (bi.mainResidenceEasement)
       const DocPara(
-        'Servitude de résidence principale : le logement objet du présent '
-        "contrat est soumis à l'obligation prévue à l'article L. 151-14-1 du "
-        "code de l'urbanisme ; il est à usage exclusif de résidence "
-        "principale, au sens de l'article 2 de la loi du 6 juillet 1989 "
-        'susmentionnée.',
+        'Logement soumis à la servitude de résidence principale '
+        '(art. L. 151-14-1 du code de l’urbanisme) : le logement objet du '
+        "présent contrat est soumis à l'obligation prévue à l'article "
+        "L. 151-14-1 du code de l'urbanisme ; il est à usage exclusif de "
+        "résidence principale, au sens de l'article 2 de la loi du 6 juillet "
+        '1989 susmentionnée.',
       ),
     const DocSub(
       "C. Désignation des locaux et équipements accessoires de l'immeuble à "
@@ -375,6 +381,9 @@ List<DocBlock> _financial(LeaseDocData d) {
   final chargesLabel = l.chargesFlat
       ? 'forfait de charges'
       : 'provisions sur charges';
+  final chargesAmountLabel = l.chargesFlat
+      ? 'Montant du forfait de charges'
+      : 'Montant des provisions sur charges';
   final out = <DocBlock>[
     const DocSection('IV. Conditions financières'),
     const DocPara(
@@ -387,21 +396,24 @@ List<DocBlock> _financial(LeaseDocData d) {
       '${Money.format(l.rentCents)} hors charges',
     ),
   ];
-  if (d.buildingInfo.tenseZone == true) {
+  final tense = d.buildingInfo.tenseZone == true;
+  out.addAll([
+    const DocPara(
+      'b) Modalités particulières de fixation initiale du loyer applicables '
+      'dans certaines zones tendues :',
+    ),
+    DocBullet(
+      'le loyer du logement objet du présent contrat est soumis au décret '
+      "fixant annuellement le montant maximum d'évolution des loyers à la "
+      'relocation : ${tense ? 'Oui' : 'Non'} ;',
+    ),
+    const DocBullet(
+      'le loyer du logement objet du présent contrat est soumis au loyer de '
+      'référence majoré fixé par arrêté préfectoral : Non.',
+    ),
+  ]);
+  if (tense) {
     out.addAll([
-      const DocPara(
-        'b) Modalités particulières de fixation initiale du loyer applicables '
-        'dans certaines zones tendues :',
-      ),
-      const DocBullet(
-        'le loyer du logement objet du présent contrat est soumis au décret '
-        "fixant annuellement le montant maximum d'évolution des loyers à la "
-        'relocation : Oui ;',
-      ),
-      const DocBullet(
-        'le loyer du logement objet du présent contrat est soumis au loyer de '
-        'référence majoré fixé par arrêté préfectoral : Non.',
-      ),
       const DocPara(
         'Rappel : en application de ce décret, le loyer d’un nouveau contrat '
         'ne peut excéder le dernier loyer appliqué au précédent locataire, '
@@ -411,14 +423,29 @@ List<DocBlock> _financial(LeaseDocData d) {
       ),
     ]);
   }
+  out.add(
+    const DocPara('c) Informations relatives au loyer du dernier locataire :'),
+  );
   if (c.previousTenantRecent == true) {
+    out.addAll([
+      DocBullet(
+        'montant du dernier loyer acquitté par le précédent locataire : '
+        '${Money.format(l.previousRentCents ?? 0)} hors charges ;',
+      ),
+      DocBullet(
+        'date de versement : '
+        '${c.previousRentPaidDate == null ? _neant : Dates.day(c.previousRentPaidDate!)} ;',
+      ),
+      DocBullet(
+        'date de la dernière révision du loyer : '
+        '${c.previousRentRevisionDate == null ? _neant : Dates.day(c.previousRentRevisionDate!)}.',
+      ),
+    ]);
+  } else {
     out.add(
-      DocField(
-        'c) Informations relatives au loyer du dernier locataire',
-        'dernier loyer acquitté par le précédent locataire : '
-            '${Money.format(l.previousRentCents ?? 0)} hors charges, versé le '
-            '${Dates.day(c.previousRentPaidDate!)} ; date de la dernière '
-            'révision du loyer : ${Dates.day(c.previousRentRevisionDate!)}',
+      const DocBullet(
+        'Sans objet (pas de précédent locataire ou départ depuis plus de '
+        '18 mois).',
       ),
     );
   }
@@ -475,7 +502,7 @@ List<DocBlock> _financial(LeaseDocData d) {
   if (hasCharges) {
     out.add(
       DocField(
-        '2. Montant des $chargesLabel',
+        '2. $chargesAmountLabel',
         '${Money.format(l.chargesCents)} par mois',
       ),
     );
@@ -491,17 +518,14 @@ List<DocBlock> _financial(LeaseDocData d) {
       );
     }
   }
-  var letter = 'C';
-  String next() {
-    final cur = letter;
-    letter = String.fromCharCode(letter.codeUnitAt(0) + 1);
-    return cur;
-  }
-
-  if (!d.furnished) {
+  // Lettres fixes du contrat type (annexe 1 : C contribution, D assurance
+  // colocation, E paiement, F renouvellement, G énergie ; annexe 2 : C
+  // assurance colocation, D paiement, E renouvellement, F énergie).
+  final nu = !d.furnished;
+  if (nu) {
     out.add(
       DocField(
-        '${next()}. Contribution pour le partage des économies de charges',
+        'C. Contribution pour le partage des économies de charges',
         _orNeant(c.savingsContribution),
       ),
     );
@@ -509,7 +533,7 @@ List<DocBlock> _financial(LeaseDocData d) {
   if (d.colocation) {
     out.add(
       DocField(
-        '${next()}. En cas de colocation, souscription par le bailleur d’une '
+        '${nu ? 'D' : 'C'}. En cas de colocation, souscription par le bailleur d’une '
             'assurance pour le compte des colocataires',
         'Non',
       ),
@@ -519,7 +543,7 @@ List<DocBlock> _financial(LeaseDocData d) {
       ? ' + contribution pour le partage des économies de charges'
       : '';
   out.addAll([
-    DocSub('${next()}. Modalités de paiement'),
+    DocSub('${nu ? 'E' : 'D'}. Modalités de paiement'),
     const DocBullet('Périodicité du paiement : mensuelle ;'),
     DocBullet(
       'Paiement ${c.paidInArrears ? 'à terme échu' : 'à échoir (d’avance)'} ;',
@@ -543,7 +567,7 @@ List<DocBlock> _financial(LeaseDocData d) {
         '${Dates.day(l.startDate)}, au prorata des jours d’occupation du '
         'premier mois) : ${Money.format(d.firstPaymentCents)}.',
       ),
-    DocSub('${next()}. Dépenses énergétiques (pour information)'),
+    DocSub('${nu ? 'G' : 'F'}. Dépenses énergétiques (pour information)'),
     DocPara(
       "Montant estimé des dépenses annuelles d'énergie pour un usage standard "
       "de l'ensemble des usages énumérés dans le diagnostic de performance "
@@ -754,13 +778,7 @@ List<DocBlock> _annexes(LeaseDocData d) {
           "zone d'exposition au bruit d'un aérodrome",
     _ => a.label,
   };
-  var letter = 'A';
-  String next() {
-    final cur = letter;
-    letter = String.fromCharCode(letter.codeUnitAt(0) + 1);
-    return cur;
-  }
-
+  // Lettres fixes de la rubrique XI du contrat type.
   return [
     const DocSection('XI. Annexes'),
     const DocPara(
@@ -768,33 +786,33 @@ List<DocBlock> _annexes(LeaseDocData d) {
     ),
     if (has('reglement'))
       DocPara(
-        '${next()}. Un extrait du règlement concernant la destination de '
+        'A. Un extrait du règlement concernant la destination de '
         "l'immeuble, la jouissance et l'usage des parties privatives et "
         'communes, et précisant la quote-part afférente au lot loué dans '
         'chacune des catégories de charges',
       ),
-    DocPara('${next()}. Un dossier de diagnostic technique comprenant :'),
+    const DocPara('B. Un dossier de diagnostic technique comprenant :'),
     for (final a in diag) DocBullet('${diagLabel(a)} ;'),
     DocPara(
-      "${next()}. Une notice d'information relative aux droits et obligations "
+      "C. Une notice d'information relative aux droits et obligations "
       'des locataires et des bailleurs',
     ),
     DocPara(
       d.furnished
-          ? '${next()}. Un état des lieux, un inventaire et un état détaillé du '
+          ? 'D. Un état des lieux, un inventaire et un état détaillé du '
                 'mobilier'
-          : '${next()}. Un état des lieux',
+          : 'D. Un état des lieux',
     ),
     if (has('permis'))
       DocPara(
         d.buildingInfo.rentalPermit == RentalPermit.authorization
-            ? '${next()}. Une autorisation préalable de mise en location'
+            ? 'E. Une autorisation préalable de mise en location'
                   '${d.buildingInfo.rentalPermitRef.trim().isEmpty ? '' : ' (${d.buildingInfo.rentalPermitRef.trim()})'}'
-            : '${next()}. Le récépissé de la déclaration de mise en location'
+            : 'E. Le récépissé de la déclaration de mise en location'
                   '${d.buildingInfo.rentalPermitRef.trim().isEmpty ? '' : ' (${d.buildingInfo.rentalPermitRef.trim()})'}',
       ),
     if (d.lease.contract.guarantee == GuaranteeType.person)
-      DocPara('${next()}. L’acte de cautionnement'),
+      const DocPara('Est également joint : l’acte de cautionnement.'),
   ];
 }
 
@@ -816,49 +834,6 @@ List<DocBlock> _signatures(LeaseDocData d) {
             d.colocation ? 'Le colocataire' : 'Le locataire',
             t.formalName,
           ),
-      ],
-    ),
-  ];
-}
-
-List<DocBlock> _inventory(LeaseDocData d) {
-  final items = d.dwelling.furniture;
-  return [
-    const DocTitle('INVENTAIRE ET ÉTAT DÉTAILLÉ DU MOBILIER'),
-    DocCentered(
-      'Annexe au contrat de location du logement situé '
-      '${d.property.fullAddress} – prise d’effet le '
-      '${Dates.day(d.lease.startDate)}',
-      small: true,
-    ),
-    const DocPara(
-      'Le logement comporte au minimum les éléments de mobilier prévus par le '
-      'décret n° 2015-981 du 31 juillet 2015 (marqués « * »). L’état de '
-      'chaque élément est constaté contradictoirement à l’entrée, puis à la '
-      'sortie du locataire.',
-      small: true,
-    ),
-    DocTable(
-      ['Élément', 'Qté', 'État à l’entrée', 'État à la sortie'],
-      [
-        for (final f in items)
-          [
-            '${f.minimal == null ? '' : '* '}${f.label}',
-            '${f.quantity}',
-            f.condition,
-            '',
-          ],
-      ],
-      const [6, 1, 3, 3],
-    ),
-    DocSignatures(
-      intro:
-          'Inventaire établi le ${Dates.day(d.signDate)}, en autant '
-          'd’exemplaires que de parties.',
-      [
-        for (final l in d.landlords)
-          DocSigner(l.signatureTitle, l.signatureName),
-        for (final t in d.tenants) DocSigner('Le locataire', t.formalName),
       ],
     ),
   ];
@@ -962,4 +937,36 @@ DocFile guaranteeActDocFile(LeaseDocData d) {
       ),
     ],
   );
+}
+
+/// Notice d'information (texte officiel stocké dans `assets/lease/`) en
+/// blocs de document. Balisage minimal du fichier : « # » titre centré,
+/// « ## » rubrique, « ### » sous-rubrique, « #### » intertitre en gras,
+/// « - » puce, « > » mention en petits caractères ; ligne vide = nouveau
+/// paragraphe. Le texte lui-même n'est jamais modifié.
+List<DocBlock> noticeBlocks(String raw) {
+  final out = <DocBlock>[];
+  final lines = raw.replaceAll('\r\n', '\n').split('\n');
+  for (final line in lines) {
+    final l = line.trimRight();
+    if (l.trim().isEmpty || l.trimLeft().startsWith('//')) continue;
+    if (l.startsWith('#### ')) {
+      out.add(DocPara(l.substring(5).trim(), bold: true));
+    } else if (l.startsWith('### ')) {
+      out.add(DocSub(l.substring(4).trim()));
+    } else if (l.startsWith('## ')) {
+      out.add(DocSection(l.substring(3).trim()));
+    } else if (l.startsWith('# ')) {
+      out.add(DocCentered(l.substring(2).trim(), bold: true));
+    } else if (l.startsWith('  - ')) {
+      out.add(DocBullet(l.substring(4).trim(), level: 1));
+    } else if (l.startsWith('- ')) {
+      out.add(DocBullet(l.substring(2).trim()));
+    } else if (l.startsWith('> ')) {
+      out.add(DocPara(l.substring(2).trim(), small: true));
+    } else {
+      out.add(DocPara(l.trim()));
+    }
+  }
+  return out;
 }

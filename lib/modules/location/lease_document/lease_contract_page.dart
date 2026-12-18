@@ -7,6 +7,7 @@ import '../../../core/ui/ui.dart';
 import '../location_providers.dart';
 import '../models/lease.dart';
 import '../models/lease_contract.dart';
+import 'irl.dart';
 import 'lease_check.dart';
 import 'lease_doc_data.dart';
 import 'lease_document.dart';
@@ -386,7 +387,11 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
   late final _reducedEvent = TextEditingController(
     text: _c.reducedDurationEvent,
   );
-  late final _irlQuarter = TextEditingController(text: _l.irlQuarter);
+  late final _irlQuarter = TextEditingController(
+    text: _l.irlQuarter.trim().isNotEmpty
+        ? _l.irlQuarter
+        : widget.d.suggestedIrlQuarter.label,
+  );
   late final _irlValue = TextEditingController(
     text: _l.irlValue == null ? '' : Pct.toInput(_l.irlValue!),
   );
@@ -397,7 +402,17 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
         : Money.toInput(_l.previousRentCents!),
   );
   late final _savings = TextEditingController(text: _c.savingsContribution);
-  late final _paymentMethod = TextEditingController(text: _l.paymentMethod);
+
+  /// Mode de paiement : choix de la liste, ou [_otherPayment] (texte libre).
+  late String _paymentChoice = _l.paymentMethod.trim().isEmpty
+      ? ''
+      : paymentMethodOptions.contains(_l.paymentMethod.trim())
+      ? _l.paymentMethod.trim()
+      : _otherPayment;
+  static const _otherPayment = 'autre';
+  late final _paymentMethod = TextEditingController(
+    text: _paymentChoice == _otherPayment ? _l.paymentMethod : '',
+  );
   late final _paymentPlace = TextEditingController(text: _c.paymentPlace);
   late final _works = TextEditingController(text: _l.worksDescription);
   late final _worksAmount = TextEditingController(
@@ -445,6 +460,7 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
   late bool _clauseNuisance = _c.clauseNuisance;
   late bool _clauseResidence = _c.clauseMainResidence;
   late DateTime? _signDate = _c.signDate;
+  late bool _backdated = _c.backdatedConfirmed;
   late bool _electronic = _c.electronicSignature;
 
   List<TextEditingController> get _controllers => [
@@ -486,7 +502,9 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
       irlQuarter: _irlQuarter.text.trim(),
       irlValue: Pct.parse(_irlValue.text),
       chargesFlat: _chargesFlat,
-      paymentMethod: _paymentMethod.text.trim(),
+      paymentMethod: _paymentChoice == _otherPayment
+          ? _paymentMethod.text.trim()
+          : _paymentChoice,
       previousRentCents: Money.parse(_previousRent.text),
       worksDescription: _works.text.trim(),
       specialConditions: _special.text.trim(),
@@ -518,6 +536,7 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
         clauseMainResidence: _clauseResidence,
         signPlace: _signPlace.text.trim(),
         signDate: _signDate,
+        backdatedConfirmed: _backdated,
         electronicSignature: _electronic,
         providedAnnexes: widget.d.lease.contract.providedAnnexes,
       ),
@@ -580,12 +599,17 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
                 onChanged: (v) => setState(() => _rentRevision = v),
               ),
               if (_rentRevision) ...[
+                help(
+                  'Dernier IRL publié par l’INSEE à la date de signature : '
+                  '${IrlQuarter.latestPublished(_signDate ?? DateTime.now()).label} '
+                  '(valeur sur insee.fr).',
+                ),
                 FieldRow(
                   children: [
                     AppTextField(
                       controller: _irlQuarter,
                       label: 'IRL : trimestre de référence',
-                      hint: 'Ex. 2e trimestre 2026',
+                      hint: 'Ex. 3e trimestre 2026',
                     ),
                     AppTextField(
                       controller: _irlValue,
@@ -655,10 +679,18 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
               ),
             FieldRow(
               children: [
-                AppTextField(
-                  controller: _paymentMethod,
+                AppDropdown<String>(
                   label: 'Mode de paiement',
-                  hint: 'Ex. virement bancaire',
+                  value: _paymentChoice,
+                  items: {
+                    '': '—',
+                    for (final o in paymentMethodOptions)
+                      o: o.startsWith('espèces')
+                          ? 'espèces (dans la limite légale)'
+                          : o,
+                    _otherPayment: 'autre (préciser)',
+                  },
+                  onChanged: (v) => setState(() => _paymentChoice = v ?? ''),
                 ),
                 AppTextField(
                   controller: _paymentPlace,
@@ -666,6 +698,14 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
                 ),
               ],
             ),
+            if (_paymentChoice == _otherPayment)
+              AppTextField(
+                controller: _paymentMethod,
+                label: 'Mode de paiement (autre)',
+                hint: 'Ex. prélèvement automatique choisi par le locataire',
+                validator: (v) =>
+                    (v ?? '').trim().isEmpty ? 'Précisez le mode' : null,
+              ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Paiement à terme échu'),
@@ -811,6 +851,23 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
                 ),
               ],
             ),
+            if (_signDate != null &&
+                d.lease.startDate.isBefore(_signDate!)) ...[
+              help(
+                '⚠ La prise d’effet (${Dates.day(d.lease.startDate)}) précède '
+                'la signature : corrigez les dates, ou confirmez qu’il s’agit '
+                'd’un bail régularisé a posteriori.',
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Bail régularisé a posteriori'),
+                subtitle: const Text(
+                  'Je confirme une prise d’effet antérieure à la signature.',
+                ),
+                value: _backdated,
+                onChanged: (v) => setState(() => _backdated = v ?? false),
+              ),
+            ],
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Signature électronique'),

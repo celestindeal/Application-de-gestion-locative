@@ -123,7 +123,13 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   un `DocFile` rendu en PDF et RTF (`doc_model.dart`). Ne jamais laisser un champ
   obligatoire vide (bloquer, ou « Néant ») ; clause résolutoire recopiée mot pour
   mot. Données : `Property.leaseInfo`, `Building.leaseInfo`, `Lease.contract`.
-  Baux d'exemple : `LEASE_SAMPLES_DIR=<dossier> flutter test test/lease_contract_test.dart`.
+  Notice d'information (arrêté du 29 mai 2015) : texte officiel non modifié
+  dans `assets/lease/notice_information.txt` (balisage en tête du fichier),
+  jointe à la fin du bail ; sans elle, génération bloquée. L'inventaire du
+  mobilier n'est plus imprimé avec le bail (futur module état des lieux /
+  inventaire) : le bail y renvoie, et le contrôle de la liste minimale lit
+  `LeaseDocData.minimalFurniturePresent`. Trimestre IRL : `irl.dart`.
+  Baux de test : `LEASE_SAMPLES_DIR=tests/baux flutter test test/lease_contract_test.dart`.
 - **Dossiers de présentation PDF** (`lib/modules/dossiers/`) : société,
   immeuble, projet (dossier de financement). Contenu en Dart pur
   (`report_text.dart`, testé dans `test/dossiers_test.dart`), rendu par
