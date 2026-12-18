@@ -182,6 +182,11 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
         _city.text = b.city;
       }
     }
+    // Rubriques du bail où le contrat type admet « Néant » : proposé par
+    // défaut, à remplacer quand il y a quelque chose.
+    for (final c in [_otherParts, _privateAnnexes, _commonAreas, _itAccess]) {
+      if (c.text.trim().isEmpty) c.text = 'Néant';
+    }
     if (mounted) setState(() => _loading = false);
   }
 
@@ -470,7 +475,11 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
                           label: 'Nombre de pièces',
                           keyboardType: TextInputType.number,
                         ),
-                        AppTextField(controller: _floor, label: 'Étage'),
+                        AppTextField(
+                          controller: _floor,
+                          label: 'Étage',
+                          hint: 'Ex. 2, RDC — facultatif',
+                        ),
                       ],
                     ),
                     SwitchListTile(
@@ -484,8 +493,10 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Text(
                         'Ces informations sont exigées par le contrat type. '
-                        "S'il n'y a rien (pas de cave, pas de balcon…), "
-                        'écrivez « Néant ».',
+                        '« Néant » est proposé là où la loi l’admet (pas de '
+                        'cave, pas de balcon…) : remplacez-le s’il y a '
+                        'quelque chose. Bâtiment, escalier, étage et porte '
+                        'sont facultatifs : laissez vide s’il n’y en a pas.',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
@@ -508,15 +519,24 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
                         AppTextField(
                           controller: _buildingPart,
                           label: 'Bâtiment',
+                          hint: 'Ex. B — facultatif',
                         ),
-                        AppTextField(controller: _staircase, label: 'Escalier'),
-                        AppTextField(controller: _door, label: 'N° de porte'),
+                        AppTextField(
+                          controller: _staircase,
+                          label: 'Escalier',
+                          hint: 'Facultatif',
+                        ),
+                        AppTextField(
+                          controller: _door,
+                          label: 'N° de porte',
+                          hint: 'Ex. 102, gauche — facultatif',
+                        ),
                       ],
                     ),
                     AppTextField(
                       controller: _otherParts,
                       label: 'Autres parties du logement',
-                      hint: 'Ex. balcon, terrasse, grenier — ou Néant',
+                      hint: 'Ex. balcon, terrasse, grenier',
                     ),
                     _EquipmentChips(
                       selected: _equipmentItems,
@@ -587,19 +607,19 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
                         AppTextField(
                           controller: _privateAnnexes,
                           label: 'Locaux privatifs (cave, parking…)',
-                          hint: 'Ex. cave n° 12 — ou Néant',
+                          hint: 'Ex. cave n° 12, place de parking n° 4',
                         ),
                         AppTextField(
                           controller: _commonAreas,
                           label: 'Parties communes',
-                          hint: 'Ex. local vélos, ascenseur — ou Néant',
+                          hint: 'Ex. local vélos, ascenseur, jardin',
                         ),
                       ],
                     ),
                     AppTextField(
                       controller: _itAccess,
                       label: 'Internet / TV',
-                      hint: 'Ex. raccordement fibre, prise TV — ou Néant',
+                      hint: 'Ex. raccordement fibre, prise TV',
                     ),
                     AppTextField(
                       controller: _height,
@@ -610,6 +630,15 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
                       ),
                     ),
                     const SectionTitle('Diagnostics'),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        'Tout figure sur la première page du DPE : classe '
+                        'énergie, date, numéro ADEME et estimation des coûts '
+                        'annuels d’énergie (fourchette et année des prix).',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
                     FieldRow(
                       children: [
                         AppDropdown<String>(
@@ -631,6 +660,7 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
                         AppTextField(
                           controller: _dpeNumber,
                           label: 'N° ADEME du DPE',
+                          hint: '13 caractères, ex. 2369E0123456X',
                         ),
                       ],
                     ),
@@ -639,12 +669,14 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
                         AppTextField(
                           controller: _energyMin,
                           label: 'Dépenses d’énergie : minimum',
+                          hint: 'Ex. 750',
                           suffixText: '€/an',
                           keyboardType: TextInputType.number,
                         ),
                         AppTextField(
                           controller: _energyMax,
                           label: 'maximum',
+                          hint: 'Ex. 1 050',
                           suffixText: '€/an',
                           keyboardType: TextInputType.number,
                         ),

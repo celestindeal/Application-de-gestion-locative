@@ -57,6 +57,16 @@ final leaseDocDataProvider = Provider.family<LeaseDocData?, String>((
           : companies.where((c) => c.id == building.companyId).firstOrNull) ??
       companies.where((c) => c.id == Company.personalId).firstOrNull;
   final allTenants = ref.watch(tenantsProvider).value ?? const <Tenant>[];
+  final earlier =
+      (ref.watch(leasesProvider).value ?? const <Lease>[])
+          .where(
+            (l) =>
+                l.id != lease.id &&
+                l.propertyId == lease.propertyId &&
+                l.startDate.isBefore(lease.startDate),
+          )
+          .toList()
+        ..sort((a, b) => b.startDate.compareTo(a.startDate));
   return LeaseDocData(
     lease: lease,
     property: property,
@@ -68,6 +78,7 @@ final leaseDocDataProvider = Provider.family<LeaseDocData?, String>((
     ],
     landlord: ref.watch(settingsProvider).value ?? const LandlordSettings(),
     notice: ref.watch(leaseNoticeProvider).value ?? '',
+    previousLease: earlier.firstOrNull,
   );
 });
 

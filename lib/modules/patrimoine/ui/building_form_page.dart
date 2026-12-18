@@ -269,6 +269,17 @@ class _BuildingFormPageState extends ConsumerState<BuildingFormPage> {
             ),
         ],
       ),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(
+          'Permis de louer : demandez à la mairie si une déclaration ou une '
+          'autorisation préalable de mise en location est exigée ; sinon, '
+          'choisissez « Aucune formalité ». État des risques (ERP) : gratuit sur '
+          'errial.georisques.gouv.fr, à refaire s’il a plus de 6 mois à la '
+          'signature.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ),
       DateField(
         label: 'Date de l’état des risques (ERP)',
         value: _erpDate,

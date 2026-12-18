@@ -516,6 +516,76 @@ void main() {
     );
   });
 
+  test(
+    'rubriques facultatives : étage et porte vides, « Néant » par défaut',
+    () {
+      final lot = Property.fromJson({
+        ..._lot().toJson(),
+        'floor': '',
+        'door': '',
+        'otherParts': '',
+        'privateAnnexes': '',
+        'commonAreas': '',
+        'itAccess': '',
+      });
+      final lease = Lease.fromJson({
+        ..._lease().toJson(),
+        'worksDescription': '',
+      });
+      final d = _data(lot: lot, lease: lease);
+      expect(_blocking(d), isEmpty);
+      final w = _warnings(d).map((i) => i.message).join('\n');
+      expect(w, contains('« Néant » imprimé faute d’information'));
+      expect(w, contains('autres parties du logement'));
+      expect(w, contains('travaux depuis le dernier contrat'));
+      final t = _text(leaseDocFile(d));
+      expect(t, contains('Autres parties du logement : Néant'));
+      expect(
+        t,
+        contains(
+          'Localisation du logement : 138 rue de la Richelandière, 42100 '
+          'Saint-Étienne\n',
+        ),
+      );
+      // Renseignés : plus d'avertissement.
+      expect(
+        _warnings(_data()).map((i) => i.message).join('\n'),
+        isNot(contains('Néant')),
+      );
+    },
+  );
+
+  test('bail précédent du lot : dernier loyer proposé', () {
+    final current = _lease(start: DateTime(2027, 1, 1));
+    LeaseDocData withPrevious(DateTime? end) => LeaseDocData(
+      lease: current,
+      property: _lot(),
+      building: _building(),
+      company: _me,
+      tenants: [_tenant('t1', 'Anaïs', 'Exemple')],
+      landlord: _landlord,
+      notice: _notice,
+      previousLease: Lease(
+        id: 'old',
+        propertyId: 'p',
+        tenantIds: const ['t0'],
+        startDate: DateTime(2023, 1, 1),
+        endDate: end,
+        rentCents: 72000,
+      ),
+    );
+    expect(_data().previousTenantRecentSuggestion, isNull);
+    final recent = withPrevious(DateTime(2026, 10, 31));
+    expect(recent.previousTenantRecentSuggestion, isTrue);
+    expect(recent.previousLeaseEnd, DateTime(2026, 10, 31));
+    expect(
+      withPrevious(DateTime(2025, 5, 31)).previousTenantRecentSuggestion,
+      isFalse,
+    );
+    // Sans date de fin : parti la veille de l'entrée du nouveau locataire.
+    expect(withPrevious(null).previousLeaseEnd, DateTime(2026, 12, 31));
+  });
+
   test('aller-retour JSON des informations du contrat', () {
     final lease = _lease(
       contract: LeaseContract(

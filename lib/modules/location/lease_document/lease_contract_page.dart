@@ -397,15 +397,17 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
   );
   late final _revisionDate = TextEditingController(text: _c.revisionDate);
   late final _previousRent = TextEditingController(
-    text: _l.previousRentCents == null
-        ? ''
-        : Money.toInput(_l.previousRentCents!),
+    text: switch (_l.previousRentCents ??
+        (_previousRecent == true ? widget.d.previousLease?.rentCents : null)) {
+      null => '',
+      final cents => Money.toInput(cents),
+    },
   );
   late final _savings = TextEditingController(text: _c.savingsContribution);
 
   /// Mode de paiement : choix de la liste, ou [_otherPayment] (texte libre).
   late String _paymentChoice = _l.paymentMethod.trim().isEmpty
-      ? ''
+      ? paymentMethodOptions.first
       : paymentMethodOptions.contains(_l.paymentMethod.trim())
       ? _l.paymentMethod.trim()
       : _otherPayment;
@@ -414,7 +416,9 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
     text: _paymentChoice == _otherPayment ? _l.paymentMethod : '',
   );
   late final _paymentPlace = TextEditingController(text: _c.paymentPlace);
-  late final _works = TextEditingController(text: _l.worksDescription);
+  late final _works = TextEditingController(
+    text: _l.worksDescription.trim().isEmpty ? 'Néant' : _l.worksDescription,
+  );
   late final _worksAmount = TextEditingController(
     text: _c.worksAmountCents == null
         ? ''
@@ -444,11 +448,15 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
   late final _signPlace = TextEditingController(
     text: _c.signPlace.isNotEmpty
         ? _c.signPlace
-        : (widget.d.company?.city.trim() ?? ''),
+        : [
+            widget.d.company?.city.trim() ?? '',
+            widget.d.property.city.trim(),
+          ].firstWhere((c) => c.isNotEmpty, orElse: () => ''),
   );
   late bool _mixedUse = _c.mixedUse;
   late bool _rentRevision = _c.rentRevision;
-  late bool? _previousRecent = _c.previousTenantRecent;
+  late bool? _previousRecent =
+      _c.previousTenantRecent ?? widget.d.previousTenantRecentSuggestion;
   late DateTime? _previousPaid = _c.previousRentPaidDate;
   late DateTime? _previousRevision = _c.previousRentRevisionDate;
   late bool _chargesFlat = _l.chargesFlat;
@@ -459,7 +467,27 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
   late bool _clauseInsurance = _c.clauseInsurance;
   late bool _clauseNuisance = _c.clauseNuisance;
   late bool _clauseResidence = _c.clauseMainResidence;
-  late DateTime? _signDate = _c.signDate;
+
+  /// Proposée : aujourd'hui, ou l'entrée du locataire si elle est passée.
+  late DateTime? _signDate = _c.signDate ?? _defaultSignDate();
+
+  DateTime _defaultSignDate() {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final start = widget.d.lease.startDate;
+    return start.isBefore(today) ? start : today;
+  }
+
+  /// Valeurs proposées (non encore enregistrées) affichées dans le
+  /// formulaire.
+  late final bool _proposed =
+      _l.paymentMethod.trim().isEmpty ||
+      _l.worksDescription.trim().isEmpty ||
+      _c.signPlace.trim().isEmpty ||
+      _c.signDate == null ||
+      (_c.previousTenantRecent == null &&
+          widget.d.previousTenantRecentSuggestion != null) ||
+      _l.irlQuarter.trim().isEmpty;
   late bool _backdated = _c.backdatedConfirmed;
   late bool _electronic = _c.electronicSignature;
 
@@ -561,6 +589,12 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (_proposed)
+              help(
+                'Certaines rubriques vides sont préremplies avec une valeur '
+                'proposée (mode de paiement, « Néant », lieu et date de '
+                'signature…) : vérifiez-les, puis enregistrez les clauses.',
+              ),
             const SectionTitle('Durée et destination'),
             AppTextField(
               controller: _duration,
@@ -638,6 +672,16 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
               },
               onChanged: (v) => setState(() => _previousRecent = v),
             ),
+            help(switch (d.previousLease) {
+              null =>
+                'Aucun bail précédent enregistré pour ce lot : « Non » s’il '
+                    's’agit d’une première location ou si le logement est '
+                    'vide depuis plus de 18 mois.',
+              final prev =>
+                'Bail précédent enregistré : loyer de '
+                    '${Money.format(prev.rentCents)} hors charges, terminé le '
+                    '${Dates.day(d.previousLeaseEnd!)}.',
+            }),
             if (_previousRecent == true)
               FieldRow(
                 children: [

@@ -71,6 +71,7 @@ class LeaseDocData {
     this.building,
     this.company,
     this.notice = '',
+    this.previousLease,
   });
 
   final Lease lease;
@@ -86,6 +87,49 @@ class LeaseDocData {
   /// Texte officiel de la notice d'information (arrêté du 29 mai 2015),
   /// lu dans `assets/lease/` ; joint à la fin du bail.
   final String notice;
+
+  /// Bail précédent du même lot enregistré dans l'application (le dernier
+  /// commencé avant celui-ci), pour proposer le dernier loyer du précédent
+  /// locataire.
+  final Lease? previousLease;
+
+  /// Fin du bail précédent : sa date de fin, à défaut la veille de l'entrée
+  /// du locataire actuel.
+  DateTime? get previousLeaseEnd {
+    final prev = previousLease;
+    if (prev == null) return null;
+    return prev.endDate ??
+        DateTime(
+          lease.startDate.year,
+          lease.startDate.month,
+          lease.startDate.day - 1,
+        );
+  }
+
+  /// Le précédent locataire est-il parti moins de 18 mois avant l'entrée du
+  /// nouveau ? null si aucun bail précédent n'est enregistré.
+  bool? get previousTenantRecentSuggestion {
+    final end = previousLeaseEnd;
+    if (end == null) return null;
+    final limit = DateTime(
+      lease.startDate.year,
+      lease.startDate.month - 18,
+      lease.startDate.day,
+    );
+    return !end.isBefore(limit);
+  }
+
+  /// Champs facultatifs au sens du contrat type pour lesquels « Néant » est
+  /// imprimé faute d'information (libellés pour l'avertissement).
+  List<String> get neantDefaults => [
+    if (property.otherParts.trim().isEmpty) 'autres parties du logement',
+    if (property.privateAnnexes.trim().isEmpty) 'locaux accessoires privatifs',
+    if (property.commonAreas.trim().isEmpty) 'locaux à usage commun',
+    if (property.itAccess.trim().isEmpty)
+      'accès aux technologies de l’information',
+    if (lease.worksDescription.trim().isEmpty)
+      'travaux depuis le dernier contrat',
+  ];
 
   /// La notice contient du texte (pas seulement les commentaires « // »
   /// du fichier).

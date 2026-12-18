@@ -122,7 +122,11 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   contrôle tout (⛔ bloque la génération, ⚠️ avertit) ; `lease_text.dart` produit
   un `DocFile` rendu en PDF et RTF (`doc_model.dart`). Ne jamais laisser un champ
   obligatoire vide (bloquer, ou « Néant ») ; clause résolutoire recopiée mot pour
-  mot. Données : `Property.leaseInfo`, `Building.leaseInfo`, `Lease.contract`.
+  mot. Rubriques où le contrat type admet « Néant » : proposé dans les
+  formulaires, imprimé si vide avec un simple avertissement
+  (`LeaseDocData.neantDefaults`) ; bâtiment, escalier, étage, porte
+  facultatifs (omis si vides). Le formulaire des clauses propose des valeurs
+  (paiement, signature, IRL, bail précédent du lot : `previousLease`). Données : `Property.leaseInfo`, `Building.leaseInfo`, `Lease.contract`.
   Notice d'information (arrêté du 29 mai 2015) : texte officiel non modifié
   dans `assets/lease/notice_information.txt` (balisage en tête du fichier),
   jointe à la fin du bail ; sans elle, génération bloquée. L'inventaire du

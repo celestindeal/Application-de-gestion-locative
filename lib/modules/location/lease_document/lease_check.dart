@@ -101,7 +101,6 @@ List<LeaseIssue> checkLease(LeaseDocData d) {
   void warn(FixTarget t, String m, {String? id}) =>
       issues.add(LeaseIssue(IssueLevel.warning, t, m, targetId: id));
   bool empty(String? s) => s == null || s.trim().isEmpty;
-  const neant = ' (écrivez « Néant » s’il n’y en a pas)';
 
   final lease = d.lease;
   final c = lease.contract;
@@ -225,12 +224,6 @@ List<LeaseIssue> checkLease(LeaseDocData d) {
       'Type d’habitat (collectif / individuel) manquant.',
     );
   }
-  if (bi.collective == true && (empty(p.floor) || empty(p.door))) {
-    block(
-      FixTarget.lot,
-      'Étage et porte du logement requis en immeuble collectif.',
-    );
-  }
   if (!RegExp(r'^\d{12}$').hasMatch(dw.fiscalId.replaceAll(' ', ''))) {
     block(
       FixTarget.lot,
@@ -247,9 +240,6 @@ List<LeaseIssue> checkLease(LeaseDocData d) {
   }
   if (p.rooms == null || p.rooms! <= 0) {
     block(FixTarget.lot, 'Nombre de pièces principales manquant.');
-  }
-  if (empty(p.otherParts)) {
-    block(FixTarget.lot, 'Autres parties du logement manquantes$neant.');
   }
   final equipment = d.equipmentText.trim();
   if (equipment.isEmpty || _isNeant(equipment)) {
@@ -292,20 +282,16 @@ List<LeaseIssue> checkLease(LeaseDocData d) {
       'caractères au moins).',
     );
   }
-  if (empty(p.privateAnnexes)) {
-    block(FixTarget.lot, 'Locaux accessoires privatifs manquants$neant.');
-  }
-  if (empty(p.commonAreas)) {
-    block(
-      FixTarget.lot,
-      'Locaux et équipements à usage commun manquants$neant.',
-    );
-  }
-  if (empty(p.itAccess)) {
-    block(
-      FixTarget.lot,
-      "Équipements d'accès aux technologies de l'information manquants"
-      '$neant.',
+  // Rubriques où le contrat type admet « Néant » : imprimé par défaut.
+  for (final (target, fields) in [
+    (FixTarget.lot, d.neantDefaults.where((f) => !f.startsWith('travaux'))),
+    (FixTarget.contract, d.neantDefaults.where((f) => f.startsWith('travaux'))),
+  ]) {
+    if (fields.isEmpty) continue;
+    warn(
+      target,
+      '« Néant » imprimé faute d’information : ${fields.join(' ; ')}. '
+      'Complétez si besoin.',
     );
   }
 
@@ -613,12 +599,6 @@ List<LeaseIssue> checkLease(LeaseDocData d) {
       FixTarget.contract,
       'Le prélèvement automatique ne peut pas être imposé au locataire : '
       'il doit l’avoir choisi.',
-    );
-  }
-  if (empty(lease.worksDescription)) {
-    block(
-      FixTarget.contract,
-      'Travaux depuis le dernier contrat manquants$neant.',
     );
   }
   if (lease.depositCents > d.depositCapCents) {
