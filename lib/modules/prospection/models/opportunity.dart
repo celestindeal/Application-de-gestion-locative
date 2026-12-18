@@ -2,6 +2,7 @@ import '../../../core/format.dart';
 import '../../../data/entity.dart';
 import '../../../data/entity_type.dart';
 import '../../../data/sync/sync_queue.dart';
+import 'purchase_offer.dart';
 
 /// Étape d'une piste dans l'entonnoir de prospection.
 enum OpportunityStatus {
@@ -67,6 +68,7 @@ class Opportunity implements Entity {
     this.visits = const [],
     this.notes = '',
     this.buildingId,
+    this.offer,
     DateTime? statusChangedAt,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now(),
@@ -114,6 +116,9 @@ class Opportunity implements Entity {
 
   /// Immeuble créé à l'achat.
   final String? buildingId;
+
+  /// Termes de la dernière offre d'achat rédigée.
+  final PurchaseOffer? offer;
   final DateTime statusChangedAt;
   final DateTime createdAt;
 
@@ -147,6 +152,7 @@ class Opportunity implements Entity {
     List<Visit>? visits,
     String? notes,
     String? buildingId,
+    PurchaseOffer? offer,
   }) => Opportunity(
     id: id,
     title: title ?? this.title,
@@ -169,6 +175,7 @@ class Opportunity implements Entity {
     visits: visits ?? this.visits,
     notes: notes ?? this.notes,
     buildingId: buildingId ?? this.buildingId,
+    offer: offer ?? this.offer,
     statusChangedAt: status != null && status != this.status
         ? DateTime.now()
         : statusChangedAt,
@@ -198,6 +205,7 @@ class Opportunity implements Entity {
     'visits': visits.map((v) => v.toJson()).toList(),
     'notes': notes,
     'buildingId': buildingId,
+    'offer': offer?.toJson(),
     'statusChangedAt': statusChangedAt.toIso8601String(),
     'createdAt': createdAt.toIso8601String(),
   };
@@ -226,6 +234,9 @@ class Opportunity implements Entity {
         .toList(),
     notes: j['notes'] as String? ?? '',
     buildingId: j['buildingId'] as String?,
+    offer: j['offer'] is Map
+        ? PurchaseOffer.fromJson((j['offer'] as Map).cast<String, Object?>())
+        : null,
     statusChangedAt: Dates.tryParseIso(j['statusChangedAt']),
     createdAt: Dates.tryParseIso(j['createdAt']),
   );

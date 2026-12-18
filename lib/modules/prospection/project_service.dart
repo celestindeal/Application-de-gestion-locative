@@ -14,6 +14,7 @@ import '../travaux/models/work_project.dart';
 import '../travaux/models/work_task.dart';
 import '../travaux/travaux_providers.dart';
 import 'models/opportunity.dart';
+import 'models/purchase_offer.dart';
 import 'models/simulation.dart';
 import 'prospection_providers.dart';
 
@@ -223,6 +224,28 @@ class ProjectStore {
         );
         await acquisitions.save(a);
       }
+    }
+    return updated;
+  }
+
+  /// Enregistre une offre d'achat rédigée : termes et prix sur la piste ;
+  /// si [advance], la piste passe à l'étape « Offre » (si elle n'y est pas
+  /// déjà ou plus loin), ce qui ouvre le suivi d'achat.
+  Future<Opportunity> recordOffer(
+    Opportunity o,
+    PurchaseOffer offer, {
+    bool advance = true,
+  }) async {
+    final current = await opportunities.getById(o.id) ?? o;
+    var updated = current.copyWith(
+      offer: offer,
+      offerPriceCents: offer.priceCents,
+    );
+    await opportunities.save(updated);
+    if (advance &&
+        current.status.index < OpportunityStatus.offre.index &&
+        current.status != OpportunityStatus.abandonne) {
+      updated = await setStatus(updated, OpportunityStatus.offre);
     }
     return updated;
   }

@@ -82,6 +82,7 @@ class ProjectPage extends ConsumerWidget {
           PopupMenuButton<String>(
             onSelected: (v) => switch (v) {
               'immeuble' => context.go('/prospection/projets/${b.id}/immeuble'),
+              'offre' => context.go('/prospection/projets/${b.id}/offre'),
               'acquis' => acquireProject(context, ref, b),
               'abandon' when o != null => moveOpportunity(
                 context,
@@ -103,6 +104,11 @@ class ProjectPage extends ConsumerWidget {
                 value: 'immeuble',
                 child: Text("Caractéristiques de l'immeuble"),
               ),
+              if (!abandoned)
+                const PopupMenuItem(
+                  value: 'offre',
+                  child: Text("Rédiger une offre d'achat"),
+                ),
               if (!abandoned)
                 const PopupMenuItem(
                   value: 'acquis',

@@ -12,6 +12,7 @@ import 'ui/opportunity_form_page.dart';
 import 'ui/project_page.dart';
 import 'ui/project_tab.dart';
 import 'ui/prospection_page.dart';
+import 'ui/purchase_offer_page.dart';
 import 'ui/search_form_page.dart';
 import 'ui/simulator_page.dart';
 
@@ -63,6 +64,15 @@ final prospectionModule = AppModule(
               builder: (_, s) => BuildingFormPage(
                 buildingId: s.pathParameters['id'],
                 returnTo: '/prospection/projets/${s.pathParameters['id']}',
+              ),
+            ),
+            GoRoute(
+              path: 'offre',
+              // Clé par projet : ouvrir l'offre d'un autre projet recrée
+              // la page (sinon l'état du précédent serait gardé).
+              builder: (_, s) => PurchaseOfferPage(
+                key: ValueKey('offre-${s.pathParameters['id']}'),
+                buildingId: s.pathParameters['id']!,
               ),
             ),
             GoRoute(

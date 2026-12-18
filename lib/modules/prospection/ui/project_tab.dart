@@ -142,6 +142,17 @@ class _StageCard extends ConsumerWidget {
                   label: const Text('Reprendre le projet'),
                 )
               else ...[
+                if (o.status.index <= OpportunityStatus.offre.index)
+                  FilledButton.icon(
+                    onPressed: () =>
+                        context.go('/prospection/projets/${b.id}/offre'),
+                    icon: const Icon(Icons.request_quote_outlined),
+                    label: Text(
+                      o.offer == null
+                          ? 'Rédiger l’offre d’achat'
+                          : 'Offre d’achat (${moneyShort(o.offer!.priceCents)})',
+                    ),
+                  ),
                 if (next != null && next != OpportunityStatus.acquis)
                   FilledButton.tonalIcon(
                     onPressed: () => moveOpportunity(context, ref, o, next),

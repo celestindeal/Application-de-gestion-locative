@@ -142,6 +142,15 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   l'app) : `REPORT_SAMPLES_DIR=<dossier> flutter test test/dossiers_test.dart`.
   Roboto n'a pas l'espace U+202F de `Money.format` : dans un mot, elle
   s'affiche en carré (voir `reportWords`).
+- **Offre d'achat** (`lib/modules/prospection/offer/`, page
+  `/prospection/projets/:id/offre`) : termes embarqués dans `Opportunity.offer`
+  (`PurchaseOffer`, pas une entité), enregistrés par `ProjectStore.recordOffer`
+  (prix de l'offre, passage à « Offre »). Texte en Dart pur (`offer_text.dart`,
+  `DocFile` du bail : PDF et RTF), testé dans `test/offre_test.dart` ; exemple :
+  `OFFER_SAMPLES_DIR=<dossier> flutter test test/offre_test.dart`. Montants en
+  lettres : `NumberWords` (`core/number_words.dart`). `Money.format` contient
+  U+202F (absente de Roboto, carré dans un `DocFile`) : l'offre la remplace
+  par U+00A0.
 - Sauvegarde JSON (`BackupService`, format v2) : générée depuis `allEntityTypes`,
   le format v1 reste lisible. Rien à faire par entité, sauf la déclarer.
 - Bailleur (quittances, baux) : le propriétaire de l'immeuble. Une société est
