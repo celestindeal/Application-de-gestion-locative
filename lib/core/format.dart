@@ -31,7 +31,20 @@ abstract final class Dates {
   static final _monthYear = DateFormat('MMMM yyyy', 'fr_FR');
   static final _long = DateFormat('d MMMM yyyy', 'fr_FR');
 
+  static final _weekday = DateFormat('EEEE d MMMM yyyy', 'fr_FR');
+  static final _short = DateFormat('dd/MM', 'fr_FR');
+
   static String day(DateTime d) => _day.format(d);
+
+  /// "22/12"
+  static String dayMonth(DateTime d) => _short.format(d);
+
+  /// "Mardi 22 décembre 2026"
+  static String weekday(DateTime d) {
+    final s = _weekday.format(d);
+    return s[0].toUpperCase() + s.substring(1);
+  }
+
   static String long(DateTime d) => _long.format(d);
 
   /// "novembre 2026"

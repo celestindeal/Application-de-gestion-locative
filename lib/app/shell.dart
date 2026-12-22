@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/env.dart';
-import '../core/ui/tokens.dart';
+import '../core/ui/ui.dart';
 import '../modules/societes/ui/scope_selector.dart';
 import 'modules.dart';
 
@@ -17,18 +17,28 @@ class AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // La navigation a le nouveau thème ; chaque écran prend le sien quand il
+    // est refait (voir AppThemeScope).
+    final body = Theme(data: Theme.of(context), child: shell);
     if (context.isWide) {
       return Scaffold(
         body: Row(
           children: [
-            _Sidebar(current: shell.currentIndex, onSelect: _go),
-            const VerticalDivider(width: 1),
-            Expanded(child: shell),
+            AppThemeScope(
+              child: _Sidebar(current: shell.currentIndex, onSelect: _go),
+            ),
+            Expanded(child: body),
           ],
         ),
       );
     }
-    return _MobileShell(shell: shell, onSelect: _go);
+    return AppThemeScope(
+      child: _MobileShell(
+        currentIndex: shell.currentIndex,
+        onSelect: _go,
+        body: body,
+      ),
+    );
   }
 }
 
@@ -39,134 +49,143 @@ class _Sidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    Widget entry(int index) {
-      final m = appModules[index];
-      final selected = index == current;
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
-        child: Material(
-          color: selected ? scheme.secondaryContainer : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTap: () => onSelect(index),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-              child: Row(
-                children: [
-                  Icon(
-                    selected ? m.selectedIcon : m.icon,
-                    size: 20,
-                    color: selected
-                        ? scheme.onSecondaryContainer
-                        : scheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    m.label,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: selected ? FontWeight.w600 : null,
-                      color: selected
-                          ? scheme.onSecondaryContainer
-                          : scheme.onSurface,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
+    final colors = context.colors;
 
     final children = <Widget>[];
     NavSection? section;
-    final indexes = [
-      for (var i = 0; i < appModules.length; i++)
-        if (appModules[i].section != NavSection.systeme) i,
-    ];
-    for (final i in indexes) {
+    for (var i = 0; i < appModules.length; i++) {
       final s = appModules[i].section;
+      if (s == NavSection.systeme) continue;
       if (s != section) {
         section = s;
         if (s.label != null) {
           children.add(
             Padding(
-              padding: const EdgeInsets.fromLTRB(22, 18, 16, 6),
-              child: Text(
-                s.label!.toUpperCase(),
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  letterSpacing: 1.1,
-                  fontWeight: FontWeight.w600,
-                ),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.s,
+                AppSpace.l,
+                AppSpace.s,
+                AppSpace.xs,
               ),
+              child: Text(s.label!, style: context.text.bodySmall),
             ),
           );
         }
       }
-      children.add(entry(i));
+      children.add(_entry(i));
     }
 
-    return SizedBox(
-      width: 248,
-      child: Material(
-        color: scheme.surfaceContainerLow,
-        child: SafeArea(
+    return Container(
+      width: AppSize.sidebar,
+      decoration: BoxDecoration(
+        color: colors.sidebar,
+        border: Border(right: BorderSide(color: colors.line)),
+      ),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.s,
+            vertical: AppSpace.l,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 16, 12),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.s,
+                  AppSpace.xs,
+                  AppSpace.s,
+                  AppSpace.m,
+                ),
                 child: Row(
                   children: [
-                    Icon(Icons.apartment, size: 28, color: scheme.primary),
-                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         'Patrimoine',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: context.text.titleMedium,
                       ),
                     ),
                     if (AppEnv.isTest)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.orange.shade700,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Text(
-                          'TEST',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
+                      Text(
+                        'TEST',
+                        style: context.text.labelSmall?.copyWith(
+                          color: colors.warn,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                   ],
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12),
-                child: ScopeSelector(),
+              const ScopeSelector(),
+              const SizedBox(height: AppSpace.m),
+              Expanded(
+                child: ListView(padding: EdgeInsets.zero, children: children),
               ),
-              const SizedBox(height: 8),
-              Expanded(child: ListView(children: children)),
-              const Divider(height: 1),
-              const SizedBox(height: 6),
               for (var i = 0; i < appModules.length; i++)
-                if (appModules[i].section == NavSection.systeme) entry(i),
-              const SizedBox(height: 10),
+                if (appModules[i].section == NavSection.systeme) _entry(i),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _entry(int index) => _NavEntry(
+    module: appModules[index],
+    selected: index == current,
+    onTap: () => onSelect(index),
+  );
+}
+
+class _NavEntry extends StatelessWidget {
+  const _NavEntry({
+    required this.module,
+    required this.selected,
+    required this.onTap,
+  });
+  final AppModule module;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final radius = BorderRadius.circular(AppSize.radius);
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected ? colors.selected : Colors.transparent,
+        borderRadius: radius,
+        child: InkWell(
+          borderRadius: radius,
+          hoverColor: colors.selected,
+          hoverDuration: AppMotion.fast,
+          onTap: onTap,
+          child: SizedBox(
+            height: AppSize.control,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s),
+              child: Row(
+                children: [
+                  Icon(
+                    module.icon,
+                    size: AppSize.icon,
+                    color: selected ? colors.accent : colors.muted,
+                  ),
+                  const SizedBox(width: AppSpace.m),
+                  Expanded(
+                    child: Text(
+                      module.label,
+                      overflow: TextOverflow.ellipsis,
+                      style: selected
+                          ? context.text.titleSmall
+                          : context.text.bodyMedium,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -175,8 +194,13 @@ class _Sidebar extends StatelessWidget {
 }
 
 class _MobileShell extends StatelessWidget {
-  const _MobileShell({required this.shell, required this.onSelect});
-  final StatefulNavigationShell shell;
+  const _MobileShell({
+    required this.currentIndex,
+    required this.onSelect,
+    required this.body,
+  });
+  final int currentIndex;
+  final Widget body;
   final ValueChanged<int> onSelect;
 
   @override
@@ -189,7 +213,7 @@ class _MobileShell extends StatelessWidget {
       for (var i = 0; i < appModules.length; i++)
         if (!appModules[i].mobilePrimary) i,
     ];
-    final currentPos = primary.indexOf(shell.currentIndex);
+    final currentPos = primary.indexOf(currentIndex);
     final selected = currentPos >= 0 ? currentPos : primary.length;
 
     Future<void> openMore() => showModalBottomSheet<void>(
@@ -207,45 +231,58 @@ class _MobileShell extends StatelessWidget {
           shrinkWrap: true,
           children: [
             const Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+              padding: EdgeInsets.fromLTRB(
+                AppSpace.l,
+                0,
+                AppSpace.l,
+                AppSpace.s,
+              ),
               child: ScopeSelector(),
             ),
             for (final i in others) ...[
               if (appModules[i].section == NavSection.systeme)
-                const Divider(height: 8),
+                const Divider(height: AppSpace.s),
               ListTile(
-                leading: Icon(appModules[i].icon),
+                leading: Icon(appModules[i].icon, size: AppSize.iconTouch),
                 title: Text(appModules[i].label),
-                selected: i == shell.currentIndex,
+                selected: i == currentIndex,
                 onTap: () {
                   Navigator.pop(sheet);
                   onSelect(i);
                 },
               ),
             ],
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.s),
           ],
         ),
       ),
     );
 
     return Scaffold(
-      body: shell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: selected,
-        onDestinationSelected: (pos) =>
-            pos < primary.length ? onSelect(primary[pos]) : openMore(),
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        destinations: [
-          for (final i in primary)
-            NavigationDestination(
-              icon: Icon(appModules[i].icon),
-              selectedIcon: Icon(appModules[i].selectedIcon),
-              label: appModules[i].shortLabel ?? appModules[i].label,
-            ),
-          if (others.isNotEmpty)
-            const NavigationDestination(icon: Icon(Icons.menu), label: 'Plus'),
-        ],
+      body: body,
+      bottomNavigationBar: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: context.colors.line)),
+        ),
+        child: NavigationBar(
+          selectedIndex: selected,
+          onDestinationSelected: (pos) =>
+              pos < primary.length ? onSelect(primary[pos]) : openMore(),
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          destinations: [
+            for (final i in primary)
+              NavigationDestination(
+                icon: Icon(appModules[i].icon),
+                label: appModules[i].shortLabel ?? appModules[i].label,
+              ),
+            if (others.isNotEmpty)
+              const NavigationDestination(
+                icon: Icon(AppIcons.menu),
+                label: 'Plus',
+              ),
+          ],
+        ),
       ),
     );
   }

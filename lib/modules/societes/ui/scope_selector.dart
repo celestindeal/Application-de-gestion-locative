@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/ui/ui.dart';
 import '../models/company.dart';
 import '../societes_providers.dart';
 
@@ -14,28 +15,21 @@ class ScopeSelector extends ConsumerWidget {
     final companies = ref.watch(companiesProvider).value ?? const <Company>[];
     final scope = ref.watch(scopeProvider);
     if (companies.length < 2) return const SizedBox.shrink();
-    final theme = Theme.of(context);
     final value = companies.any((c) => c.id == scope) ? scope : null;
     return DropdownButtonFormField<String?>(
       initialValue: value,
       key: ValueKey(value),
       isExpanded: true,
-      style: theme.textTheme.bodyMedium,
+      style: context.text.bodyMedium,
+      icon: const Icon(AppIcons.expand),
+      iconSize: AppSize.icon,
+      // La liste réserve 24 px à son contenu : le champ garde la hauteur
+      // d'un bouton.
       decoration: InputDecoration(
-        isDense: true,
-        prefixIcon: const Icon(Icons.business_outlined, size: 18),
-        prefixIconConstraints: const BoxConstraints(minWidth: 36),
-        filled: true,
-        fillColor: theme.colorScheme.surface,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: theme.colorScheme.outlineVariant),
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: AppSpace.s,
+          vertical: context.isWide ? AppSpace.xs : AppSpace.s + 2,
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: theme.colorScheme.outlineVariant),
-        ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
       ),
       items: [
         const DropdownMenuItem(

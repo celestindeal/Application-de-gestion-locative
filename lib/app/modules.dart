@@ -74,7 +74,6 @@ class AppModule {
     required this.label,
     this.shortLabel,
     required this.icon,
-    required this.selectedIcon,
     required this.path,
     required this.routes,
     this.section = NavSection.main,
@@ -88,7 +87,6 @@ class AppModule {
   /// Libellé de la barre du bas sur iPhone (défaut : [label]).
   final String? shortLabel;
   final IconData icon;
-  final IconData selectedIcon;
 
   /// Route d'entrée du module (cible de la navigation).
   final String path;

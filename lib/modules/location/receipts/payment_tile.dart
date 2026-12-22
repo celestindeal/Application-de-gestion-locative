@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/format.dart';
+import '../../../core/ui/ui.dart';
 import '../models/rent_payment.dart';
 import 'payment_actions.dart';
 
@@ -61,38 +62,29 @@ class PaymentMenu extends ConsumerWidget {
           PaymentActions.cancel(context, ref, payment);
       }
     },
+    icon: appMenuIcon,
     itemBuilder: (_) => [
-      const PopupMenuItem(
+      AppMenuItem(
         value: 'view',
-        child: ListTile(
-          leading: Icon(Icons.visibility_outlined),
-          title: Text('Voir la quittance'),
-        ),
+        icon: AppIcons.view,
+        label: 'Voir la quittance',
       ),
-      const PopupMenuItem(
+      AppMenuItem(
         value: 'download',
-        child: ListTile(
-          leading: Icon(Icons.download_outlined),
-          title: Text('Télécharger / partager'),
-        ),
+        icon: AppIcons.download,
+        label: 'Télécharger / partager',
       ),
-      PopupMenuItem(
+      AppMenuItem(
         value: 'send',
-        child: ListTile(
-          leading: const Icon(Icons.send_outlined),
-          title: Text(
-            payment.sentAt == null
-                ? 'Envoyer par e-mail'
-                : 'Renvoyer par e-mail',
-          ),
-        ),
+        icon: AppIcons.send,
+        label: payment.sentAt == null
+            ? 'Envoyer par e-mail'
+            : 'Renvoyer par e-mail',
       ),
-      const PopupMenuItem(
+      AppMenuItem(
         value: 'cancel',
-        child: ListTile(
-          leading: Icon(Icons.undo),
-          title: Text('Annuler le paiement'),
-        ),
+        icon: AppIcons.undo,
+        label: 'Annuler le paiement',
       ),
     ],
   );

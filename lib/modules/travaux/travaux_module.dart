@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/modules.dart';
+import '../../core/ui/app_icons.dart';
 import 'models/work_expense.dart';
 import 'ui/building_works_tab.dart';
 import 'ui/expense_form_page.dart';
@@ -12,8 +13,7 @@ import 'ui/work_projects_page.dart';
 final travauxModule = AppModule(
   id: 'travaux',
   label: 'Travaux',
-  icon: Icons.construction_outlined,
-  selectedIcon: Icons.construction,
+  icon: AppIcons.works,
   path: '/travaux',
   section: NavSection.projets,
   routes: [

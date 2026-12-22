@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/modules.dart';
+import '../../core/ui/app_icons.dart';
 import 'ui/building_loans_tab.dart';
 import 'ui/loan_detail_page.dart';
 import 'ui/loan_form_page.dart';
@@ -10,8 +11,7 @@ import 'ui/loans_page.dart';
 final financementModule = AppModule(
   id: 'financement',
   label: 'Emprunts',
-  icon: Icons.account_balance_outlined,
-  selectedIcon: Icons.account_balance,
+  icon: AppIcons.loan,
   path: '/emprunts',
   section: NavSection.societe,
   routes: [

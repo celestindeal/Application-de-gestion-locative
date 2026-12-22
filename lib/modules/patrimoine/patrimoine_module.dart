@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/modules.dart';
+import '../../core/ui/app_icons.dart';
 import '../location/lease_document/lease_contract_page.dart';
 import '../location/ui/lease_form_page.dart';
 import 'ui/building_form_page.dart';
@@ -15,8 +16,7 @@ final patrimoineModule = AppModule(
   id: 'patrimoine',
   label: 'Immeubles & lots',
   shortLabel: 'Patrimoine',
-  icon: Icons.domain_outlined,
-  selectedIcon: Icons.domain,
+  icon: AppIcons.building,
   path: '/patrimoine',
   section: NavSection.patrimoine,
   mobilePrimary: true,

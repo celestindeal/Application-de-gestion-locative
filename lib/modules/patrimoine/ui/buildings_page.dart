@@ -101,7 +101,10 @@ class BuildingsPage extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
             children: [
-              const LettingPrioritiesCard(),
+              if (letting.isNotEmpty) ...const [
+                AppThemeScope(child: LettingPrioritiesSection()),
+                SizedBox(height: AppSpace.xl),
+              ],
               ?projectsBanner,
               StatGrid(
                 children: [

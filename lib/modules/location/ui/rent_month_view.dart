@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/format.dart';
-import '../../../core/ui/widgets.dart';
+import '../../../core/ui/ui.dart';
 import '../models/lease.dart';
 import '../../patrimoine/models/property.dart';
 import '../models/rent_payment.dart';
@@ -14,7 +13,8 @@ import '../receipts/payment_tile.dart';
 import '../../patrimoine/patrimoine_providers.dart';
 import '../location_providers.dart';
 
-/// Les loyers d'un mois, et le bouton « Paiement reçu » en un clic.
+/// Les loyers d'un mois en tableau, ceux à traiter en premier, avec le
+/// bouton « Paiement reçu » en un clic.
 /// Affichée sur l'accueil et dans Location › Loyers, filtrée par la société
 /// sélectionnée. Renvoie une colonne : à placer dans une zone défilante.
 class RentMonthView extends ConsumerStatefulWidget {
@@ -77,9 +77,9 @@ class _RentMonthViewState extends ConsumerState<RentMonthView> {
     return AsyncView(
       value: leasesAsync,
       builder: (allLeases) {
-        final leases =
-            allLeases.where((l) => l.coversMonth(_year, _month)).toList()
-              ..sort((a, b) => a.dueDay.compareTo(b.dueDay));
+        final leases = allLeases
+            .where((l) => l.coversMonth(_year, _month))
+            .toList();
         RentPayment? paymentFor(Lease l) => payments
             .where(
               (p) => p.leaseId == l.id && p.year == _year && p.month == _month,
@@ -95,138 +95,220 @@ class _RentMonthViewState extends ConsumerState<RentMonthView> {
           (s, l) => s + (paymentFor(l)?.paidCents ?? 0),
         );
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: 'Mois précédent',
-                    onPressed: () => _shiftMonth(-1),
-                    icon: const Icon(Icons.chevron_left),
-                  ),
-                  Expanded(
-                    child: Text(
-                      'Loyers de ${Dates.monthYear(_year, _month)}',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Mois suivant',
-                    onPressed: () => _shiftMonth(1),
-                    icon: const Icon(Icons.chevron_right),
-                  ),
-                ],
+        // À traiter d'abord, puis par jour d'échéance.
+        leases.sort((a, b) {
+          final c = _rank(a, paymentFor(a)).compareTo(_rank(b, paymentFor(b)));
+          return c != 0 ? c : a.dueDay.compareTo(b.dueDay);
+        });
+        final remaining = (expected - received).clamp(0, expected);
+
+        return AppSection(
+          title: 'Loyers de ${Dates.monthYear(_year, _month)}',
+          controls: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: 'Mois précédent',
+                onPressed: () => _shiftMonth(-1),
+                icon: const Icon(AppIcons.previous),
               ),
-            ),
-            if (leases.isNotEmpty)
-              _Summary(expected: expected, received: received),
-            if (leases.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'Aucun bail en cours sur ce mois.',
-                  textAlign: TextAlign.center,
-                ),
+              IconButton(
+                tooltip: 'Mois suivant',
+                onPressed: () => _shiftMonth(1),
+                icon: const Icon(AppIcons.next),
               ),
-            for (final lease in leases)
-              _LeaseRentCard(
-                lease: lease,
-                property: properties
-                    .where((p) => p.id == lease.propertyId)
-                    .firstOrNull,
-                tenants: tenants
-                    .where((t) => lease.tenantIds.contains(t.id))
-                    .toList(),
-                payment: paymentFor(lease),
-                busy: _busy.contains(lease.id),
-                year: _year,
-                month: _month,
-                paymentDate: _dateFor(lease),
-                onPickDate: () => _pickDate(lease),
-                onValidate: () => _run(
-                  lease.id,
-                  () => PaymentActions.validate(
-                    context,
-                    ref,
-                    lease: lease,
-                    year: _year,
-                    month: _month,
-                    paymentDate: _dateFor(lease),
-                  ),
+            ],
+          ),
+          trailing: leases.isEmpty
+              ? null
+              : _Summary(
+                  expected: expected,
+                  received: received,
+                  remaining: remaining,
                 ),
-                onValidateWithDetails: () => _run(
-                  lease.id,
-                  () => PaymentActions.validateWithDetails(
-                    context,
-                    ref,
-                    lease: lease,
-                    year: _year,
-                    month: _month,
-                    initialDate: _dateFor(lease),
+          child: leases.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpace.l),
+                  child: Text(
+                    'Aucun bail en cours sur ce mois.',
+                    style: context.text.bodySmall,
                   ),
+                )
+              : LayoutBuilder(
+                  builder: (context, box) {
+                    final layout = box.maxWidth >= AppSize.wideContent
+                        ? _RowLayout.wide
+                        : box.maxWidth >= AppSize.narrowContent
+                        ? _RowLayout.medium
+                        : _RowLayout.narrow;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (layout != _RowLayout.narrow) _Header(layout),
+                        for (final lease in leases)
+                          _LeaseRentRow(
+                            key: ValueKey(lease.id),
+                            layout: layout,
+                            lease: lease,
+                            property: properties
+                                .where((p) => p.id == lease.propertyId)
+                                .firstOrNull,
+                            tenants: tenants
+                                .where((t) => lease.tenantIds.contains(t.id))
+                                .toList(),
+                            payment: paymentFor(lease),
+                            busy: _busy.contains(lease.id),
+                            year: _year,
+                            month: _month,
+                            paymentDate: _dateFor(lease),
+                            onPickDate: () => _pickDate(lease),
+                            onValidate: () => _run(
+                              lease.id,
+                              () => PaymentActions.validate(
+                                context,
+                                ref,
+                                lease: lease,
+                                year: _year,
+                                month: _month,
+                                paymentDate: _dateFor(lease),
+                              ),
+                            ),
+                            onValidateWithDetails: () => _run(
+                              lease.id,
+                              () => PaymentActions.validateWithDetails(
+                                context,
+                                ref,
+                                lease: lease,
+                                year: _year,
+                                month: _month,
+                                initialDate: _dateFor(lease),
+                              ),
+                            ),
+                            onSend: () => _run(lease.id, () async {
+                              final p = paymentFor(lease);
+                              if (p != null) {
+                                await PaymentActions.resend(context, ref, p);
+                              }
+                            }),
+                          ),
+                      ],
+                    );
+                  },
                 ),
-              ),
-          ],
         );
       },
     );
   }
 }
 
-class _Summary extends StatelessWidget {
-  const _Summary({required this.expected, required this.received});
-  final int expected;
-  final int received;
+/// Ordre d'affichage : en attente, partiel, quittance à envoyer, réglé.
+int _rank(Lease l, RentPayment? p) => p == null
+    ? 0
+    : p.isPartial
+    ? 1
+    : p.sentAt == null && l.sendReceipts
+    ? 2
+    : 3;
+
+/// Tableau complet, tableau resserré (locataire sous le lot), ou lignes
+/// empilées (iPhone).
+enum _RowLayout { wide, medium, narrow }
+
+/// Largeurs communes à l'en-tête et aux lignes du tableau.
+abstract final class _Columns {
+  static const lot = 30;
+  static const tenant = 22;
+  static const status = 34;
+  static const amount = 96.0;
+  static double statusGap(_RowLayout l) =>
+      l == _RowLayout.wide ? AppSpace.xl + AppSpace.s : AppSpace.l;
+
+  /// Boutons plus larges au doigt qu'à la souris.
+  static double actions(BuildContext context, _RowLayout l) =>
+      l == _RowLayout.wide
+      ? 286
+      : context.isWide
+      ? 212
+      : 232;
+}
+
+class _Header extends StatelessWidget {
+  const _Header(this.layout);
+  final _RowLayout layout;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final progress = expected == 0
-        ? 0.0
-        : (received / expected).clamp(0.0, 1.0);
-    Widget stat(String label, int cents) => Expanded(
-      child: Column(
-        children: [
-          Text(
-            Money.format(cents),
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          Text(label, style: theme.textTheme.bodySmall),
-        ],
+    final style = context.text.labelMedium;
+    final wide = layout == _RowLayout.wide;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.s,
+        vertical: AppSpace.xs + 2,
       ),
-    );
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                stat('Attendu', expected),
-                stat('Encaissé', received),
-                stat('Reste', (expected - received).clamp(0, expected)),
-              ],
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: context.colors.lineStrong)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            flex: _Columns.lot,
+            child: Text(wide ? 'Lot' : 'Lot et locataire', style: style),
+          ),
+          if (wide)
+            Expanded(
+              flex: _Columns.tenant,
+              child: Text('Locataire', style: style),
             ),
-            const SizedBox(height: 12),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(value: progress, minHeight: 8),
-            ),
-          ],
-        ),
+          SizedBox(
+            width: _Columns.amount,
+            child: Text('Montant', style: style, textAlign: TextAlign.right),
+          ),
+          SizedBox(width: _Columns.statusGap(layout)),
+          Expanded(
+            flex: _Columns.status,
+            child: Text('Statut', style: style),
+          ),
+          SizedBox(width: _Columns.actions(context, layout)),
+        ],
       ),
     );
   }
 }
 
-class _LeaseRentCard extends ConsumerWidget {
-  const _LeaseRentCard({
+/// « Encaissé 3 445 € sur 4 890 €, reste 1 445 € ».
+class _Summary extends StatelessWidget {
+  const _Summary({
+    required this.expected,
+    required this.received,
+    required this.remaining,
+  });
+  final int expected;
+  final int received;
+  final int remaining;
+
+  @override
+  Widget build(BuildContext context) => Text.rich(
+    TextSpan(
+      text:
+          'Encaissé ${Money.format(received)} sur ${Money.format(expected)}, ',
+      children: [
+        TextSpan(
+          text: 'reste ${Money.format(remaining)}',
+          style: TextStyle(
+            color: context.colors.ink,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    ),
+    style: context.text.bodySmall?.copyWith(fontFeatures: AppTheme.tabular),
+  );
+}
+
+class _LeaseRentRow extends ConsumerWidget {
+  const _LeaseRentRow({
+    super.key,
+    required this.layout,
     required this.lease,
     required this.property,
     required this.tenants,
@@ -238,8 +320,10 @@ class _LeaseRentCard extends ConsumerWidget {
     required this.onPickDate,
     required this.onValidate,
     required this.onValidateWithDetails,
+    required this.onSend,
   });
 
+  final _RowLayout layout;
   final Lease lease;
   final Property? property;
   final List<Tenant> tenants;
@@ -251,170 +335,242 @@ class _LeaseRentCard extends ConsumerWidget {
   final VoidCallback onPickDate;
   final VoidCallback onValidate;
   final VoidCallback onValidateWithDetails;
+  final VoidCallback onSend;
+
+  bool get _missingEmail =>
+      lease.sendReceipts && tenants.every((t) => t.email.trim().isEmpty);
+
+  /// Ce que fera « Paiement reçu » : à qui part la quittance.
+  String get _sendInfo => !lease.sendReceipts
+      ? 'Pas d\'envoi de quittance (réglé dans le bail)'
+      : _missingEmail
+      ? 'Aucun e-mail locataire : la quittance ne pourra pas être envoyée'
+      : 'Quittance envoyée au clic à '
+            '${tenants.map((t) => t.email).where((e) => e.isNotEmpty).join(', ')}';
+
+  (AppTone, String, String) get _status {
+    final p = payment;
+    if (p == null) {
+      return (
+        AppTone.warn,
+        'En attente',
+        _missingEmail
+            ? 'aucun e-mail locataire'
+            : 'échéance le ${lease.dueDay}',
+      );
+    }
+    if (p.isPartial) {
+      return (
+        AppTone.bad,
+        'Partiel',
+        [
+          // Sans la place, « reste » suffit : le montant dû est à côté.
+          if (layout == _RowLayout.wide) 'reçu ${Money.format(p.paidCents)}',
+          'reste ${Money.format(p.remainingCents)}',
+        ].join(', '),
+      );
+    }
+    final paid = Dates.dayMonth(p.paymentDate);
+    if (p.sentAt != null) {
+      return (AppTone.ok, 'Payé', 'le $paid, quittance envoyée');
+    }
+    return lease.sendReceipts
+        ? (AppTone.bad, 'Quittance à envoyer', 'payé le $paid')
+        : (AppTone.ok, 'Payé', 'le $paid, sans envoi');
+  }
+
+  /// Bouton principal de la ligne, ou null si rien n'est attendu.
+  Widget? _mainButton() {
+    final p = payment;
+    if (p == null) {
+      return Tooltip(
+        message: _sendInfo,
+        child: OutlinedButton(
+          onPressed: onValidate,
+          child: Text(
+            lease.sendReceipts ? 'Paiement reçu + envoi' : 'Paiement reçu',
+          ),
+        ),
+      );
+    }
+    if (p.sentAt == null && lease.sendReceipts) {
+      return OutlinedButton(
+        onPressed: onSend,
+        child: Text(p.isPartial ? 'Envoyer le reçu' : 'Envoyer la quittance'),
+      );
+    }
+    return null;
+  }
+
+  Widget _menu() {
+    final p = payment;
+    if (p != null) return PaymentMenu(payment: p);
+    return PopupMenuButton<VoidCallback>(
+      tooltip: 'Date, autre montant…',
+      icon: appMenuIcon,
+      onSelected: (action) => action(),
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          enabled: false,
+          child: Text(_sendInfo, style: context.text.bodySmall),
+        ),
+        const PopupMenuDivider(),
+        AppMenuItem(
+          value: onPickDate,
+          icon: AppIcons.date,
+          label: 'Changer la date (${Dates.day(paymentDate)})',
+        ),
+        AppMenuItem(
+          value: onValidateWithDetails,
+          icon: AppIcons.edit,
+          label: 'Autre montant (paiement partiel…)',
+        ),
+      ],
+    );
+  }
+
+  Widget _date() => Tooltip(
+    message: 'Changer la date du paiement',
+    child: TextButton.icon(
+      onPressed: onPickDate,
+      icon: const Icon(AppIcons.date),
+      label: Text(Dates.dayMonth(paymentDate)),
+    ),
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final p = payment;
-    final missingEmail =
-        lease.sendReceipts && tenants.every((t) => t.email.trim().isEmpty);
+    final muted = context.text.bodySmall;
+    final name = property?.name ?? 'Bien supprimé';
+    final building = ref
+        .watch(buildingsProvider)
+        .value
+        ?.where((b) => b.id == property?.buildingId)
+        .firstOrNull
+        ?.name;
+    final place = building == null || building == name ? null : building;
+    final who = [
+      tenants.map((t) => t.displayName).join(', '),
+      if (lease.isProrated(year, month))
+        'prorata ${lease.occupiedDays(year, month)} j',
+    ].join(' · ');
+    final amount = AmountText(Money.format(lease.totalForMonth(year, month)));
+    final (tone, label, detail) = _status;
+    final button = _mainButton();
+    final onTap = property == null
+        ? null
+        : () => context.go('/lots/${property!.id}');
 
-    Widget action;
-    if (busy) {
-      action = const Padding(
-        padding: EdgeInsets.all(8),
-        child: SizedBox(
-          width: 24,
-          height: 24,
-          child: CircularProgressIndicator(),
-        ),
-      );
-    } else if (p == null) {
-      action = Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Tooltip(
-            message: 'Changer la date du paiement',
-            child: TextButton.icon(
-              onPressed: onPickDate,
-              icon: const Icon(Icons.event, size: 18),
-              label: Text('le ${DateFormat('dd/MM').format(paymentDate)}'),
-            ),
-          ),
-          FilledButton.icon(
-            onPressed: onValidate,
-            icon: Icon(lease.sendReceipts ? Icons.send : Icons.check),
-            label: Text(
-              lease.sendReceipts ? 'Paiement reçu + envoi' : 'Paiement reçu',
-            ),
-          ),
-          IconButton(
-            tooltip: 'Autre montant (paiement partiel…)',
-            onPressed: onValidateWithDetails,
-            icon: const Icon(Icons.tune),
-          ),
-        ],
-      );
-    } else {
-      action = PaymentMenu(payment: p);
-    }
+    const spinner = Padding(
+      padding: EdgeInsets.all(AppSpace.s),
+      child: SizedBox.square(
+        dimension: AppSize.icon,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      ),
+    );
 
-    String status;
-    Color statusColor;
-    if (p == null) {
-      status = 'En attente · échéance le ${lease.dueDay}';
-      statusColor = scheme.onSurfaceVariant;
-    } else if (p.isPartial) {
-      status =
-          'Partiel : ${Money.format(p.paidCents)} reçus, '
-          'reste ${Money.format(p.remainingCents)}';
-      statusColor = scheme.error;
-    } else if (p.sentAt == null) {
-      status = lease.sendReceipts
-          ? 'Payé le ${Dates.day(p.paymentDate)} · quittance non envoyée'
-          : 'Payé le ${Dates.day(p.paymentDate)} · sans envoi de quittance';
-      statusColor = lease.sendReceipts ? scheme.error : Colors.green.shade700;
-    } else {
-      status = 'Payé le ${Dates.day(p.paymentDate)} · quittance envoyée';
-      statusColor = Colors.green.shade700;
-    }
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          runSpacing: 8,
+    if (layout == _RowLayout.narrow) {
+      return AppRow(
+        onTap: onTap,
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.m),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 220, maxWidth: 520),
-              child: InkWell(
-                onTap: property == null
-                    ? null
-                    : () => context.go('/lots/${property!.id}'),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      property?.name ?? 'Bien supprimé',
-                      style: theme.textTheme.titleMedium,
-                    ),
-                    Text(
-                      '${tenants.map((t) => t.displayName).join(', ')} · '
-                      '${Money.format(lease.totalForMonth(year, month))}'
-                      '${lease.isProrated(year, month) ? ' (prorata ${lease.occupiedDays(year, month)} j)' : ''}',
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          p == null
-                              ? Icons.schedule
-                              : ((p.sentAt != null || !lease.sendReceipts) &&
-                                        !p.isPartial
-                                    ? Icons.check_circle
-                                    : Icons.warning_amber),
-                          size: 16,
-                          color: statusColor,
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            status,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: statusColor,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (p == null && !missingEmail)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              lease.sendReceipts
-                                  ? Icons.mail_outline
-                                  : Icons.unsubscribe_outlined,
-                              size: 16,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                lease.sendReceipts
-                                    ? 'Quittance envoyée au clic à '
-                                          '${tenants.map((t) => t.email).where((e) => e.isNotEmpty).join(', ')}'
-                                    : 'Pas d\'envoi de quittance (réglé dans le bail)',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    if (p == null && missingEmail)
-                      Text(
-                        '⚠ Aucun e-mail locataire : la quittance ne pourra '
-                        'pas être envoyée',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.error,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: Text(name, style: context.text.titleSmall)),
+                const SizedBox(width: AppSpace.s),
+                amount,
+              ],
             ),
-            action,
+            Text([who, ?place].join(' · '), style: muted),
+            const SizedBox(height: AppSpace.xs),
+            Row(
+              children: [
+                Expanded(
+                  child: StatusText(
+                    label,
+                    tone: tone,
+                    detail: detail,
+                    stacked: true,
+                  ),
+                ),
+                if (busy) spinner else ...[?button, _menu()],
+              ],
+            ),
           ],
         ),
+      );
+    }
+
+    final wide = layout == _RowLayout.wide;
+    return AppRow(
+      onTap: onTap,
+      child: Row(
+        children: [
+          Expanded(
+            flex: _Columns.lot,
+            child: wide
+                ? Text.rich(
+                    TextSpan(
+                      text: name,
+                      style: context.text.titleSmall,
+                      children: [
+                        if (place != null)
+                          TextSpan(text: '  $place', style: muted),
+                      ],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name, style: context.text.titleSmall),
+                      Text(
+                        [who, ?place].join(' · '),
+                        style: muted,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+          ),
+          if (wide)
+            Expanded(
+              flex: _Columns.tenant,
+              child: Text(who, style: context.text.bodyMedium),
+            ),
+          SizedBox(width: _Columns.amount, child: amount),
+          SizedBox(width: _Columns.statusGap(layout)),
+          Expanded(
+            flex: _Columns.status,
+            child: StatusText(
+              label,
+              tone: tone,
+              detail: detail,
+              stacked: !wide,
+            ),
+          ),
+          SizedBox(
+            width: _Columns.actions(context, layout),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: busy
+                  ? const [spinner]
+                  : [
+                      if (wide && payment == null) _date(),
+                      if (button != null) ...[
+                        const SizedBox(width: AppSpace.s),
+                        button,
+                      ],
+                      const SizedBox(width: AppSpace.xs),
+                      _menu(),
+                    ],
+            ),
+          ),
+        ],
       ),
     );
   }

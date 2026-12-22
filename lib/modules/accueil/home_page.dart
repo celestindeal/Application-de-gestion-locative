@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../core/ui/ui.dart';
 import '../../data/providers.dart';
 import '../location/location_providers.dart';
+import '../location/letting.dart';
 import '../location/models/lease.dart';
 import '../location/ui/rent_month_view.dart';
 import '../parametres/models/landlord_settings.dart';
@@ -16,7 +17,7 @@ import '../patrimoine/ui/building_style.dart';
 import '../societes/models/company.dart';
 import '../societes/societes_providers.dart';
 import '../location/ui/letting_card.dart';
-import 'upcoming_card.dart';
+import 'upcoming_section.dart';
 
 /// Accueil : chiffres clés du périmètre et loyers du mois (le geste du
 /// quotidien reste en un clic).
@@ -36,73 +37,94 @@ class HomePage extends ConsumerWidget {
     final stats = OccupancyStats(lots, leases);
     final vacant = stats.lotCount - stats.occupied;
 
-    return PageScaffold(
-      title: company == null ? 'Accueil' : 'Accueil · ${company.name}',
-      scrollable: true,
-      body: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _SetupChecklist(
-              settings: settings,
-              incompleteLandlords: _incompleteLandlords(
-                buildings,
-                ref.watch(companiesProvider).value ?? const <Company>[],
-              ),
-              hasBuildings: buildings.isNotEmpty,
-              hasLeases: leases.isNotEmpty,
+    final letting = ref.watch(lettingPrioritiesProvider);
+    final upcoming = ref.watch(upcomingItemsProvider);
+    final checklist = _setupSteps(
+      settings: settings,
+      incompleteLandlords: _incompleteLandlords(
+        buildings,
+        ref.watch(companiesProvider).value ?? const <Company>[],
+      ),
+      hasBuildings: buildings.isNotEmpty,
+      hasLeases: leases.isNotEmpty,
+    );
+
+    return AppThemeScope(
+      child: AppPage(
+        title: company == null ? 'Accueil' : 'Accueil · ${company.name}',
+        subtitle: Dates.weekday(DateTime.now()),
+        children: [
+          if (checklist.any((s) => !s.done)) _SetupChecklist(checklist),
+          MetricsLine([
+            Metric(
+              'Immeubles',
+              '${buildings.length}',
+              caption: '${stats.lotCount} lot${stats.lotCount > 1 ? 's' : ''}',
+              onTap: () => context.go('/patrimoine'),
             ),
-            StatGrid(
-              children: [
-                StatCard(
-                  label: 'Immeubles',
-                  value: '${buildings.length}',
-                  icon: Icons.domain,
-                  caption: '${stats.lotCount} lots',
-                  onTap: () => context.go('/patrimoine'),
-                ),
-                StatCard(
-                  label: 'Occupation',
-                  value: stats.occupancyLabel,
-                  icon: Icons.pie_chart_outline,
-                  color: AppTokens.location,
-                  progress: stats.occupancy,
-                  caption: stats.lotCount == 0
-                      ? 'Aucun lot'
-                      : vacant > 0
-                      ? '$vacant lot${vacant > 1 ? 's' : ''} vacant${vacant > 1 ? 's' : ''}'
-                      : 'Tout est loué',
-                ),
-                StatCard(
-                  label: 'Loyers mensuels',
-                  value: Money.format(stats.monthlyTotalCents),
-                  icon: Icons.euro,
-                  caption:
-                      '${Money.format(stats.monthlyRentCents)} hors charges',
-                ),
-                StatCard(
-                  label: 'Loyers annuels',
-                  value: Money.format(stats.monthlyRentCents * 12),
-                  icon: Icons.calendar_month_outlined,
-                  color: AppTokens.acquisition,
-                  caption: 'Hors charges, baux en cours',
-                ),
-              ],
+            Metric(
+              'Occupation',
+              stats.occupancyLabel,
+              caption: stats.lotCount == 0
+                  ? 'Aucun lot'
+                  : vacant > 0
+                  ? '$vacant lot${vacant > 1 ? 's' : ''} vacant${vacant > 1 ? 's' : ''}'
+                  : 'Tout est loué',
             ),
-            const SizedBox(height: 12),
-            // Priorité : que les lots prêts soient loués.
-            const LettingPrioritiesCard(),
-            const UpcomingCard(),
-            const RentMonthView(),
-          ],
-        ),
+            Metric(
+              'Loyers mensuels',
+              Money.format(stats.monthlyTotalCents),
+              caption: '${Money.format(stats.monthlyRentCents)} hors charges',
+            ),
+            Metric(
+              'Loyers annuels',
+              Money.format(stats.monthlyRentCents * 12),
+              caption: 'hors charges',
+            ),
+          ]),
+          const RentMonthView(),
+          if (letting.isNotEmpty || upcoming.isNotEmpty)
+            _SideBySide([
+              if (letting.isNotEmpty) const LettingPrioritiesSection(),
+              if (upcoming.isNotEmpty) const UpcomingSection(),
+            ]),
+        ],
       ),
     );
   }
 }
 
-/// Guide de démarrage tant que la configuration n'est pas complète.
+/// Sections côte à côte sur grand écran, l'une sous l'autre sinon.
+class _SideBySide extends StatelessWidget {
+  const _SideBySide(this.sections);
+  final List<Widget> sections;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      if (box.maxWidth >= AppSize.wideContent && sections.length > 1) {
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: sections.first),
+            const SizedBox(width: AppSpace.section),
+            Expanded(child: sections.last),
+          ],
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, s) in sections.indexed) ...[
+            if (i > 0) const SizedBox(height: AppSpace.xl + AppSpace.s),
+            s,
+          ],
+        ],
+      );
+    },
+  );
+}
+
 /// Propriétaires d'immeubles (sociétés ou nom propre) dont le nom ou
 /// l'adresse de bailleur manque.
 List<Company> _incompleteLandlords(
@@ -116,73 +138,72 @@ List<Company> _incompleteLandlords(
   ];
 }
 
-class _SetupChecklist extends StatelessWidget {
-  const _SetupChecklist({
-    required this.settings,
-    required this.incompleteLandlords,
-    required this.hasBuildings,
-    required this.hasLeases,
-  });
+typedef _SetupStep = ({String label, bool done, String route});
 
-  final LandlordSettings settings;
-  final List<Company> incompleteLandlords;
-  final bool hasBuildings;
-  final bool hasLeases;
+List<_SetupStep> _setupSteps({
+  required LandlordSettings settings,
+  required List<Company> incompleteLandlords,
+  required bool hasBuildings,
+  required bool hasLeases,
+}) => [
+  (
+    label: incompleteLandlords.length == 1
+        ? 'Compléter le bailleur : ${incompleteLandlords.single.name} '
+              '(nom et adresse sur les quittances)'
+        : 'Compléter les coordonnées de bailleur de vos sociétés',
+    done: incompleteLandlords.isEmpty,
+    route: incompleteLandlords.length == 1
+        ? '/societes/${incompleteLandlords.single.id}'
+        : '/societes',
+  ),
+  (
+    label: 'Connecter Gmail pour l\'envoi des quittances',
+    done: settings.isGmailConfigured,
+    route: '/parametres',
+  ),
+  (
+    label: 'Ajouter un immeuble et ses lots',
+    done: hasBuildings,
+    route: '/patrimoine',
+  ),
+  (
+    label: 'Créer un bail (lot + locataire + loyer)',
+    done: hasLeases,
+    route: '/patrimoine',
+  ),
+];
+
+/// Guide de démarrage tant que la configuration n'est pas complète : les
+/// étapes qui restent à faire.
+class _SetupChecklist extends StatelessWidget {
+  const _SetupChecklist(this.steps);
+  final List<_SetupStep> steps;
 
   @override
-  Widget build(BuildContext context) {
-    final steps = [
-      (
-        incompleteLandlords.length == 1
-            ? 'Compléter le bailleur : ${incompleteLandlords.single.name} '
-                  '(nom et adresse sur les quittances)'
-            : 'Compléter les coordonnées de bailleur de vos sociétés',
-        incompleteLandlords.isEmpty,
-        incompleteLandlords.length == 1
-            ? '/societes/${incompleteLandlords.single.id}'
-            : '/societes',
-      ),
-      (
-        'Connecter Gmail pour l\'envoi des quittances',
-        settings.isGmailConfigured,
-        '/parametres',
-      ),
-      ('Ajouter un immeuble et ses lots', hasBuildings, '/patrimoine'),
-      ('Créer un bail (lot + locataire + loyer)', hasLeases, '/patrimoine'),
-    ];
-    if (steps.every((s) => s.$2)) return const SizedBox.shrink();
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      color: Theme.of(context).colorScheme.secondaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: Text(
-                'Pour bien démarrer',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
+  Widget build(BuildContext context) => AppSection(
+    title: 'Pour bien démarrer',
+    trailing: Text(
+      '${steps.where((s) => s.done).length} étapes sur ${steps.length} faites',
+      style: context.text.bodySmall,
+    ),
+    child: Column(
+      children: [
+        for (final (i, step) in steps.where((s) => !s.done).indexed)
+          AppRow(
+            topLine: i == 0,
+            onTap: () => context.go(step.route),
+            child: Row(
+              children: [
+                const Icon(AppIcons.todo),
+                const SizedBox(width: AppSpace.m),
+                Expanded(
+                  child: Text(step.label, style: context.text.bodyMedium),
+                ),
+                const Icon(AppIcons.chevron),
+              ],
             ),
-            for (final (label, done, route) in steps)
-              ListTile(
-                dense: true,
-                leading: Icon(
-                  done ? Icons.check_circle : Icons.radio_button_unchecked,
-                ),
-                title: Text(
-                  label,
-                  style: done
-                      ? const TextStyle(decoration: TextDecoration.lineThrough)
-                      : null,
-                ),
-                onTap: done ? null : () => context.go(route),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+          ),
+      ],
+    ),
+  );
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/modules.dart';
+import '../../core/ui/app_icons.dart';
 import 'ui/charge_form_page.dart';
 import 'ui/charges_page.dart';
 
@@ -15,8 +16,7 @@ ChargeFormPage _form(GoRouterState s, {String? id}) => ChargeFormPage(
 final chargesModule = AppModule(
   id: 'charges',
   label: 'Charges',
-  icon: Icons.receipt_long_outlined,
-  selectedIcon: Icons.receipt_long,
+  icon: AppIcons.charges,
   path: '/charges',
   section: NavSection.patrimoine,
   routes: [

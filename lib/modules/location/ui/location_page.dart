@@ -37,7 +37,12 @@ class LocationPage extends StatelessWidget {
           children: [
             SingleChildScrollView(
               padding: EdgeInsets.only(bottom: 48),
-              child: PageBody(child: RentMonthView()),
+              child: PageBody(
+                child: Padding(
+                  padding: EdgeInsets.all(AppSpace.l),
+                  child: AppThemeScope(child: RentMonthView()),
+                ),
+              ),
             ),
             TenantsView(),
             ReceiptsView(),

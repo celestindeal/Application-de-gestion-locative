@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/modules.dart';
+import '../../core/ui/app_icons.dart';
 import '../acquisition/ui/acquisition_form_page.dart';
 import '../acquisition/ui/building_purchase_tab.dart';
 import '../patrimoine/ui/building_form_page.dart';
@@ -25,8 +26,7 @@ import 'ui/simulator_page.dart';
 final prospectionModule = AppModule(
   id: 'prospection',
   label: 'Prospection',
-  icon: Icons.travel_explore_outlined,
-  selectedIcon: Icons.travel_explore,
+  icon: AppIcons.prospection,
   path: '/prospection',
   section: NavSection.projets,
   routes: [

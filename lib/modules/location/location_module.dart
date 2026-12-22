@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/modules.dart';
+import '../../core/ui/app_icons.dart';
 import 'ui/building_location_tab.dart';
 import 'ui/location_page.dart';
 import 'ui/tenant_detail_page.dart';
@@ -10,8 +11,7 @@ import 'ui/tenant_form_page.dart';
 final locationModule = AppModule(
   id: 'location',
   label: 'Location',
-  icon: Icons.key_outlined,
-  selectedIcon: Icons.key,
+  icon: AppIcons.letting,
   path: '/location',
   section: NavSection.patrimoine,
   mobilePrimary: true,
