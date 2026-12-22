@@ -7,6 +7,7 @@ import 'package:gestion_locative/modules/comptabilite/logic/closing_checks.dart'
 import 'package:gestion_locative/modules/comptabilite/logic/ledger_build.dart';
 import 'package:gestion_locative/modules/comptabilite/logic/ledger_reports.dart';
 import 'package:gestion_locative/modules/comptabilite/logic/minutes_text.dart';
+import 'package:gestion_locative/modules/comptabilite/logic/simulate.dart';
 import 'package:gestion_locative/modules/comptabilite/logic/tax_return.dart';
 import 'package:gestion_locative/modules/comptabilite/models/accounting_book.dart';
 import 'package:gestion_locative/modules/comptabilite/models/fiscal_closing.dart';
@@ -105,7 +106,7 @@ JournalEntry _manual(String id, String credit, int cents, {String aux = ''}) =>
       ],
     );
 
-LedgerSources _sources({
+LedgerSources sciSources({
   AccountingBook? book,
   List<JournalEntry> validated = const [],
   List<FiscalClosing>? closings,
@@ -319,7 +320,7 @@ void main() {
 
   group('SCI complète', () {
     test('T15 : première année', () {
-      final s = _sources();
+      final s = sciSources();
       final b = buildLedger(s);
       final entries = yearEntries(s, b, 2025);
       final y = b.sciYears[2025]!;
@@ -346,8 +347,8 @@ void main() {
     final meeting = ResultAllocation(date: DateTime(2026, 5, 20));
 
     test('T16 : deuxième année, déficit utilisé', () {
-      final s = _sources(
-        validated: _close(_sources(), 2025),
+      final s = sciSources(
+        validated: _close(sciSources(), 2025),
         closings: closings(meeting),
       );
       final b = buildLedger(s);
@@ -370,8 +371,8 @@ void main() {
     });
 
     test('le résultat passé doit être affecté avant de clore', () {
-      final s = _sources(
-        validated: _close(_sources(), 2025),
+      final s = sciSources(
+        validated: _close(sciSources(), 2025),
         closings: closings(),
       );
       expect(
@@ -381,13 +382,13 @@ void main() {
     });
 
     test('dividendes : jamais plus que le distribuable', () {
-      final first = _close(_sources(), 2025);
+      final first = _close(sciSources(), 2025);
       final second = _close(
-        _sources(validated: first, closings: closings(meeting)),
+        sciSources(validated: first, closings: closings(meeting)),
         2026,
       );
       LedgerBuild at(int dividend, {int reserve = 0}) => buildLedger(
-        _sources(
+        sciSources(
           validated: second,
           closings: [
             FiscalClosing(companyId: 'sci', year: 2025, allocation: meeting),
@@ -429,11 +430,11 @@ void main() {
     });
 
     test('contribution : exonération, année inconnue', () {
-      final exempt = _sources(book: _book(exempt: const {'b': 'Réhabilité'}));
+      final exempt = sciSources(book: _book(exempt: const {'b': 'Réhabilité'}));
       final line = buildLedger(exempt).sciYears[2025]!.rentTax.single;
       expect(line.taxCents, 0);
       expect(line.note, contains('Réhabilité'));
-      final unknown = _sources(builtIn: null);
+      final unknown = sciSources(builtIn: null);
       expect(
         closingChecks(
           unknown,
@@ -445,7 +446,7 @@ void main() {
     });
 
     test('intérêts des associés : plafond et capital versé', () {
-      LedgerSources at({int? max = 500, bool paid = true}) => _sources(
+      LedgerSources at({int? max = 500, bool paid = true}) => sciSources(
         book: _book(paidUp: paid),
         closings: [
           FiscalClosing(
@@ -475,9 +476,9 @@ void main() {
     });
 
     test('taux réduit : sans réponse, la clôture attend', () {
-      final s = _sources(
+      final s = sciSources(
         book: _book(paidUp: null, partners: const []),
-        validated: _close(_sources(), 2025),
+        validated: _close(sciSources(), 2025),
         closings: closings(meeting),
       );
       final y = buildLedger(s).sciYears[2026]!;
@@ -486,8 +487,8 @@ void main() {
     });
 
     test('exercice clos : impôt figé', () {
-      final validated = _close(_sources(), 2025);
-      final s = _sources(book: _book(paidUp: false), validated: validated);
+      final validated = _close(sciSources(), 2025);
+      final s = sciSources(book: _book(paidUp: false), validated: validated);
       final y = buildLedger(s).sciYears[2025]!;
       expect(y.frozen, isTrue);
       expect(y.result.deficits.single.cents, 339167);
@@ -537,6 +538,39 @@ void main() {
     expect(c.partnerRate, 300);
     expect(c.taxAdjustments.single.cents, 9000);
     expect(c.allocation!.dividendCents, 100);
+  });
+
+  test('simulation : une dépense ou un achat avant la fin de l’année', () {
+    final s = sciSources(
+      validated: _close(sciSources(), 2025),
+      closings: [
+        FiscalClosing(
+          companyId: 'sci',
+          year: 2025,
+          allocation: ResultAllocation(date: DateTime(2026, 5, 20)),
+        ),
+      ],
+    );
+    final before = simulateYear(s, 2026)!;
+    expect(before.taxCents, 19600);
+    TaxOutcome after(Hypothesis h) =>
+        simulateYear(withHypotheses(s, 2026, [h]), 2026)!;
+    final paid = after(
+      const Hypothesis(kind: HypothesisKind.charge, cents: 100000),
+    );
+    expect(paid.taxableCents, before.taxableCents - 100000);
+    expect(paid.taxCents, 4600);
+    // Acheté le dernier jour : un jour d'amortissement seulement.
+    final bought = after(
+      const Hypothesis(kind: HypothesisKind.travaux, cents: 3600000, years: 10),
+    );
+    expect(before.taxableCents - bought.taxableCents, 1000);
+    final more = after(
+      const Hypothesis(kind: HypothesisKind.recette, cents: 100000),
+    );
+    expect(more.taxableCents, before.taxableCents + 100000);
+    // Rien n'a été ajouté aux vraies sources.
+    expect(simulateYear(s, 2026)!.taxCents, 19600);
   });
 
   test('règles : chaque régime ne voit que les siennes', () {

@@ -49,6 +49,11 @@ class AnnualData {
 
   bool get isClosed => build.closedYears.contains(year);
   DateTime get end => fiscalYearEnd(year, sources.company.fiscalYearEndMonth);
+  DateTime get start {
+    final last = fiscalYearEnd(year - 1, sources.company.fiscalYearEndMonth);
+    return DateTime(last.year, last.month, last.day + 1);
+  }
+
   String place(String? id) =>
       id == null ? 'Frais généraux' : placeNames[id] ?? 'Immeuble supprimé';
   SciYear? get sci => build.sciYears[year];

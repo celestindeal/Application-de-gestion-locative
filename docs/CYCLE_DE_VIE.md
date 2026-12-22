@@ -195,8 +195,9 @@ Partie double sous le capot, saisie simple à l'écran (voir REFONTE §2.6) :
   déficits suivis par année, liasse préparatoire case par case (2033-A à C),
   FEC et dossier annuel (PDF, tableurs, ZIP). SCI : impôt, contribution
   sur les revenus locatifs, comptes d'associés, affectation du résultat.
-- `BankAccount`, `BankTransaction` (préfixes à prendre) : import CSV/OFX,
-  rapprochement avec les écritures prévues.
+- ✅ `BankLine` (`0w`) : ligne de relevé importée (CSV ou OFX), reliée aux
+  dépenses, loyers, dépôts et échéances. Elle vérifie, elle ne crée jamais
+  d'écriture. Lecture des tickets et simulations fiscales : voir CLAUDE.md.
 - À l'acte, `Acquisition` produit l'écriture d'immobilisation (prix, frais).
   Chaque `WorkExpense` payée produit une charge ou une immobilisation selon
   sa qualification. Chaque `RentPayment` produit un produit.

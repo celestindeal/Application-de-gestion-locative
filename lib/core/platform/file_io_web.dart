@@ -4,6 +4,16 @@ import 'dart:typed_data';
 
 import 'package:web/web.dart' as web;
 
+@JS('lireDocument')
+external JSPromise<JSString> _readDocument(JSUint8Array bytes, String type);
+
+/// Une copie est transmise : PDF.js vide le tableau qu'il reçoit.
+Future<String> readText(Uint8List bytes, String mimeType) async =>
+    (await _readDocument(
+      Uint8List.fromList(bytes).toJS,
+      mimeType,
+    ).toDart).toDart;
+
 web.Blob _blob(Uint8List bytes, String mimeType) =>
     web.Blob([bytes.toJS].toJS, web.BlobPropertyBag(type: mimeType));
 

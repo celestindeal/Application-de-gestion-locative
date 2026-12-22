@@ -10,6 +10,7 @@ import '../../depenses/ui/expenses_page.dart' show ReasonDialog;
 import '../../patrimoine/models/building.dart';
 import '../../patrimoine/patrimoine_providers.dart';
 import '../comptabilite_providers.dart';
+import '../logic/bank_match.dart';
 import '../logic/closing_checks.dart';
 import '../logic/fiscal_build.dart';
 import '../logic/ledger_build.dart';
@@ -100,6 +101,10 @@ class ClosingPage extends ConsumerWidget {
     final bank = trialBalance(entries)
         .where((x) => x.account == Accounts.bank)
         .firstOrNull;
+    final imported = statementBalance(
+      s.bankLines.where((l) => l.companyId == companyId),
+      end,
+    );
     return PageScaffold(
       title: title,
       breadcrumbs: crumbs,
@@ -175,7 +180,9 @@ class ClosingPage extends ConsumerWidget {
               AppListRow(
                 icon: AppIcons.bankCard,
                 title: 'Compte bancaire',
-                subtitle: 'Comptabilité : ${Money.format(bank.balanceCents)}',
+                subtitle:
+                    'Comptabilité : ${Money.format(bank.balanceCents)}'
+                    '${imported == null ? '' : ' · Relevé importé : ${Money.format(imported)}'}',
                 trailing: AmountText(
                   closing.bankCents == null
                       ? 'À saisir'
@@ -186,7 +193,7 @@ class ClosingPage extends ConsumerWidget {
                     context,
                     'Solde au ${Dates.day(end)}',
                     "D'après le relevé bancaire.",
-                    closing.bankCents,
+                    closing.bankCents ?? imported,
                   );
                   if (v == null) return;
                   await repo.save(closing.copyWith(bankCents: () => v));

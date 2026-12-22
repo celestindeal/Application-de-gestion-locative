@@ -5,6 +5,7 @@ String expenseFormUrl({
   String? propertyId,
   String? workProjectId,
   String? quoteId,
+  String? bankLineId,
   String? returnTo,
 }) => Uri(
   path: expenseId == null ? '/depenses/nouvelle' : '/depenses/$expenseId',
@@ -13,6 +14,7 @@ String expenseFormUrl({
     'lot': ?propertyId,
     'chantier': ?workProjectId,
     'devis': ?quoteId,
+    'releve': ?bankLineId,
     'retour': ?returnTo,
   },
 ).toString();

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueKey;
 import 'package:go_router/go_router.dart';
 
 import '../../app/modules.dart';
@@ -12,11 +13,13 @@ import 'ui/recurring_form_page.dart';
 ExpenseEditPage _form(GoRouterState s, {String? id}) {
   final q = s.uri.queryParameters;
   return ExpenseEditPage(
+    key: ValueKey(s.uri),
     expenseId: id,
     buildingId: q['immeuble'],
     propertyId: q['lot'],
     workProjectId: q['chantier'],
     quoteId: q['devis'],
+    bankLineId: q['releve'],
     returnTo: q['retour'],
   );
 }

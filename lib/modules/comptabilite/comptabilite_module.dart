@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import '../../app/modules.dart';
 import '../../core/ui/app_icons.dart';
 import 'ui/assets_page.dart';
+import 'ui/bank_import_page.dart';
+import 'ui/bank_page.dart';
 import 'ui/book_pages.dart';
 import 'ui/closing_page.dart';
 import 'ui/commission_page.dart';
@@ -45,6 +47,17 @@ final comptabiliteModule = AppModule(
                 companyId: s.pathParameters['id']!,
                 entryId: s.uri.queryParameters['modifier'],
               ),
+            ),
+            GoRoute(
+              path: 'releve',
+              builder: (_, s) => BankPage(companyId: s.pathParameters['id']!),
+              routes: [
+                GoRoute(
+                  path: 'import',
+                  builder: (_, s) =>
+                      BankImportPage(companyId: s.pathParameters['id']!),
+                ),
+              ],
             ),
             GoRoute(
               path: 'cloture',

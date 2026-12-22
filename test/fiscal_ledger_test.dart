@@ -10,6 +10,7 @@ import 'package:gestion_locative/modules/comptabilite/logic/closing_checks.dart'
 import 'package:gestion_locative/modules/comptabilite/logic/fec.dart';
 import 'package:gestion_locative/modules/comptabilite/logic/fiscal_build.dart';
 import 'package:gestion_locative/modules/comptabilite/logic/ledger_build.dart';
+import 'package:gestion_locative/modules/comptabilite/logic/simulate.dart';
 import 'package:gestion_locative/modules/comptabilite/logic/tax_return.dart';
 import 'package:gestion_locative/modules/comptabilite/models/accounting_book.dart';
 import 'package:gestion_locative/modules/comptabilite/models/fiscal_closing.dart';
@@ -317,6 +318,25 @@ void main() {
     expect(codes.toSet(), hasLength(codes.length));
     expect(r.forms.isOutdatedFor(2025), isFalse);
     expect(r.forms.isOutdatedFor(2026), isTrue);
+  });
+
+  test('simulation : la dépense réduit le bénéfice, puis crée un déficit', () {
+    final s = _sources(
+      manual: [_entry('loyer', '706100', -1200000, year: 2026)],
+    );
+    final before = simulateYear(s, 2026)!;
+    // 12 000 de loyers, 5 000 d'amortissement et 5 000 mis de côté en 2025.
+    expect(before.taxableCents, 200000);
+    expect(before.taxCents, isNull);
+    final after = simulateYear(
+      withHypotheses(s, 2026, const [
+        Hypothesis(kind: HypothesisKind.charge, cents: 50000),
+      ]),
+      2026,
+      incomeTaxRate: 3000,
+    )!;
+    expect(after.taxableCents, 150000);
+    expect(after.taxCents, 72900);
   });
 
   test('un compte sans case est signalé', () {

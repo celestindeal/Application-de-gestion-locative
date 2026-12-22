@@ -1,4 +1,5 @@
 import 'comptabilite/models/accounting_book.dart';
+import 'comptabilite/models/bank_line.dart';
 import 'comptabilite/models/fiscal_closing.dart';
 import 'comptabilite/models/fixed_asset.dart';
 import 'comptabilite/models/journal_entry.dart';
@@ -56,4 +57,5 @@ const allEntityTypes = <EntityType>[
   loanOperationType,
   fixedAssetType,
   fiscalClosingType,
+  bankLineType,
 ];

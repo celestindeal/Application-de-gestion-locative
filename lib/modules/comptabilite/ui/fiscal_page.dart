@@ -27,9 +27,16 @@ import '../logic/ledger_build.dart';
 import '../logic/tax_return.dart';
 import '../models/fiscal_closing.dart';
 import 'sci_tabs.dart';
+import 'simulation_tab.dart';
 
-const _tabs = ['resultat', 'declaration', 'exports'];
-const _sciTabs = ['resultat', 'associes', 'declaration', 'exports'];
+const _tabs = ['resultat', 'simulation', 'declaration', 'exports'];
+const _sciTabs = [
+  'resultat',
+  'associes',
+  'simulation',
+  'declaration',
+  'exports',
+];
 
 /// Résultat fiscal, aide à la déclaration et dossier annuel d'un exercice.
 class FiscalPage extends ConsumerWidget {
@@ -103,6 +110,7 @@ class FiscalPage extends ConsumerWidget {
         tabs: [
           'Résultat fiscal',
           if (sci != null) 'Associés',
+          'Simulation',
           'Déclaration',
           'Dossier annuel',
         ],
@@ -115,6 +123,7 @@ class FiscalPage extends ConsumerWidget {
               _ResultTab(data: data, fiscal: fiscal)
             else
               const AppLoading(),
+            SimulationTab(key: ValueKey(picked), data: data),
             if (data.taxReturn case final t?)
               _DeclarationTab(data: data, taxReturn: t)
             else
@@ -294,12 +303,6 @@ class _ResultTab extends ConsumerWidget {
               ],
             ),
           ),
-        if (!locked)
-          _WhatIf(
-            key: ValueKey(data.year),
-            input: fiscal.input,
-            year: day.year,
-          ),
         if (r.shares.isNotEmpty)
           AppSection(
             title: 'Par immobilisation',
@@ -398,60 +401,6 @@ class _Compare extends StatelessWidget {
         row('Amortissements en réserve', (r) => stockTotal(r.deferred)),
         row('Déficits en réserve', (r) => stockTotal(r.deficits)),
       ],
-    );
-  }
-}
-
-/// « Et si je payais cette dépense avant la fin de l'année ? »
-class _WhatIf extends StatefulWidget {
-  const _WhatIf({super.key, required this.input, required this.year});
-  final LmnpInput input;
-  final int year;
-
-  @override
-  State<_WhatIf> createState() => _WhatIfState();
-}
-
-class _WhatIfState extends State<_WhatIf> {
-  final _amount = TextEditingController();
-
-  @override
-  void dispose() {
-    _amount.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final cents = Money.parse(_amount.text) ?? 0;
-    return AppSection(
-      title: 'Payer une dépense avant le 31/12 ?',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AppTextField(
-            controller: _amount,
-            label: 'Montant de la dépense',
-            suffixText: '€',
-            helper:
-                "Entretien, assurance… : une charge de l'année, pas un "
-                'achat à amortir.',
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            onChanged: (_) => setState(() {}),
-          ),
-          if (cents > 0)
-            _Compare(
-              results: {
-                'Sans': computeLmnp(widget.input),
-                'Avec': computeLmnp(
-                  widget.input.copyWith(
-                    chargesCents: widget.input.chargesCents + cents,
-                  ),
-                ),
-              },
-            ),
-        ],
-      ),
     );
   }
 }

@@ -175,6 +175,11 @@ class _LedgerPageState extends ConsumerState<LedgerPage> {
                 label: 'Immobilisations',
               ),
               AppMenuItem(
+                value: 'releve',
+                icon: AppIcons.bankCard,
+                label: 'Relevés bancaires',
+              ),
+              AppMenuItem(
                 value: 'fiscal',
                 icon: AppIcons.simulation,
                 label: 'Impôt et déclaration',

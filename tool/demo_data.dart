@@ -4,6 +4,7 @@ import 'package:gestion_locative/domain/compta/lmnp_tax.dart';
 import 'package:gestion_locative/modules/financement/models/loan_operation.dart';
 import 'package:gestion_locative/modules/comptabilite/models/journal_entry.dart';
 import 'package:gestion_locative/modules/comptabilite/models/accounting_book.dart';
+import 'package:gestion_locative/modules/comptabilite/models/bank_line.dart';
 import 'package:gestion_locative/modules/comptabilite/models/fiscal_closing.dart';
 import 'package:gestion_locative/modules/comptabilite/models/fixed_asset.dart';
 import 'package:gestion_locative/modules/acquisition/models/acquisition.dart';
@@ -616,6 +617,20 @@ Future<void> seedDemoData(ProviderContainer container, {DateTime? now}) async {
         ),
       ],
     ),
+    for (final (i, (d, cents, label)) in [
+      (DateTime(y, 1, 5), -182333, 'PRLV BANQUE DU FOREZ ECHEANCE PRET'),
+      (day(-35), -31500, 'PRLV SEPA SYNDIC DU PARC'),
+      (day(-15), -8990, 'CARTE QUINCAILLERIE DU CENTRE LYON'),
+      (day(-1), 250000, 'VIR INST DOMINIQUE MOREL'),
+    ].indexed)
+      BankLine(
+        id: 'ligne$i',
+        companyId: 'sci',
+        account: 'Compte bancaire',
+        date: d,
+        amountCents: cents,
+        label: label,
+      ),
     LoanOperation(
       id: LoanOperation.monthId('pret', DateTime(y, 1, 5)),
       loanId: 'pret',
@@ -688,6 +703,7 @@ String _store(Entity e) => switch (e) {
   LoanOperation() => loanOperationType.store,
   FixedAsset() => fixedAssetType.store,
   FiscalClosing() => fiscalClosingType.store,
+  BankLine() => bankLineType.store,
   JournalEntry(:final isValidated) =>
     isValidated ? journalEntryType.store : manualEntryType.store,
   _ => throw ArgumentError('$e'),

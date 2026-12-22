@@ -33,6 +33,11 @@ abstract final class FileIO {
     String accept = 'image/jpeg,image/png,application/pdf',
   }) => impl.pickFile(accept: accept);
 
+  /// Texte d'une photo ou d'un PDF, lu sur l'appareil (`web/lecture.js`). Le
+  /// document n'est envoyé nulle part.
+  static Future<String> readText(Uint8List bytes, String mimeType) =>
+      impl.readText(bytes, mimeType);
+
   /// Laisse l'utilisateur choisir un fichier texte (ex. sauvegarde JSON).
   static Future<String?> pickTextFile({String accept = '.json'}) =>
       impl.pickTextFile(accept: accept);

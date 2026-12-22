@@ -11,6 +11,9 @@ import '../../../core/platform/file_io.dart';
 import '../../../core/ui/ui.dart';
 import '../../../data/providers.dart';
 import '../../annuaire/annuaire_providers.dart';
+import '../../comptabilite/comptabilite_providers.dart';
+import '../../comptabilite/logic/bank_match.dart';
+import '../../comptabilite/models/bank_line.dart';
 import '../../location/location_providers.dart';
 import '../../location/models/lease.dart';
 import '../../patrimoine/models/building.dart';
@@ -23,6 +26,7 @@ import '../depenses_providers.dart';
 import '../logic/capital_assistant.dart';
 import '../logic/duplicates.dart';
 import '../logic/facturx.dart';
+import '../logic/receipt_text.dart';
 import '../logic/text_match.dart';
 import '../models/expense.dart';
 import '../models/expense_category.dart';
@@ -92,6 +96,7 @@ class ExpenseEditPage extends ConsumerStatefulWidget {
     this.propertyId,
     this.workProjectId,
     this.quoteId,
+    this.bankLineId,
     this.returnTo,
   });
   final String? expenseId;
@@ -99,6 +104,9 @@ class ExpenseEditPage extends ConsumerStatefulWidget {
   final String? propertyId;
   final String? workProjectId;
   final String? quoteId;
+
+  /// Ligne de relevé que cette dépense explique.
+  final String? bankLineId;
   final String? returnTo;
 
   @override
@@ -130,10 +138,15 @@ class _ExpenseEditPageState extends ConsumerState<ExpenseEditPage> {
   String? _quoteId;
   String? _contactId;
   Expense? _existing;
+  BankLine? _bankLine;
   bool _loading = true;
   bool _notFound = false;
   bool _details = false;
   bool _saving = false;
+
+  /// Lecture d'un document en cours, et ce qu'elle a donné.
+  bool _reading = false;
+  String _read = '';
 
   bool get _isEdit => widget.expenseId != null;
   int get _totalCents => Money.parse(_total.text) ?? 0;
@@ -147,6 +160,7 @@ class _ExpenseEditPageState extends ConsumerState<ExpenseEditPage> {
   Future<void> _load() async {
     final companies = await ref.read(companyRepositoryProvider).getAll();
     final buildings = await ref.read(buildingRepositoryProvider).getAll();
+    var supplier = '';
     var line = ExpenseLine(
       buildingId: widget.buildingId,
       propertyId: widget.propertyId,
@@ -223,10 +237,27 @@ class _ExpenseEditPageState extends ConsumerState<ExpenseEditPage> {
               ?.companyId ??
           ref.read(scopeProvider) ??
           (companies.length == 1 ? companies.single.id : '');
+      if (widget.bankLineId case final id?) {
+        final b = await ref.read(bankLineRepositoryProvider).getById(id);
+        if (b != null) {
+          _bankLine = b;
+          _companyId = b.companyId;
+          _total.text = Money.toInput(b.amountCents.abs());
+          _invoiceDate = _paymentDate = b.date;
+          _payer = PayerKind.entite;
+          final all = await ref.read(expenseRepositoryProvider).getAll();
+          supplier = supplierFromLabel(b.label, {
+            for (final e in all)
+              if (e.supplier.isNotEmpty) e.supplier,
+          });
+          _supplier.text = supplier;
+        }
+      }
     }
     if (_lines.isEmpty) _lines = [_LineDraft(line)];
     if (!companies.any((c) => c.id == _companyId)) _companyId = '';
     if (mounted) setState(() => _loading = false);
+    if (mounted && supplier.isNotEmpty) _prefill(supplier);
   }
 
   @override
@@ -286,6 +317,59 @@ class _ExpenseEditPageState extends ConsumerState<ExpenseEditPage> {
     });
     if (invoice != null) {
       showMessage(context, 'Facture électronique lue : vérifiez les champs');
+    }
+  }
+
+  /// Lit le ticket sur l'appareil et propose les champs encore vides.
+  Future<void> _readFile(Receipt r) async {
+    setState(() => _reading = true);
+    try {
+      final bytes =
+          _newFiles[r.id] ??
+          await ref
+              .read(fileStoreProvider)
+              .read(
+                r.id,
+                await fileRemoteOf(ref.read(syncConfigRepositoryProvider)),
+              );
+      final text = await FileIO.readText(bytes, r.mimeType);
+      if (!mounted) return;
+      final found = readReceipt(
+        text,
+        known: {
+          for (final e in ref.read(expensesProvider).value ?? const <Expense>[])
+            if (e.supplier.isNotEmpty) e.supplier,
+        },
+        today: DateUtils.dateOnly(DateTime.now()),
+      );
+      final named = _supplier.text.isEmpty && found.supplier.isNotEmpty;
+      setState(() {
+        _read = found.isEmpty
+            ? 'Rien de lisible. Une photo nette et bien éclairée aide.'
+            : 'Lu : ${readingSummary(found)}. Vérifiez chaque champ : la '
+                  'lecture peut se tromper.';
+        if (_total.text.isEmpty && found.totalCents != null) {
+          _total.text = Money.toInput(found.totalCents!);
+        }
+        if (named) _supplier.text = found.supplier;
+        if (_number.text.isEmpty) _number.text = found.number;
+        // Une date de relevé ou déjà saisie est gardée.
+        if (!_isEdit && _bankLine == null && found.date != null) {
+          if (_paymentDate == _invoiceDate) _paymentDate = found.date;
+          _invoiceDate = found.date!;
+        }
+      });
+      if (named) _prefill(found.supplier);
+    } catch (e) {
+      if (mounted) {
+        showMessage(
+          context,
+          'Lecture impossible. Vérifiez la connexion, ou saisissez à la main.',
+          error: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _reading = false);
     }
   }
 
@@ -449,7 +533,15 @@ class _ExpenseEditPageState extends ConsumerState<ExpenseEditPage> {
 
   // ---- Enregistrement ------------------------------------------------------
 
-  void _back() => context.go(widget.returnTo ?? '/depenses');
+  /// Repasse par la liste : chaque rubrique garde sa dernière page, et le
+  /// formulaire déjà enregistré réapparaîtrait à la visite suivante.
+  void _back() {
+    final router = GoRouter.of(context);
+    final target = widget.returnTo;
+    router.go('/depenses');
+    if (target == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => router.go(target));
+  }
 
   Expense _build() {
     final single = _lines.length == 1;
@@ -548,6 +640,15 @@ class _ExpenseEditPageState extends ConsumerState<ExpenseEditPage> {
             );
       }
       await ref.read(expenseRepositoryProvider).save(e);
+      final bank = _bankLine;
+      // Montant modifié : la ligne reste à rapprocher.
+      if (bank != null && bank.amountCents == -e.totalCents) {
+        await ref
+            .read(bankLineRepositoryProvider)
+            .save(
+              bank.copyWith(links: [(kind: BankLinkKind.depense, id: e.id)]),
+            );
+      }
     } catch (error) {
       if (mounted) {
         setState(() => _saving = false);
@@ -724,6 +825,22 @@ class _ExpenseEditPageState extends ConsumerState<ExpenseEditPage> {
               _receipts.isEmpty ? 'Photo ou PDF' : 'Ajouter un autre fichier',
             ),
           ),
+          if (_receipts.isNotEmpty) ...[
+            TextButton.icon(
+              onPressed: _reading ? null : () => _readFile(_receipts.last),
+              icon: const Icon(AppIcons.estimate),
+              label: Text(
+                _reading ? 'Lecture en cours…' : 'Lire et préremplir',
+              ),
+            ),
+            AppHint(
+              _read.isNotEmpty
+                  ? _read
+                  : 'La lecture se fait sur cet appareil : le document n’est '
+                        'envoyé nulle part. La première fois, environ 5 Mo sont '
+                        'téléchargés.',
+            ),
+          ],
           if (_receipts.isEmpty &&
               (_existing?.expectedFile.isNotEmpty ?? false))
             AppHint('Dans le journal : ${_existing!.expectedFile}'),

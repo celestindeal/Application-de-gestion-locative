@@ -76,8 +76,8 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   classe (store, `SyncType(code, préfixe)`), ajoutée à `allEntityTypes`
   (`lib/modules/entities.dart`). Stockage, synchro et sauvegarde JSON sont alors
   automatiques. Préfixe serveur des nouveaux types : chiffre + lettre ; pris :
-  `0a` à `0v` (voir `allEntityTypes`) et `0z` (morceaux de fichiers), prochain
-  libre `0w`.
+  `0a` à `0w` (voir `allEntityTypes`) et `0z` (morceaux de fichiers), prochain
+  libre `0x`.
   Ajouter un échantillon dans `test/patrimoine_test.dart` (aller-retour JSON).
   Ne jamais changer un store, un code ou un préfixe existant.
 - Provider typé d'un repository : `final xRepositoryProvider = typedRepository(xType);`.
@@ -164,6 +164,21 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   `logic/tax_return.dart` (un compte sans case est signalé). FEC : `fec.dart`.
   États PDF, tableurs et ZIP : `annual_report.dart`. Écran
   `/comptabilite/:id/fiscal?annee=&onglet=`.
+- **Relevés bancaires** : `BankLine` (id fixe par compte, jour, montant et
+  rang), importées d'un CSV ou OFX (`logic/bank_import.dart`), rapprochées des
+  saisies par `logic/bank_match.dart`. Une ligne ne crée **jamais** d'écriture :
+  elle porte seulement des liens (`BankLink`), et l'utilisateur confirme. Dans
+  le doute, rien n'est proposé. Compte personnel (108000) : par défaut, seules
+  les lignes reconnues sont gardées. Écrans `/comptabilite/:id/releve` (et
+  `/import`).
+- **Simulations** (`logic/simulate.dart`, onglet *Simulation* de la page
+  fiscale) : les hypothèses s'ajoutent à une copie des sources, puis tout passe
+  par `buildLedger` ; aucun calcul fiscal à part, rien n'est enregistré.
+- **Lecture des tickets** : `web/lecture.js` (Tesseract, PDF.js) lit le document
+  dans le navigateur, appelé par `FileIO.readText` ; outils pris sur jsDelivr,
+  version figée et empreinte SHA-256 contrôlée (changer l'une impose l'autre).
+  `depenses/logic/receipt_text.dart` en tire des propositions qui n'écrasent
+  jamais une saisie.
 - **Échéances réelles** des prêts : `LoanOperation` (une par prêt et par mois,
   id fixe `monthId`) ; la compta n'utilise qu'elles, jamais le tableau
   théorique (`Loan.expected`, celui de la banque s'il est collé).

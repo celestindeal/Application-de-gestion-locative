@@ -7,6 +7,7 @@ import '../../depenses/logic/text_match.dart';
 import '../../depenses/models/expense.dart';
 import '../models/fiscal_closing.dart';
 import '../models/journal_entry.dart';
+import 'bank_match.dart';
 import 'fiscal_build.dart';
 import 'ledger_build.dart';
 import 'ledger_reports.dart';
@@ -190,6 +191,34 @@ List<LedgerIssue> closingChecks(LedgerSources s, LedgerBuild b, int year) {
   }
 
   // ---- Avertissements
+  final lines = [
+    for (final l in s.bankLines)
+      if (l.companyId == company) l,
+  ];
+  if (lines.isNotEmpty) {
+    final review = reviewBank(lines, bankCandidates(s));
+    final open =
+        [
+              for (final l in [
+                ...review.todo,
+                ...review.proposals.keys,
+                ...review.broken,
+              ])
+                l.date,
+              for (final c in review.missing) c.date,
+            ]
+            .where((d) => fiscalYearOf(d, s.company.fiscalYearEndMonth) == year)
+            .length;
+    if (open > 0) {
+      add(
+        'releve-lignes:$company:$year:$open',
+        '$open ligne(s) de relevé à rapprocher',
+        'Une dépense ou un loyer manque peut-être, ou est saisi en trop.',
+        blocking: false,
+        route: '$base/releve',
+      );
+    }
+  }
   out.addAll(fiscalChecks(s, b, year));
   if (balance(Accounts.construction) != 0) {
     add(

@@ -11,6 +11,7 @@ import '../societes/societes_providers.dart';
 import 'ledger_service.dart';
 import 'logic/ledger_build.dart';
 import 'models/accounting_book.dart';
+import 'models/bank_line.dart';
 import 'models/fiscal_closing.dart';
 import 'models/fixed_asset.dart';
 import 'models/journal_entry.dart';
@@ -20,6 +21,7 @@ final entryRepositoryProvider = typedRepository(journalEntryType);
 final manualEntryRepositoryProvider = typedRepository(manualEntryType);
 final assetRepositoryProvider = typedRepository(fixedAssetType);
 final closingRepositoryProvider = typedRepository(fiscalClosingType);
+final bankLineRepositoryProvider = typedRepository(bankLineType);
 
 final booksProvider = StreamProvider<List<AccountingBook>>(
   (ref) => ref.watch(bookRepositoryProvider).watchAll(),
@@ -36,6 +38,10 @@ final assetsProvider = StreamProvider<List<FixedAsset>>(
 );
 final closingsProvider = StreamProvider<List<FiscalClosing>>(
   (ref) => ref.watch(closingRepositoryProvider).watchAll(),
+);
+
+final bankLinesProvider = StreamProvider<List<BankLine>>(
+  (ref) => ref.watch(bankLineRepositoryProvider).watchAll(),
 );
 
 final bookProvider = Provider.family<AccountingBook?, String>(
@@ -76,6 +82,7 @@ final ledgerProvider = Provider.family<Ledger?, String>((ref, companyId) {
   final closings = ref.watch(closingsProvider).value;
   final books = ref.watch(booksProvider).value;
   final accepted = ref.watch(dismissalsProvider).value;
+  final bankLines = ref.watch(bankLinesProvider).value;
   if (company == null ||
       book == null ||
       buildings == null ||
@@ -90,6 +97,7 @@ final ledgerProvider = Provider.family<Ledger?, String>((ref, companyId) {
       assets == null ||
       closings == null ||
       books == null ||
+      bankLines == null ||
       accepted == null) {
     return null;
   }
@@ -109,6 +117,7 @@ final ledgerProvider = Provider.family<Ledger?, String>((ref, companyId) {
     assets: assets,
     closings: closings,
     books: books,
+    bankLines: bankLines,
     accepted: {for (final a in accepted) a.id},
   );
   final build = buildLedger(sources);
@@ -145,6 +154,7 @@ final ledgerServiceProvider = Provider<LedgerService>((ref) {
       assets: await ref.read(assetRepositoryProvider).getAll(),
       closings: await ref.read(closingRepositoryProvider).getAll(),
       books: await ref.read(bookRepositoryProvider).getAll(),
+      bankLines: await ref.read(bankLineRepositoryProvider).getAll(),
       accepted: {
         for (final a in await ref.read(dismissalRepositoryProvider).getAll())
           a.id,

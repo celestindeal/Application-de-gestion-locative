@@ -8,6 +8,7 @@ import 'package:gestion_locative/data/sync/sync_queue.dart';
 import 'package:gestion_locative/modules/financement/models/loan_operation.dart';
 import 'package:gestion_locative/modules/comptabilite/models/journal_entry.dart';
 import 'package:gestion_locative/modules/comptabilite/models/accounting_book.dart';
+import 'package:gestion_locative/modules/comptabilite/models/bank_line.dart';
 import 'package:gestion_locative/modules/comptabilite/models/fiscal_closing.dart';
 import 'package:gestion_locative/modules/comptabilite/models/fixed_asset.dart';
 import 'package:gestion_locative/modules/acquisition/models/acquisition.dart';
@@ -288,6 +289,17 @@ void main() {
           salePriceCents: 200000,
           disposalReason: 'Remplacée',
           notes: 'Note',
+        ),
+        bankLineType: BankLine(
+          id: 'bl',
+          companyId: 'co',
+          account: 'Compte',
+          date: DateTime(2026, 3, 4),
+          amountCents: -1250,
+          label: 'CB',
+          balanceCents: 100,
+          links: const [(kind: BankLinkKind.depense, id: 'e')],
+          ignoredReason: '',
         ),
         fiscalClosingType: FiscalClosing(
           companyId: 'co',

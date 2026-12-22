@@ -16,6 +16,7 @@ import '../../patrimoine/models/building.dart';
 import '../../patrimoine/models/property.dart';
 import '../../societes/models/company.dart';
 import '../models/accounting_book.dart';
+import '../models/bank_line.dart';
 import '../models/fiscal_closing.dart';
 import '../models/fixed_asset.dart';
 import '../models/journal_entry.dart';
@@ -42,6 +43,7 @@ class LedgerSources {
     this.assets = const [],
     this.closings = const [],
     this.books = const [],
+    this.bankLines = const [],
     this.accepted = const {},
     this.forecastUntil,
   });
@@ -70,6 +72,9 @@ class LedgerSources {
   /// plafonds.
   final List<AccountingBook> books;
 
+  /// Relevés bancaires importés : un contrôle, jamais une source d'écriture.
+  final List<BankLine> bankLines;
+
   /// Points acceptés par l'utilisateur, avec un motif ([LedgerIssue.id]).
   final Set<String> accepted;
 
@@ -77,26 +82,32 @@ class LedgerSources {
   /// même si leur clôture n'est pas commencée : pour une estimation.
   final int? forecastUntil;
 
-  LedgerSources copyWith({Set<String>? accepted, int? forecastUntil}) =>
-      LedgerSources(
-        company: company,
-        book: book,
-        today: today,
-        buildings: buildings,
-        lots: lots,
-        expenses: expenses,
-        leases: leases,
-        payments: payments,
-        loans: loans,
-        operations: operations,
-        manual: manual,
-        validated: validated,
-        assets: assets,
-        closings: closings,
-        books: books,
-        accepted: accepted ?? this.accepted,
-        forecastUntil: forecastUntil ?? this.forecastUntil,
-      );
+  LedgerSources copyWith({
+    Set<String>? accepted,
+    int? forecastUntil,
+    List<Expense>? expenses,
+    List<FixedAsset>? assets,
+    List<JournalEntry>? manual,
+  }) => LedgerSources(
+    company: company,
+    book: book,
+    today: today,
+    buildings: buildings,
+    lots: lots,
+    expenses: expenses ?? this.expenses,
+    leases: leases,
+    payments: payments,
+    loans: loans,
+    operations: operations,
+    manual: manual ?? this.manual,
+    validated: validated,
+    assets: assets ?? this.assets,
+    bankLines: bankLines,
+    closings: closings,
+    books: books,
+    accepted: accepted ?? this.accepted,
+    forecastUntil: forecastUntil ?? this.forecastUntil,
+  );
 }
 
 enum IssueKind {
@@ -177,6 +188,12 @@ class LedgerBuild {
 /// Exercice d'une date : l'année de sa clôture.
 int fiscalYearOf(DateTime d, int endMonth) =>
     d.month > endMonth ? d.year + 1 : d.year;
+
+/// Compte qui représente la banque de l'entité.
+String treasuryAccount(LedgerSources s) =>
+    !s.book.isSci && s.book.treasury == TreasuryMode.exploitant108
+    ? Accounts.owner
+    : Accounts.bank;
 
 /// Écritures validées toujours en vigueur (ni annulées, ni annulation).
 List<JournalEntry> activeEntries(Iterable<JournalEntry> validated) {
@@ -804,13 +821,8 @@ class _Builder {
       }(),
   ];
 
-  ({String account, String auxId, String auxLabel}) get _treasury => (
-    account: !sci && book.treasury == TreasuryMode.exploitant108
-        ? Accounts.owner
-        : Accounts.bank,
-    auxId: '',
-    auxLabel: '',
-  );
+  ({String account, String auxId, String auxLabel}) get _treasury =>
+      (account: treasuryAccount(s), auxId: '', auxLabel: '');
 
   /// Compte de celui qui a payé.
   ({String account, String auxId, String auxLabel}) _payer(Expense e) {
