@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart' hide Simulation;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -146,7 +148,9 @@ class _Board extends ConsumerWidget {
   /// Colonne vide : juste de quoi lire l'étape et y déposer une piste.
   static const _emptyWidth = 112.0;
   static const _minWidth = 224.0;
-  static const _maxWidth = 320.0;
+
+  /// Au-delà, la place restante va aux colonnes vides.
+  static const _comfortWidth = 320.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -182,16 +186,26 @@ class _Board extends ConsumerWidget {
         final empty = columns.where((c) => c.items.isEmpty).length;
         return LayoutBuilder(
           builder: (context, box) {
-            // Les colonnes remplies se partagent la place des vides.
-            final free =
+            // Le tableau occupe toute la largeur : les colonnes remplies
+            // d'abord, les vides se partagent le reste. S'il n'y a pas la
+            // place (iPhone), il défile.
+            final total =
                 box.maxWidth -
                 2 * context.pageSide -
-                AppSpace.l * (columns.length - 1) -
-                _emptyWidth * empty;
+                AppSpace.l * (columns.length - 1);
             final filled = columns.length - empty;
             final width = filled == 0
                 ? _minWidth
-                : (free / filled).clamp(_minWidth, _maxWidth);
+                : max(
+                    total / columns.length,
+                    ((total - _emptyWidth * empty) / filled).clamp(
+                      _minWidth,
+                      empty == 0 ? double.infinity : _comfortWidth,
+                    ),
+                  );
+            final emptyWidth = empty == 0
+                ? _emptyWidth
+                : max(_emptyWidth, (total - width * filled) / empty);
             return _HorizontalScroll(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -202,7 +216,7 @@ class _Board extends ConsumerWidget {
                       status: c.status,
                       items: c.items,
                       simulations: sims,
-                      width: c.items.isEmpty ? _emptyWidth : width,
+                      width: c.items.isEmpty ? emptyWidth : width,
                       touch: !context.isWide,
                     ),
                 ],
@@ -476,7 +490,13 @@ class _SearchesView extends ConsumerWidget {
                         _SearchRow(
                           search: s,
                           first: i == 0,
-                          count: opps.where((o) => o.searchId == s.id).length,
+                          count: opps
+                              .where(
+                                (o) =>
+                                    o.searchId == s.id &&
+                                    o.status != OpportunityStatus.abandonne,
+                              )
+                              .length,
                         ),
                     ],
                   ),
@@ -528,7 +548,7 @@ class _SimulationsView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final sims = ref.watch(simulationsProvider);
+    final sims = ref.watch(activeSimulationsProvider);
     final opps =
         ref.watch(opportunitiesProvider).value ?? const <Opportunity>[];
     void add() => openNewSimulation(context, ref);

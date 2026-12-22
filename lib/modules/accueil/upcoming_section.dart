@@ -10,6 +10,7 @@ import '../acquisition/ui/acquisition_actions.dart';
 import '../patrimoine/models/building.dart';
 import '../patrimoine/patrimoine_providers.dart';
 import '../patrimoine/ui/building_style.dart';
+import '../prospection/prospection_providers.dart';
 import '../travaux/models/work_expense.dart';
 import '../travaux/models/work_project.dart';
 import '../travaux/models/work_task.dart';

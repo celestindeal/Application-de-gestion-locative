@@ -81,7 +81,8 @@ Montants **alignés à droite**, en chiffres tabulaires (`AmountText`,
 - Lignes denses, séparées par un filet, survol visible si on peut cliquer.
 - Colonnes alignées d'une ligne à l'autre (`AppSize.statusColumn`,
   `AppSize.amountColumn`).
-- Une colonne vide du kanban se réduit à son titre grisé.
+- Le kanban occupe toute la largeur de l'écran ; une colonne vide se réduit à
+  son titre grisé et laisse la place aux colonnes remplies.
 
 ## Icônes et mouvement
 

@@ -85,10 +85,13 @@ class ReportSources {
         contactNames: contactNames,
       );
 
-  /// Société : ses immeubles au patrimoine, ses projets, ses emprunts
+  /// Société : ses immeubles au patrimoine, ses projets en cours, ses emprunts
   /// sans immeuble (nom propre : aussi ceux sans société).
   CompanyReportData company(Company c, DateTime today) {
     final owned = buildings.where((b) => b.companyId == c.id).toList();
+    bool abandoned(Building b) => opportunities.any(
+      (o) => o.buildingId == b.id && o.status == OpportunityStatus.abandonne,
+    );
     return CompanyReportData(
       company: c,
       today: today,
@@ -96,7 +99,8 @@ class ReportSources {
         for (final b in owned.where((b) => !b.isProject)) building(b, today),
       ],
       projects: [
-        for (final b in owned.where((b) => b.isProject)) building(b, today),
+        for (final b in owned.where((b) => b.isProject && !abandoned(b)))
+          building(b, today),
       ],
       otherLoans: loans
           .where(

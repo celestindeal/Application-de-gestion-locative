@@ -11,6 +11,7 @@ import '../../societes/models/company.dart';
 import '../../societes/societes_providers.dart';
 import '../models/building.dart';
 import '../models/property.dart';
+import '../../prospection/prospection_providers.dart';
 import '../patrimoine_providers.dart';
 import 'building_style.dart';
 

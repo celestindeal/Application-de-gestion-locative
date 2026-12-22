@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../patrimoine/models/building.dart';
+import '../patrimoine/patrimoine_providers.dart';
 import 'models/opportunity.dart';
 import 'models/search_mandate.dart';
 import 'models/simulation.dart';
@@ -33,6 +35,55 @@ final simulationsProvider = StreamProvider<List<Simulation>>(
       .watchAll()
       .map((l) => l..sort((a, b) => b.updatedAt.compareTo(a.updatedAt))),
 );
+
+// ---- Projets abandonnés ----------------------------------------------------
+//
+// Rien n'est supprimé : une piste abandonnée peut être reprise. Mais tout ce
+// qui en dépend (simulations, emprunts, achat, travaux) disparaît des listes
+// générales et ne se voit plus que sur la fiche du projet.
+
+/// Immeubles des projets abandonnés.
+final abandonedBuildingIdsProvider = Provider<Set<String>>((ref) {
+  final abandoned = {
+    for (final o
+        in ref.watch(opportunitiesProvider).value ?? const <Opportunity>[])
+      if (o.status == OpportunityStatus.abandonne) o.buildingId,
+  };
+  return {
+    for (final b in ref.watch(buildingsProvider).value ?? const <Building>[])
+      if (b.isProject && abandoned.contains(b.id)) b.id,
+  };
+});
+
+/// Immeubles en projet (piste en prospection ou en cours d'achat), sans les
+/// projets abandonnés.
+final projectBuildingsProvider = Provider<List<Building>>((ref) {
+  final abandoned = ref.watch(abandonedBuildingIdsProvider);
+  return (ref.watch(buildingsProvider).value ?? const <Building>[])
+      .where((b) => b.isProject && !abandoned.contains(b.id))
+      .toList();
+});
+
+/// Simulations à lister : toutes sauf celles des projets abandonnés.
+final activeSimulationsProvider = Provider<AsyncValue<List<Simulation>>>((ref) {
+  final abandonedBuildings = ref.watch(abandonedBuildingIdsProvider);
+  final abandoned = {
+    for (final o
+        in ref.watch(opportunitiesProvider).value ?? const <Opportunity>[])
+      if (o.status == OpportunityStatus.abandonne) o.id,
+  };
+  return ref
+      .watch(simulationsProvider)
+      .whenData(
+        (l) => l
+            .where(
+              (s) =>
+                  !abandoned.contains(s.opportunityId) &&
+                  !abandonedBuildings.contains(s.buildingId),
+            )
+            .toList(),
+      );
+});
 
 final opportunityProvider = Provider.family<Opportunity?, String>(
   (ref, id) => (ref.watch(opportunitiesProvider).value ?? const <Opportunity>[])

@@ -39,6 +39,13 @@ Future<void> moveOpportunity(
     return;
   }
   await store.setStatus(o, s);
+  if (s == OpportunityStatus.abandonne && context.mounted) {
+    showMessage(
+      context,
+      '« ${o.title} » est abandonné : ses simulations, travaux et emprunts '
+      'sont masqués. À retrouver par « Voir les abandonnées ».',
+    );
+  }
 }
 
 /// « Passer en acquis » : choix de la société, date d'acte, prix et frais,

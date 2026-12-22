@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../prospection/prospection_providers.dart';
 import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
 import '../models/building.dart';
@@ -93,6 +94,15 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
       _buildings.where((b) => b.id == _buildingId).firstOrNull?.isProject ??
       false;
   List<Building> _buildings = const [];
+
+  /// Immeubles proposés : sans les projets abandonnés (sauf celui choisi).
+  Iterable<Building> get _choices {
+    final abandoned = ref.watch(abandonedBuildingIdsProvider);
+    return _buildings.where(
+      (b) => b.id == _buildingId || !abandoned.contains(b.id),
+    );
+  }
+
   Property? _existing;
   bool _loading = true;
 
@@ -413,7 +423,7 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
                     value: _buildingId,
                     validator: (v) =>
                         v == null ? 'Choisissez un immeuble' : null,
-                    items: {for (final b in _buildings) b.id: b.name},
+                    items: {for (final b in _choices) b.id: b.name},
                     onChanged: (v) => setState(() => _buildingId = v),
                   ),
                   AppDropdown<PropertyType>(

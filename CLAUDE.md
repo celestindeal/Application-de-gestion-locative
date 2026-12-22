@@ -95,6 +95,10 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   sauvegarder une piste ou une étape d'immeuble à la main. Le suivi d'achat
   (`acquisition/`) n'est plus un module de navigation : son onglet *Achat* est
   déclaré par la prospection.
+  Projet **abandonné** : rien n'est supprimé, mais ses données (simulations,
+  emprunts, travaux, achat) sont masquées hors de sa fiche : lister via
+  `activeSimulationsProvider`, `projectBuildingsProvider`,
+  `abandonedBuildingIdsProvider` (`prospection_providers.dart`).
 - Périmètre : `scopeProvider` (société choisie dans la navigation) ; utiliser les
   providers `scoped…` pour les listes et chiffres.
 - **UI : suivre DESIGN.md** (règles visuelles, composants, interdits), à lire

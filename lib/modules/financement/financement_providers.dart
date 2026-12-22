@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../prospection/prospection_providers.dart';
 import '../societes/models/company.dart';
 import '../societes/societes_providers.dart';
 import 'models/loan.dart';
@@ -16,21 +17,22 @@ final loansProvider = StreamProvider<List<Loan>>(
 );
 
 /// Emprunts de la société choisie dans la navigation (nom propre : sans
-/// société ou rattachés au nom propre).
+/// société ou rattachés au nom propre), sans ceux des projets abandonnés.
 final scopedLoansProvider = Provider<AsyncValue<List<Loan>>>((ref) {
   final scope = ref.watch(scopeProvider);
+  final abandoned = ref.watch(abandonedBuildingIdsProvider);
   return ref
       .watch(loansProvider)
       .whenData(
-        (l) => scope == null
-            ? l
-            : l
-                  .where(
-                    (x) =>
-                        x.companyId == scope ||
-                        (x.companyId == null && scope == Company.personalId),
-                  )
-                  .toList(),
+        (l) => l
+            .where(
+              (x) =>
+                  !abandoned.contains(x.buildingId) &&
+                  (scope == null ||
+                      x.companyId == scope ||
+                      (x.companyId == null && scope == Company.personalId)),
+            )
+            .toList(),
       );
 });
 

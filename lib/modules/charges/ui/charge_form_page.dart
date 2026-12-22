@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
+import '../../prospection/prospection_providers.dart';
 import '../../patrimoine/models/building.dart';
 import '../../patrimoine/models/property.dart';
 import '../../patrimoine/patrimoine_providers.dart';
@@ -40,6 +41,15 @@ class _ChargeFormPageState extends ConsumerState<ChargeFormPage> {
   String? _buildingId;
   String? _propertyId;
   List<Building> _buildings = const [];
+
+  /// Immeubles proposés : sans les projets abandonnés (sauf celui choisi).
+  Iterable<Building> get _choices {
+    final abandoned = ref.watch(abandonedBuildingIdsProvider);
+    return _buildings.where(
+      (b) => b.id == _buildingId || !abandoned.contains(b.id),
+    );
+  }
+
   List<Property> _lots = const [];
   Charge? _existing;
   bool _loading = true;
@@ -166,7 +176,7 @@ class _ChargeFormPageState extends ConsumerState<ChargeFormPage> {
                         value: _buildingId,
                         items: {
                           if (_buildingId == null) null: '—',
-                          for (final b in _buildings) b.id: b.name,
+                          for (final b in _choices) b.id: b.name,
                         },
                         onChanged: (v) => setState(() {
                           _buildingId = v;

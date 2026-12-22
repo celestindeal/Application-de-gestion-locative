@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
+import '../../prospection/prospection_providers.dart';
 import '../../patrimoine/models/building.dart';
 import '../../patrimoine/patrimoine_providers.dart';
 import '../../societes/models/company.dart';
@@ -41,6 +42,15 @@ class _LoanFormPageState extends ConsumerState<LoanFormPage> {
   String? _buildingId;
   List<Company> _companies = const [];
   List<Building> _buildings = const [];
+
+  /// Immeubles proposés : sans les projets abandonnés (sauf celui choisi).
+  Iterable<Building> get _choices {
+    final abandoned = ref.watch(abandonedBuildingIdsProvider);
+    return _buildings.where(
+      (b) => b.id == _buildingId || !abandoned.contains(b.id),
+    );
+  }
+
   Loan? _existing;
   bool _loading = true;
 
@@ -189,7 +199,7 @@ class _LoanFormPageState extends ConsumerState<LoanFormPage> {
                         value: _buildingId,
                         items: {
                           null: 'Aucun',
-                          for (final b in _buildings) b.id: b.name,
+                          for (final b in _choices) b.id: b.name,
                         },
                         onChanged: (v) => setState(() => _buildingId = v),
                       ),
