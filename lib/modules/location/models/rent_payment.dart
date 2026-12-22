@@ -61,7 +61,7 @@ class RentPayment implements Entity {
   DateTime get effectiveStart =>
       periodStart ?? Dates.firstDayOfMonth(year, month);
   DateTime get effectiveEnd => periodEnd ?? Dates.lastDayOfMonth(year, month);
-  int get coveredDays => effectiveEnd.difference(effectiveStart).inDays + 1;
+  int get coveredDays => Dates.daysInclusive(effectiveStart, effectiveEnd);
   int get daysInMonth => Dates.lastDayOfMonth(year, month).day;
   bool get isProrated => coveredDays < daysInMonth;
 

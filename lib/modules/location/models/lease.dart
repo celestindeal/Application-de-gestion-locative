@@ -148,8 +148,10 @@ class Lease implements Entity {
   /// Nombre de jours occupés dans le mois.
   int occupiedDays(int year, int month) {
     if (!coversMonth(year, month)) return 0;
-    return periodEnd(year, month).difference(periodStart(year, month)).inDays +
-        1;
+    return Dates.daysInclusive(
+      periodStart(year, month),
+      periodEnd(year, month),
+    );
   }
 
   /// Entrée ou sortie en cours de mois : loyer et charges au prorata des jours.

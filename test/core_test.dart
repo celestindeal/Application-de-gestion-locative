@@ -101,6 +101,12 @@ void main() {
       expect(lease.totalForMonth(2026, 11), 65100);
     });
 
+    test("mars complet malgré le changement d'heure", () {
+      expect(lease.occupiedDays(2027, 3), 31);
+      expect(lease.isProrated(2027, 3), isFalse);
+      expect(lease.totalForMonth(2027, 3), 65100);
+    });
+
     test('sortie en cours de mois', () {
       final l = lease.copyWith(endDate: DateTime(2027, 2, 14));
       expect(l.occupiedDays(2027, 2), 14);

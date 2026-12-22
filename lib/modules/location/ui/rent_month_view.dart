@@ -88,7 +88,8 @@ class _RentMonthViewState extends ConsumerState<RentMonthView> {
 
         final expected = leases.fold(
           0,
-          (s, l) => s + l.totalForMonth(_year, _month),
+          (s, l) =>
+              s + (paymentFor(l)?.dueCents ?? l.totalForMonth(_year, _month)),
         );
         final received = leases.fold(
           0,

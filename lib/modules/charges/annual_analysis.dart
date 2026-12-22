@@ -111,7 +111,12 @@ class AnnualAnalysis {
     var expected = 0;
     for (final l in leases) {
       for (var m = 1; m <= 12; m++) {
-        if (l.coversMonth(year, m)) expected += l.totalCents;
+        if (!l.coversMonth(year, m)) continue;
+        // Le montant convenu au paiement prime ; sinon le prorata du bail.
+        final paid = payments
+            .where((p) => p.leaseId == l.id && p.year == year && p.month == m)
+            .firstOrNull;
+        expected += paid?.dueCents ?? l.totalForMonth(year, m);
       }
     }
 

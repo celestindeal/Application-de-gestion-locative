@@ -233,7 +233,7 @@ Future<Uint8List> buildReceiptPdf(ReceiptData d) async {
                 ],
               ),
               pw.Text(
-                'N° ${p.receiptNumber}',
+                p.receiptNumber.isEmpty ? '' : 'N° ${p.receiptNumber}',
                 style: const pw.TextStyle(
                   fontSize: 10,
                   color: PdfColors.grey700,

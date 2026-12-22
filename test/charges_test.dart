@@ -81,6 +81,23 @@ void main() {
     expect(a.grossYield, closeTo(8000 / 160000, 1e-9));
   });
 
+  test("loyer attendu : prorata le mois d'entrée et de sortie", () {
+    final a = AnnualAnalysis.compute(
+      year: 2026,
+      leases: [
+        Lease(
+          id: 'l',
+          propertyId: 'lot',
+          tenantIds: const [],
+          startDate: DateTime(2026, 9, 16),
+          endDate: DateTime(2026, 11, 15),
+          rentCents: 60000,
+        ),
+      ],
+    );
+    expect(a.expectedRentsCents, 30000 + 60000 + 30000);
+  });
+
   test('bilan d\'un lot : charges propres + quote-part des communes', () {
     final charges = [
       _charge(ChargeCategory.copropriete, 100000, DateTime(2026, 3, 1)),

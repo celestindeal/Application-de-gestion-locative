@@ -61,6 +61,16 @@ abstract final class Dates {
   static DateTime lastDayOfMonth(int year, int month) =>
       DateTime(year, month + 1, 0);
 
+  /// Nombre de jours du [from] au [to], les deux inclus. Calculé en UTC : une
+  /// journée locale peut durer 23 h au changement d'heure (fin mars).
+  static int daysInclusive(DateTime from, DateTime to) =>
+      DateTime.utc(
+        to.year,
+        to.month,
+        to.day,
+      ).difference(DateTime.utc(from.year, from.month, from.day)).inDays +
+      1;
+
   static DateTime? tryParseIso(Object? value) =>
       value is String ? DateTime.tryParse(value) : null;
 
