@@ -70,35 +70,38 @@ void openInNewTab(Future<Uint8List> bytes, String mimeType) {
   });
 }
 
-Future<String?> pickTextFile({String accept = '.json'}) {
-  final completer = Completer<String?>();
+Future<String?> pickTextFile({String accept = '.json'}) async {
+  final file = await _pick(accept);
+  return file == null ? null : (await file.text().toDart).toDart;
+}
+
+Future<({String name, String mimeType, Uint8List bytes})?> pickFile({
+  required String accept,
+}) async {
+  final file = await _pick(accept);
+  if (file == null) return null;
+  final buffer = await file.arrayBuffer().toDart;
+  return (
+    name: file.name,
+    mimeType: file.type,
+    bytes: buffer.toDart.asUint8List(),
+  );
+}
+
+Future<web.File?> _pick(String accept) {
+  final completer = Completer<web.File?>();
   final input = web.HTMLInputElement()
     ..type = 'file'
     ..accept = accept;
+  void done(web.File? file) {
+    if (!completer.isCompleted) completer.complete(file);
+  }
+
   input.addEventListener(
     'change',
-    ((web.Event _) {
-      final file = input.files?.item(0);
-      if (file == null) {
-        if (!completer.isCompleted) completer.complete(null);
-        return;
-      }
-      file.text().toDart.then(
-        (text) {
-          if (!completer.isCompleted) completer.complete(text.toDart);
-        },
-        onError: (Object e) {
-          if (!completer.isCompleted) completer.completeError(e);
-        },
-      );
-    }).toJS,
+    ((web.Event _) => done(input.files?.item(0))).toJS,
   );
-  input.addEventListener(
-    'cancel',
-    ((web.Event _) {
-      if (!completer.isCompleted) completer.complete(null);
-    }).toJS,
-  );
+  input.addEventListener('cancel', ((web.Event _) => done(null)).toJS);
   input.click();
   return completer.future;
 }

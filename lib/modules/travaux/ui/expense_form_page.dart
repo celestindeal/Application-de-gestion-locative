@@ -11,20 +11,12 @@ import '../models/work_expense.dart';
 import '../models/work_task.dart';
 import '../travaux_providers.dart';
 
-/// Devis ou facture d'un chantier. Créée depuis un devis accepté
-/// ([fromQuoteId]), la facture en reprend les informations.
+/// Devis d'un chantier. Les factures sont des dépenses (module Dépenses) :
+/// seules les anciennes, pas encore reprises, s'ouvrent encore ici.
 class ExpenseFormPage extends ConsumerStatefulWidget {
-  const ExpenseFormPage({
-    super.key,
-    required this.projectId,
-    this.expenseId,
-    this.kind,
-    this.fromQuoteId,
-  });
+  const ExpenseFormPage({super.key, required this.projectId, this.expenseId});
   final String projectId;
   final String? expenseId;
-  final ExpenseKind? kind;
-  final String? fromQuoteId;
 
   @override
   ConsumerState<ExpenseFormPage> createState() => _ExpenseFormPageState();
@@ -53,8 +45,6 @@ class _ExpenseFormPageState extends ConsumerState<ExpenseFormPage> {
   @override
   void initState() {
     super.initState();
-    _kind = widget.kind ?? ExpenseKind.devis;
-    _status = ExpenseStatus.of(_kind).first;
     _load();
   }
 
@@ -64,31 +54,20 @@ class _ExpenseFormPageState extends ConsumerState<ExpenseFormPage> {
         .where((t) => t.projectId == widget.projectId)
         .toList();
     final repo = ref.read(workExpenseRepositoryProvider);
-    final source = _isEdit
-        ? await repo.getById(widget.expenseId!)
-        : widget.fromQuoteId == null
-        ? null
-        : await repo.getById(widget.fromQuoteId!);
+    final source = _isEdit ? await repo.getById(widget.expenseId!) : null;
     if (source != null) {
       _label.text = source.label;
       _amount.text = Money.toInput(source.amountCents);
       _contactId = source.contactId;
       _taskId = source.taskId;
-      if (_isEdit) {
-        _existing = source;
-        _kind = source.kind;
-        _status = source.status;
-        _date = source.date;
-        _due = source.dueDate;
-        _quoteId = source.quoteId;
-        _reference.text = source.reference;
-        _notes.text = source.notes;
-      } else {
-        // Facture issue d'un devis accepté.
-        _kind = ExpenseKind.facture;
-        _status = ExpenseStatus.aPayer;
-        _quoteId = source.id;
-      }
+      _existing = source;
+      _kind = source.kind;
+      _status = source.status;
+      _date = source.date;
+      _due = source.dueDate;
+      _quoteId = source.quoteId;
+      _reference.text = source.reference;
+      _notes.text = source.notes;
     }
     if (!_contacts.any((c) => c.id == _contactId)) _contactId = null;
     if (!_tasks.any((t) => t.id == _taskId)) _taskId = null;
@@ -147,11 +126,7 @@ class _ExpenseFormPageState extends ConsumerState<ExpenseFormPage> {
   Widget build(BuildContext context) {
     final project = ref.watch(workProjectProvider(widget.projectId));
     return PageScaffold(
-      title: _isEdit
-          ? _kind.label
-          : _kind == ExpenseKind.devis
-          ? 'Nouveau devis'
-          : 'Nouvelle facture',
+      title: _isEdit ? _kind.label : 'Nouveau devis',
       breadcrumbs: [
         if (ref.watch(buildingOfProjectProvider(widget.projectId))?.isProject ??
             false)
@@ -181,23 +156,6 @@ class _ExpenseFormPageState extends ConsumerState<ExpenseFormPage> {
                 top: AppSpace.s,
                 maxWidth: AppTokens.formWidth,
                 children: [
-                  if (!_isEdit && widget.fromQuoteId == null)
-                    AppField(
-                      label: 'Document',
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: AppSegments<ExpenseKind>(
-                          value: _kind,
-                          items: {
-                            for (final k in ExpenseKind.values) k: k.label,
-                          },
-                          onChanged: (v) => setState(() {
-                            _kind = v;
-                            _status = ExpenseStatus.of(_kind).first;
-                          }),
-                        ),
-                      ),
-                    ),
                   AppTextField(
                     controller: _label,
                     label: 'Objet',

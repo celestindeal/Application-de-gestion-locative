@@ -4,6 +4,9 @@ import 'file_io_stub.dart'
     if (dart.library.js_interop) 'file_io_web.dart'
     as impl;
 
+/// Fichier choisi par l'utilisateur.
+typedef PickedFile = ({String name, String mimeType, Uint8List bytes});
+
 /// Opérations fichiers côté navigateur (téléchargement, partage, ouverture).
 abstract final class FileIO {
   /// Enregistre un fichier. Sur iPhone/Android, ouvre la feuille de partage
@@ -23,6 +26,12 @@ abstract final class FileIO {
 
   /// Ouvre une adresse web (annonce…) dans un nouvel onglet.
   static void openUrl(String url) => impl.openUrl(url);
+
+  /// Laisse l'utilisateur choisir une photo ou un PDF (sur iPhone : prendre
+  /// une photo, photothèque ou fichiers). Null si annulé.
+  static Future<PickedFile?> pickFile({
+    String accept = 'image/jpeg,image/png,application/pdf',
+  }) => impl.pickFile(accept: accept);
 
   /// Laisse l'utilisateur choisir un fichier texte (ex. sauvegarde JSON).
   static Future<String?> pickTextFile({String accept = '.json'}) =>

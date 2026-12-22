@@ -26,7 +26,7 @@ class AnnualAnalysisCard extends ConsumerStatefulWidget {
   final String id;
   final bool isLot;
 
-  /// Lien « Ajouter une charge » (facultatif).
+  /// Lien « Ajouter une dépense » (facultatif).
   final String? addChargeUrl;
 
   @override
@@ -71,7 +71,7 @@ class _AnnualAnalysisCardState extends ConsumerState<AnnualAnalysisCard> {
           const SizedBox(height: AppSpace.m),
           if (a.isEmpty)
             AppHint(
-              'Rien pour $_year : ajoutez les charges payées (copropriété, '
+              'Rien pour $_year : ajoutez les dépenses payées (copropriété, '
               'taxe foncière, assurance, impôts…) et enregistrez les loyers '
               'reçus pour obtenir le cash-flow réel.',
             )
@@ -82,7 +82,8 @@ class _AnnualAnalysisCardState extends ConsumerState<AnnualAnalysisCard> {
             [
               'Loyers : paiements enregistrés pour les mois de $_year. '
                   'Charges : dépenses payées en $_year. '
-                  'Hors travaux (comptés dans le coût de revient).',
+                  'Hors travaux (comptés dans le coût de revient) '
+                  'et meubles immobilisés.',
               if (_year == _thisYear)
                 'Année en cours : chiffres au ${Dates.day(DateTime.now())}.',
               if (widget.isLot)
@@ -97,7 +98,7 @@ class _AnnualAnalysisCardState extends ConsumerState<AnnualAnalysisCard> {
               child: OutlinedButton.icon(
                 onPressed: () => context.go(widget.addChargeUrl!),
                 icon: const Icon(AppIcons.add),
-                label: const Text('Ajouter une charge'),
+                label: const Text('Ajouter une dépense'),
               ),
             ),
           ],

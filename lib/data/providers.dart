@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sembast/sembast.dart';
 
+import '../core/env.dart';
 import '../modules/entities.dart';
 import '../modules/parametres/models/landlord_settings.dart';
 import 'backup_service.dart';
 import 'entity.dart';
 import 'entity_type.dart';
+import 'files/file_store.dart';
+import 'files/file_store_factory.dart';
 import 'settings_repository.dart';
 import 'sync/sync_config.dart';
 import 'sync/sync_queue.dart';
@@ -84,6 +87,19 @@ final syncServiceProvider = Provider<SyncService>((ref) {
   ref.onDispose(service.dispose);
   return service;
 });
+
+/// Fichiers des justificatifs (base séparée, propre à chaque appareil).
+final fileStoreProvider = Provider<FileStore>(
+  (ref) => FileStore(newFileStoreFactory(), '${AppEnv.databaseName}_fichiers'),
+);
+
+/// Serveur de fichiers, null si la synchronisation n'est pas activée.
+Future<FileRemote?> fileRemoteOf(SyncConfigRepository config) async {
+  final c = await config.get();
+  return c.isConfigured
+      ? PocketBaseRemote(address: c.serverUrl, key: c.key, device: c.deviceId)
+      : null;
+}
 
 final syncStatusProvider = StreamProvider<SyncStatus>((ref) {
   final service = ref.watch(syncServiceProvider);

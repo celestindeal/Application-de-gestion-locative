@@ -13,6 +13,7 @@ class SyncConfig {
     this.key = '',
     this.cursor,
     this.initialized = false,
+    this.knownTypes = '',
   });
 
   /// Identifiant aléatoire de l'appareil (diagnostic, rien de personnel).
@@ -28,6 +29,11 @@ class SyncConfig {
   /// Première fusion avec le serveur faite.
   final bool initialized;
 
+  /// Types d'éléments connus de la version de l'app qui a posé [cursor]. Une
+  /// version plus ancienne ignore les types nouveaux tout en avançant le
+  /// curseur : s'ils changent, il faut tout relire (voir `SyncService`).
+  final String knownTypes;
+
   bool get isConfigured => serverUrl.trim().isNotEmpty && key.trim().isNotEmpty;
 
   SyncConfig copyWith({
@@ -36,12 +42,14 @@ class SyncConfig {
     String? cursor,
     bool clearCursor = false,
     bool? initialized,
+    String? knownTypes,
   }) => SyncConfig(
     deviceId: deviceId,
     serverUrl: serverUrl ?? this.serverUrl,
     key: key ?? this.key,
     cursor: clearCursor ? null : (cursor ?? this.cursor),
     initialized: initialized ?? this.initialized,
+    knownTypes: knownTypes ?? this.knownTypes,
   );
 
   Map<String, Object?> toJson() => {
@@ -50,6 +58,7 @@ class SyncConfig {
     'key': key,
     'cursor': cursor,
     'initialized': initialized,
+    'knownTypes': knownTypes,
   };
 
   factory SyncConfig.fromJson(Map<String, Object?> json) => SyncConfig(
@@ -58,6 +67,7 @@ class SyncConfig {
     key: json['key'] as String? ?? '',
     cursor: json['cursor'] as String?,
     initialized: json['initialized'] as bool? ?? false,
+    knownTypes: json['knownTypes'] as String? ?? '',
   );
 }
 

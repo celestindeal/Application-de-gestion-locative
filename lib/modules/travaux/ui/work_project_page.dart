@@ -7,6 +7,10 @@ import '../../../core/ui/ui.dart';
 import '../../annuaire/annuaire_providers.dart';
 import '../../annuaire/models/contact.dart';
 import '../../patrimoine/ui/building_style.dart';
+import '../../depenses/depenses_providers.dart';
+import '../../depenses/expense_migration.dart';
+import '../../depenses/models/expense.dart';
+import '../../depenses/ui/expense_links.dart';
 import '../models/work_expense.dart';
 import '../models/work_project.dart';
 import '../models/work_task.dart';
@@ -31,7 +35,9 @@ class WorkProjectPage extends ConsumerWidget {
     final ok = await confirmDialog(
       context,
       title: 'Supprimer le chantier ?',
-      message: '« ${p.name} », ses tâches, devis et factures seront supprimés.',
+      message:
+          '« ${p.name} », ses tâches et ses devis seront supprimés. '
+          'Les factures restent dans Dépenses, sans chantier.',
       confirmLabel: 'Supprimer',
       destructive: true,
     );
@@ -40,6 +46,10 @@ class WorkProjectPage extends ConsumerWidget {
       await ref.read(workTaskRepositoryProvider).delete(t.id);
     }
     for (final e in ref.read(expensesOfProjectProvider(p.id))) {
+      // Une facture reste une dépense réelle : on la détache.
+      if (await detachInvoice(ref.read(expenseRepositoryProvider), e.id)) {
+        continue;
+      }
       await ref.read(workExpenseRepositoryProvider).delete(e.id);
     }
     final building = ref.read(buildingOfProjectProvider(p.id));
@@ -305,7 +315,12 @@ class _ExpensesTab extends ConsumerWidget {
     final invoices = expenses.where((e) => !e.isQuote).toList();
     final base = '/travaux/${project.id}/depenses';
     void addQuote() => context.go('$base/nouvelle?type=devis');
-    void addInvoice() => context.go('$base/nouvelle?type=facture');
+    void addInvoice() => context.go(
+      expenseFormUrl(
+        workProjectId: project.id,
+        returnTo: '/travaux/${project.id}?onglet=devis',
+      ),
+    );
     if (expenses.isEmpty) {
       return EmptyState(
         icon: AppIcons.quote,
@@ -403,8 +418,15 @@ class _ExpenseTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final e = expense;
     final base = '/travaux/${e.projectId}/depenses';
-    void setStatus(ExpenseStatus s) =>
-        ref.read(workExpenseRepositoryProvider).save(e.copyWith(status: s));
+    final here = '/travaux/${e.projectId}?onglet=devis';
+    final asExpense = (ref.watch(expensesProvider).value ?? const <Expense>[])
+        .where((x) => x.id == e.id)
+        .firstOrNull;
+    void setStatus(ExpenseStatus s) => asExpense == null
+        ? ref.read(workExpenseRepositoryProvider).save(e.copyWith(status: s))
+        : ref
+              .read(expenseRepositoryProvider)
+              .save(withPayment(asExpense, paid: s == ExpenseStatus.paye));
     final overdue =
         e.status == ExpenseStatus.aPayer &&
         e.dueDate != null &&
@@ -413,7 +435,11 @@ class _ExpenseTile extends ConsumerWidget {
     final status = StatusText(e.status.label, tone: _tone(e.status));
     return AppListRow(
       first: first,
-      onTap: () => context.go('$base/${e.id}'),
+      onTap: () => context.go(
+        asExpense == null
+            ? '$base/${e.id}'
+            : expenseFormUrl(expenseId: e.id, returnTo: here),
+      ),
       title: e.label,
       subtitle: [
         if (contact != null) contact!.displayName,
@@ -443,7 +469,13 @@ class _ExpenseTile extends ConsumerWidget {
               'attente' => setStatus(ExpenseStatus.enAttente),
               'payer' => setStatus(ExpenseStatus.paye),
               'impaye' => setStatus(ExpenseStatus.aPayer),
-              'facturer' => context.go('$base/nouvelle?devis=${e.id}'),
+              'facturer' => context.go(
+                expenseFormUrl(
+                  workProjectId: e.projectId,
+                  quoteId: e.id,
+                  returnTo: here,
+                ),
+              ),
               _ => null,
             },
             items: [

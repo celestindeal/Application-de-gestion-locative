@@ -2,7 +2,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/modules.dart';
 import '../../core/ui/app_icons.dart';
-import 'models/work_expense.dart';
 import 'ui/building_works_tab.dart';
 import 'ui/expense_form_page.dart';
 import 'ui/work_project_form_page.dart';
@@ -40,13 +39,8 @@ final travauxModule = AppModule(
             ),
             GoRoute(
               path: 'depenses/nouvelle',
-              builder: (_, s) => ExpenseFormPage(
-                projectId: s.pathParameters['id']!,
-                kind: s.uri.queryParameters['type'] == 'facture'
-                    ? ExpenseKind.facture
-                    : ExpenseKind.devis,
-                fromQuoteId: s.uri.queryParameters['devis'],
-              ),
+              builder: (_, s) =>
+                  ExpenseFormPage(projectId: s.pathParameters['id']!),
             ),
             GoRoute(
               path: 'depenses/:expenseId',

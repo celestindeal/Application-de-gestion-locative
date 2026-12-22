@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../depenses/depenses_providers.dart';
+import '../depenses/models/expense.dart';
 import '../../data/repository.dart';
 import '../acquisition/acquisition_providers.dart';
 import '../acquisition/models/acquisition.dart';
@@ -125,6 +127,7 @@ class ProjectStore {
     required this.workProjects,
     required this.workTasks,
     required this.workExpenses,
+    required this.expenses,
     required this.loans,
   });
 
@@ -136,6 +139,7 @@ class ProjectStore {
   final Repository<WorkProject> workProjects;
   final Repository<WorkTask> workTasks;
   final Repository<WorkExpense> workExpenses;
+  final Repository<Expense> expenses;
   final Repository<Loan> loans;
 
   Future<Opportunity?> opportunityOf(String buildingId) async =>
@@ -416,6 +420,12 @@ class ProjectStore {
     for (final e in await workExpenses.getAll()) {
       if (projects.contains(e.projectId)) await workExpenses.delete(e.id);
     }
+    // Les factures restent des dépenses réelles, sans chantier.
+    for (final e in await expenses.getAll()) {
+      if (projects.contains(e.workProjectId)) {
+        await expenses.save(e.copyWith(clearProject: true));
+      }
+    }
     for (final id in projects) {
       await workProjects.delete(id);
     }
@@ -488,6 +498,7 @@ final projectStoreProvider = Provider<ProjectStore>(
     workProjects: ref.watch(workProjectRepositoryProvider),
     workTasks: ref.watch(workTaskRepositoryProvider),
     workExpenses: ref.watch(workExpenseRepositoryProvider),
+    expenses: ref.watch(expenseRepositoryProvider),
     loans: ref.watch(loanRepositoryProvider),
   ),
 );

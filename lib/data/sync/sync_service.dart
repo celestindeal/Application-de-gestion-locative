@@ -44,6 +44,11 @@ class SyncService {
   StreamSubscription<void>? _changesSub;
   bool _running = false;
   bool _again = false;
+  bool _rereading = false;
+
+  /// Types que cette version de l'app sait lire.
+  String get _typesSignature =>
+      (repositories.keys.map((t) => t.code).toList()..sort()).join(',');
 
   Stream<SyncStatus> get status => _status.stream;
   SyncStatus get current => _current;
@@ -104,13 +109,19 @@ class SyncService {
     }
     _running = true;
     try {
-      final cfg = await config.get();
+      var cfg = await config.get();
       if (!cfg.isConfigured) {
         _emit(const SyncStatus(SyncState.disabled));
         return;
       }
       _emit(SyncStatus(SyncState.syncing, lastSync: _current.lastSync));
       final remote = remoteFactory(cfg);
+      // L'app connaît de nouveaux types depuis le dernier passage : ceux
+      // reçus par l'ancienne version ont été ignorés, on relit tout.
+      if (cfg.knownTypes != _typesSignature) {
+        cfg = cfg.copyWith(clearCursor: true, knownTypes: _typesSignature);
+        _rereading = true;
+      }
       if (!cfg.initialized) {
         await _initialMerge(remote, cfg);
       } else {
@@ -153,11 +164,15 @@ class SyncService {
   Future<void> _pull(SyncRemote remote, SyncConfig cfg) async {
     final result = await remote.pull(cfg.cursor);
     for (final r in result.records) {
-      if (r.device == cfg.deviceId) continue; // déjà présent ici
+      // Déjà présent ici, sauf si on relit tout.
+      if (r.device == cfg.deviceId && !_rereading) continue;
       await _apply(r);
     }
     final latest = await config.get();
-    await config.save(latest.copyWith(cursor: result.cursor));
+    await config.save(
+      latest.copyWith(cursor: result.cursor, knownTypes: _typesSignature),
+    );
+    _rereading = false;
   }
 
   Future<void> _apply(RemoteRecord r) async {
@@ -207,7 +222,11 @@ class SyncService {
     await _push(remote);
     final latest = await config.get();
     await config.save(
-      latest.copyWith(cursor: result.cursor, initialized: true),
+      latest.copyWith(
+        cursor: result.cursor,
+        initialized: true,
+        knownTypes: _typesSignature,
+      ),
     );
   }
 }

@@ -104,7 +104,7 @@ onglet déclare s'il apparaît pendant le projet (`inProject`), au patrimoine
 | Achat (20) | ✓ | ✓ |
 | Emprunts (30) | ✓ | ✓ |
 | Travaux (40) | ✓ (« envisagés ») | ✓ |
-| Location (50), Charges (55) | | ✓ |
+| Location (50), Dépenses (55) | | ✓ |
 | Rentabilité (60) | ✓ (prévisionnel seul) | ✓ (prévu / réel) |
 
 Chaque fiche renvoie vers l'autre si l'étape ne lui correspond plus. Pour
@@ -118,7 +118,7 @@ en cours d'achat sans piste (créé avant ce changement) reçoit sa piste.
 ## 5. Structure de données à long terme
 
 État actuel (✅) et briques à venir (proposées). Préfixes serveur libres :
-`0m` et suivants. Tout se rattache à l'immeuble, au lot ou à la société, ce
+`0q` et suivants. Tout se rattache à l'immeuble, au lot ou à la société, ce
 qui permet de filtrer partout par périmètre.
 
 ```
@@ -131,7 +131,7 @@ Company ─┬─ FiscalYear* ── JournalEntry* ── lignes (compte, débit
               ├─ Acquisition ✅ (jalons, prix, frais)
               ├─ Property ✅ (lots) ── Lease ✅ ── RentPayment ✅
               ├─ WorkProject ✅ ── WorkTask ✅ (planning) ── WorkExpense ✅
-              ├─ Charge ✅
+              ├─ Dépense ✅ (charges et factures)
               ├─ DepreciationPlan* (composants amortissables)
               └─ Document* / Task* (rattachement générique subjectType/subjectId)
 ```
@@ -150,7 +150,7 @@ fait ou non).
 - **calendrier fiscal** généré par société selon son régime : 2072 (SCI IR,
   mai), 2044 (nom propre), liasse et acomptes d'IS, CFE (décembre), taxe
   foncière (octobre), AG d'approbation (6 mois après la clôture) ;
-- tâches libres : nouvelle entité `Task` (`0m`) : titre, échéance, fait le,
+- tâches libres : nouvelle entité `Task` (`0q`) : titre, échéance, fait le,
   `subjectType` / `subjectId`, notes.
 
 Affichage : « À suivre » de l'accueil (déjà en place pour les jalons et les

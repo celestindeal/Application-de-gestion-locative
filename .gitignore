@@ -49,3 +49,10 @@ app.*.map.json
 
 # Baux de test générés (LEASE_SAMPLES_DIR=tests/baux flutter test …)
 tests/baux/
+
+# Données comptables réelles (FEC, liasses, journaux, factures) : jamais dans
+# ce dépôt public. Tests sur ces fichiers : tests/reels/
+tests/reels/
+specs-comptabilite*.md
+*FEC*.txt
+*FEC*.TXT

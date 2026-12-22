@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../depenses/depenses_providers.dart';
+import '../depenses/logic/expense_views.dart';
 import '../patrimoine/models/building.dart';
 import '../patrimoine/patrimoine_providers.dart';
 import 'models/work_expense.dart';
@@ -34,12 +36,21 @@ final workTasksProvider = StreamProvider<List<WorkTask>>(
       ),
 );
 
-final workExpensesProvider = StreamProvider<List<WorkExpense>>(
-  (ref) => ref
-      .watch(workExpenseRepositoryProvider)
-      .watchAll()
-      .map((l) => l..sort((a, b) => b.date.compareTo(a.date))),
+/// Devis enregistrés, et anciennes factures (avant le module Dépenses).
+final storedWorkExpensesProvider = StreamProvider<List<WorkExpense>>(
+  (ref) => ref.watch(workExpenseRepositoryProvider).watchAll(),
 );
+
+/// Devis et factures des chantiers. Les factures sont des dépenses
+/// (`workExpensesView`) : les modifier passe par le module Dépenses.
+final workExpensesProvider = Provider<AsyncValue<List<WorkExpense>>>((ref) {
+  final expenses = ref.watch(expensesProvider);
+  final stored = ref.watch(storedWorkExpensesProvider);
+  if (expenses.value == null) {
+    return expenses.whenData((_) => const <WorkExpense>[]);
+  }
+  return stored.whenData((l) => workExpensesView(expenses.value!, l));
+});
 
 /// Chantiers des immeubles du périmètre (société choisie).
 final scopedWorkProjectsProvider = Provider<AsyncValue<List<WorkProject>>>((

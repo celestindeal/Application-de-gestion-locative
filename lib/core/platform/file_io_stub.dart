@@ -9,5 +9,9 @@ void openInNewTab(Future<Uint8List> bytes, String mimeType) =>
 Future<String?> pickTextFile({String accept = '.json'}) =>
     throw UnsupportedError('Disponible uniquement dans le navigateur');
 
+Future<({String name, String mimeType, Uint8List bytes})?> pickFile({
+  required String accept,
+}) => throw UnsupportedError('Disponible uniquement dans le navigateur');
+
 void openUrl(String url) =>
     throw UnsupportedError('Disponible uniquement dans le navigateur');

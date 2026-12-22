@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gestion_locative/data/sembast_repository.dart';
 import 'package:gestion_locative/data/settings_repository.dart';
@@ -8,6 +11,8 @@ import 'package:gestion_locative/data/sync/sync_service.dart';
 import 'package:gestion_locative/data/sync/synced_repository.dart';
 import 'package:gestion_locative/modules/parametres/models/landlord_settings.dart';
 import 'package:gestion_locative/modules/patrimoine/models/property.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:sembast/sembast_memory.dart';
 
 /// Faux serveur reproduisant les règles PocketBase de
@@ -64,6 +69,8 @@ class FakeRemote implements SyncRemote {
                   since == null ||
                   (r['updated'] as String).compareTo(since) >= 0,
             )
+            // Comme PocketBaseRemote : un type inconnu est ignoré.
+            .where((r) => SyncType.fromCode(r['type']) != null)
             .toList()
           ..sort(
             (a, b) =>
@@ -162,6 +169,60 @@ void main() {
       expect(await b.properties.getById('11111111-aaaa'), isNull);
     },
   );
+
+  test('après une mise à jour : les types ignorés avant sont relus', () async {
+    final server = FakeServer();
+    final a = await Device.create(server, 'a');
+    final b = await Device.create(server, 'b');
+    await a.properties.save(_property('66666666-ffff', 'Lot ignoré'));
+    await a.properties.save(_property('77777777-ffff', 'Lot suivant'));
+    await a.service.syncNow();
+    await b.service.syncNow();
+    // B avait une ancienne version : élément ignoré, curseur déjà avancé.
+    await b.properties.applyRemote('66666666-ffff', null);
+    await b.service.syncNow();
+    expect(await b.properties.getById('66666666-ffff'), isNull);
+
+    await b.config.save((await b.config.get()).copyWith(knownTypes: 'bail'));
+    await b.service.syncNow();
+    expect((await b.properties.getById('66666666-ffff'))?.name, 'Lot ignoré');
+    expect((await b.config.get()).knownTypes, 'bien');
+  });
+
+  test('fichier : envoyé en morceaux protégés, relu à l’identique', () async {
+    final stored = <String, Map<String, Object?>>{};
+    final client = MockClient((r) async {
+      expect(r.headers['X-Cle-Synchro'], 'cle');
+      if (r.method == 'POST') {
+        final body = jsonDecode(r.body) as Map<String, Object?>;
+        expect(jsonEncode(body['data']).length, lessThan(2000000));
+        expect((body['id'] as String).length, 15);
+        stored[body['id'] as String] = body;
+        return http.Response('{}', 200);
+      }
+      final found = stored[r.url.pathSegments.last];
+      return found == null
+          ? http.Response('{}', 404)
+          : http.Response(jsonEncode(found), 200);
+    });
+    final remote = PocketBaseRemote(
+      address: 'https://serveur.example',
+      key: 'cle',
+      device: 'a',
+      client: client,
+    );
+    final bytes = Uint8List.fromList(
+      List.generate(3000000, (i) => (i * 7) % 256),
+    );
+    const id = '0e302948-9fb5-4ae6-b930-a096a99e52ad';
+    await remote.uploadFile(id, bytes);
+    expect(stored.length, 3);
+    expect(await remote.downloadFile(id), bytes);
+    expect(
+      () => remote.downloadFile('99999999-9fb5-4ae6-b930-a096a99e52ad'),
+      throwsA(isA<SyncException>()),
+    );
+  });
 
   test('hors ligne : les changements attendent puis partent', () async {
     final server = FakeServer();

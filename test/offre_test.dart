@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gestion_locative/core/number_words.dart';
 import 'package:gestion_locative/data/sembast_repository.dart';
+import 'package:gestion_locative/modules/depenses/models/expense.dart';
 import 'package:gestion_locative/modules/acquisition/models/acquisition.dart';
 import 'package:gestion_locative/modules/financement/models/loan.dart';
 import 'package:gestion_locative/modules/location/lease_document/doc_model.dart';
@@ -307,6 +308,7 @@ void main() {
           workExpenseType.store,
           WorkExpense.fromJson,
         ),
+        expenses: SembastRepository(db, expenseType.store, Expense.fromJson),
         loans: SembastRepository(db, loanType.store, Loan.fromJson),
       );
     });

@@ -23,6 +23,12 @@ final appRouter = GoRouter(
       return '/location?onglet=${path.substring(1)}';
     }
     if (path.startsWith('/locataires/')) return '/location$path';
+    // Le module Charges est devenu Dépenses (mêmes identifiants).
+    if (path == '/charges' || path.startsWith('/charges/')) {
+      return state.uri
+          .replace(path: '/depenses${path.substring(8)}')
+          .toString();
+    }
     // Le menu Acquisitions est fondu dans les projets de Prospection.
     if (path == '/acquisitions') return '/prospection';
     if (path.startsWith('/acquisitions/')) {

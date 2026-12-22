@@ -47,6 +47,10 @@ dependencies:
     sdk: flutter
   web: ^1.1.2
   lucide_icons_flutter: ^4.0.5
+  crypto: ^3.0.8
+  archive: ^4.7.1
+  idb_shim: ^2.11.6
+  xml: ^7.1.0
 
 dev_dependencies:
   flutter_test:

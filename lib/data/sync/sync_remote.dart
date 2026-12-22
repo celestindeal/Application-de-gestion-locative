@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -49,9 +50,17 @@ abstract class SyncRemote {
   Future<({List<RemoteRecord> records, String? cursor})> pull(String? since);
 }
 
+/// Fichiers (justificatifs) : stockés sur le serveur en morceaux, dans la même
+/// table que le reste, donc protégés par la même clé. Ils ne sont jamais reçus
+/// avec la synchronisation : un appareil les demande à l'ouverture.
+abstract class FileRemote {
+  Future<void> uploadFile(String fileId, Uint8List bytes);
+  Future<Uint8List> downloadFile(String fileId);
+}
+
 /// Serveur PocketBase de la Raspberry Pi (table « donnees », créée par
 /// serveur/pb_hooks/gestion_locative.pb.js).
-class PocketBaseRemote implements SyncRemote {
+class PocketBaseRemote implements SyncRemote, FileRemote {
   PocketBaseRemote({
     required String address,
     required this.key,
@@ -167,6 +176,88 @@ class PocketBaseRemote implements SyncRemote {
     }
   }
 
+  static const _fileType = 'fichier';
+
+  /// Le champ JSON du serveur accepte 2 000 000 caractères : 1 400 000 octets
+  /// en font 1 866 668 en base64.
+  static const _partSize = 1400000;
+
+  static String _partId(String fileId, int part) => remoteId(
+    const SyncType(_fileType, '0z'),
+    '${part.toString().padLeft(2, '0')}$fileId',
+  );
+
+  @override
+  Future<void> uploadFile(String fileId, Uint8List bytes) async {
+    final parts = (bytes.length / _partSize).ceil();
+    if (parts > 99) throw const SyncException('Fichier trop volumineux.');
+    final path = '/api/collections/$_collection/records';
+    for (var i = 0; i < parts; i++) {
+      final id = _partId(fileId, i);
+      // Morceau déjà envoyé (envoi interrompu) : un fichier ne change jamais.
+      final existing = await _call(
+        () =>
+            _client.get(_uri('$path/$id', {'fields': 'id'}), headers: _headers),
+      );
+      if (existing.statusCode == 200) continue;
+      final end = (i + 1) * _partSize;
+      final r = await _call(
+        () => _client.post(
+          _uri(path),
+          headers: _headers,
+          body: jsonEncode({
+            'id': id,
+            'type': _fileType,
+            'uid': '$fileId:$i',
+            'data': {
+              'parts': parts,
+              'base64': base64Encode(
+                Uint8List.sublistView(
+                  bytes,
+                  i * _partSize,
+                  end > bytes.length ? bytes.length : end,
+                ),
+              ),
+            },
+            'supprime': false,
+            't': SyncQueue.now(),
+            'appareil': device,
+          }),
+        ),
+      );
+      if (r.statusCode != 200) _fail('Envoi du fichier', r);
+    }
+  }
+
+  @override
+  Future<Uint8List> downloadFile(String fileId) async {
+    final out = BytesBuilder(copy: false);
+    var parts = 1;
+    for (var i = 0; i < parts; i++) {
+      final r = await _call(
+        () => _client.get(
+          _uri('/api/collections/$_collection/records/${_partId(fileId, i)}'),
+          headers: _headers,
+        ),
+      );
+      if (r.statusCode == 404) {
+        throw const SyncException(
+          "Ce fichier n'est pas encore sur le serveur : ouvrez l'app sur "
+          "l'appareil qui l'a ajouté.",
+        );
+      }
+      if (r.statusCode != 200) _fail('Réception du fichier', r);
+      final record = jsonDecode(r.body) as Map<String, Object?>;
+      if (record['uid'] != '$fileId:$i') {
+        throw const SyncException('Fichier inattendu reçu du serveur.');
+      }
+      final data = (record['data'] as Map).cast<String, Object?>();
+      parts = (data['parts'] as num).toInt();
+      out.add(base64Decode(data['base64'] as String));
+    }
+    return out.takeBytes();
+  }
+
   @override
   Future<({List<RemoteRecord> records, String? cursor})> pull(
     String? since,
@@ -177,7 +268,9 @@ class PocketBaseRemote implements SyncRemote {
       final r = await _call(
         () => _client.get(
           _uri('/api/collections/$_collection/records', {
-            if (since != null) 'filter': 'updated>="$since"',
+            'filter':
+                'type!="$_fileType"'
+                '${since == null ? '' : ' && updated>="$since"'}',
             'sort': 'updated',
             'perPage': '$_perPage',
             'page': '$page',

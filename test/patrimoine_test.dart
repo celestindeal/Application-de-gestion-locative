@@ -8,6 +8,10 @@ import 'package:gestion_locative/data/sync/sync_queue.dart';
 import 'package:gestion_locative/modules/acquisition/models/acquisition.dart';
 import 'package:gestion_locative/modules/annuaire/models/contact.dart';
 import 'package:gestion_locative/modules/charges/models/charge.dart';
+import 'package:gestion_locative/modules/depenses/models/expense.dart';
+import 'package:gestion_locative/modules/depenses/models/expense_category.dart';
+import 'package:gestion_locative/modules/depenses/models/receipt.dart';
+import 'package:gestion_locative/modules/depenses/models/recurring_expense.dart';
 import 'package:gestion_locative/modules/entities.dart';
 import 'package:gestion_locative/modules/financement/models/loan.dart';
 import 'package:gestion_locative/modules/location/models/lease.dart';
@@ -161,6 +165,73 @@ void main() {
           date: DateTime(2026, 10, 15),
           notes: 'Avis reçu en août',
         ),
+        expenseType: Expense(
+          id: 'dp',
+          companyId: 'c',
+          supplier: 'Syndic',
+          contactId: 'ct',
+          label: 'Appel T1',
+          invoiceNumber: 'F1',
+          invoiceDate: DateTime(2026, 1, 2),
+          paymentDate: DateTime(2026, 1, 5),
+          dueDate: DateTime(2026, 1, 31),
+          totalCents: 21000,
+          payer: PayerKind.personne,
+          payerName: 'Alex',
+          state: ExpenseState.validee,
+          lines: [
+            ExpenseLine(
+              category: ExpenseCategory.syndicCourant,
+              buildingId: 'b1',
+              propertyId: 'p1',
+              amountCents: 20000,
+              recoverableCents: 8000,
+              periodStart: DateTime(2026, 1, 1),
+              periodEnd: DateTime(2026, 3, 31),
+              decision: CapitalDecision(
+                capitalized: false,
+                reason: 'Réparation',
+                by: 'Alex',
+                date: DateTime(2026, 1, 5),
+              ),
+            ),
+            const ExpenseLine(general: true, amountCents: 1000),
+          ],
+          receiptIds: const ['j'],
+          noReceiptReason: 'Perdu',
+          workProjectId: 'ch',
+          taskId: 'ta',
+          quoteId: 'dv',
+          recurringId: 'mr',
+          loanClaim: 'Remboursé',
+          expectedFile: 'appel.pdf',
+          legacyType: 'journal',
+          legacyId: 'x',
+          notes: 'Note',
+        ),
+        receiptType: Receipt(
+          id: 'j',
+          fileName: 'Syndic - 02-01-2026.pdf',
+          mimeType: 'application/pdf',
+          sha256: 'abc',
+          size: 12,
+        ),
+        recurringExpenseType: RecurringExpense(
+          id: 'mr',
+          companyId: 'c',
+          supplier: 'Assureur',
+          amountCents: 2400,
+          everyMonths: 3,
+          startDate: DateTime(2026, 1, 5),
+          endDate: DateTime(2027, 1, 5),
+          line: const ExpenseLine(
+            category: ExpenseCategory.assurancePno,
+            buildingId: 'b1',
+          ),
+          payer: PayerKind.entite,
+          skipped: const ['2026-04-05'],
+        ),
+        checkDismissalType: CheckDismissal(id: 'al', reason: 'Exonéré'),
         contactType: Contact(
           id: 'ct',
           name: 'Paul Martin',

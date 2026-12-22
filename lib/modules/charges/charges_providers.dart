@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../depenses/depenses_providers.dart';
+import '../depenses/logic/expense_views.dart';
 import '../financement/financement_providers.dart';
 import '../location/location_providers.dart';
 import '../location/models/lease.dart';
@@ -13,28 +15,20 @@ import 'models/charge.dart';
 
 final chargeRepositoryProvider = typedRepository(chargeType);
 
-/// Charges, les plus récentes d'abord.
-final chargesProvider = StreamProvider<List<Charge>>(
-  (ref) => ref
-      .watch(chargeRepositoryProvider)
-      .watchAll()
-      .map((l) => l..sort((a, b) => b.date.compareTo(a.date))),
+/// Anciennes charges (avant le module Dépenses), jamais modifiées.
+final storedChargesProvider = StreamProvider<List<Charge>>(
+  (ref) => ref.watch(chargeRepositoryProvider).watchAll(),
 );
 
-/// Charges des immeubles du périmètre (société choisie).
-final scopedChargesProvider = Provider<AsyncValue<List<Charge>>>((ref) {
-  final ids = ref
-      .watch(scopedBuildingsProvider)
-      .value
-      ?.map((b) => b.id)
-      .toSet();
-  return ref
-      .watch(chargesProvider)
-      .whenData(
-        (l) => ids == null
-            ? l
-            : l.where((c) => ids.contains(c.buildingId)).toList(),
-      );
+/// Charges payées, les plus récentes d'abord : lues dans les dépenses
+/// (`chargesView`), pour les bilans et les dossiers.
+final chargesProvider = Provider<AsyncValue<List<Charge>>>((ref) {
+  final expenses = ref.watch(expensesProvider);
+  final stored = ref.watch(storedChargesProvider);
+  if (expenses.value == null) {
+    return expenses.whenData((_) => const <Charge>[]);
+  }
+  return stored.whenData((l) => chargesView(expenses.value!, l));
 });
 
 final chargesOfBuildingProvider = Provider.family<List<Charge>, String>(

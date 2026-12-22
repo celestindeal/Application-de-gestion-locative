@@ -60,7 +60,7 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   navigation, routes, onglets de la fiche immeuble) et s'ajoute à `appModules`
   dans `lib/app/modules.dart` ; le routeur et la navigation en découlent.
   Onglets de la fiche immeuble triés par `BuildingTab.order` (Synthèse 0, Projet 5,
-  Lots 10, Achat 20, Emprunts 30, Travaux 40, Location 50, Charges 55, Rentabilité 60) ;
+  Lots 10, Achat 20, Emprunts 30, Travaux 40, Location 50, Dépenses 55, Rentabilité 60) ;
   `?onglet=` = libellé en minuscules. Chaque onglet dit s'il apparaît pendant un
   projet (`inProject`) et/ou au patrimoine (`inPortfolio`, défaut), plus
   `visibleWhen`.
@@ -76,7 +76,8 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   classe (store, `SyncType(code, préfixe)`), ajoutée à `allEntityTypes`
   (`lib/modules/entities.dart`). Stockage, synchro et sauvegarde JSON sont alors
   automatiques. Préfixe serveur des nouveaux types : chiffre + lettre ; pris :
-  `0a` à `0l` (voir `allEntityTypes`), prochain libre `0m`.
+  `0a` à `0p` (voir `allEntityTypes`) et `0z` (morceaux de fichiers), prochain
+  libre `0q`.
   Ajouter un échantillon dans `test/patrimoine_test.dart` (aller-retour JSON).
   Ne jamais changer un store, un code ou un préfixe existant.
 - Provider typé d'un repository : `final xRepositoryProvider = typedRepository(xType);`.
@@ -99,6 +100,21 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   emprunts, travaux, achat) sont masquées hors de sa fiche : lister via
   `activeSimulationsProvider`, `projectBuildingsProvider`,
   `abandonedBuildingIdsProvider` (`prospection_providers.dart`).
+- **Dépenses** (`lib/modules/depenses/`) : `Expense` est la seule source des
+  charges et des factures (les devis restent des `WorkExpense`). Les anciens
+  écrans lisent des **vues** : `chargesProvider` et `workExpensesProvider`
+  (`logic/expense_views.dart`) mêlent dépenses et anciens éléments pas encore
+  repris (`stored…Provider`). Toute création passe par `/depenses/nouvelle`
+  (`expenseFormUrl`). Reprise lancée par l'utilisateur
+  (`expense_migration.dart` : rapport avant/après, retour arrière, originaux
+  conservés) ; une dépense reprise ou importée s'annule, ne se supprime pas.
+  Seuils fiscaux : table datée `domain/compta/fiscal_rules.dart`, jamais en dur.
+  Une règle fiscale non prévue bloque avec un message, on ne l'invente pas.
+- **Justificatifs** : `FileStore` (`lib/data/files/`, base IndexedDB à part),
+  envoyés par morceaux au serveur après la synchro (type `fichier`, jamais
+  relu par la synchro). La sauvegarde JSON ne contient pas les fichiers.
+- **Données réelles** (journaux, FEC, spécifications) : `tests/reels/`, ignoré
+  par Git, le dépôt est public. Tests : `flutter test tests/reels`.
 - Périmètre : `scopeProvider` (société choisie dans la navigation) ; utiliser les
   providers `scoped…` pour les listes et chiffres.
 - **UI : suivre DESIGN.md** (règles visuelles, composants, interdits), à lire

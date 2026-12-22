@@ -41,6 +41,7 @@ class _GestionLocativeAppState extends ConsumerState<GestionLocativeApp> {
     // immeuble peut arriver avant sa piste), on les relance ensuite.
     _syncSub = sync.status.listen((s) {
       if (s.state != SyncState.syncing) _migrateProjects();
+      if (s.state == SyncState.ok) _uploadFiles();
     });
     if (AppEnv.isTest) {
       ref.read(gmailServiceProvider).testGuard = (message, self) async {
@@ -88,6 +89,19 @@ class _GestionLocativeAppState extends ConsumerState<GestionLocativeApp> {
       await ref.read(projectStoreProvider).migrate();
     } finally {
       _migratingProjects = false;
+    }
+  }
+
+  /// Envoie au serveur les justificatifs ajoutés sur cet appareil. En cas
+  /// d'échec (hors ligne), ils repartent à la synchronisation suivante.
+  Future<void> _uploadFiles() async {
+    try {
+      final files = ref.read(fileStoreProvider);
+      if ((await files.waiting()).isEmpty || !mounted) return;
+      final remote = await fileRemoteOf(ref.read(syncConfigRepositoryProvider));
+      if (remote != null) await files.upload(remote);
+    } catch (e) {
+      debugPrint('Justificatifs non envoyés : $e');
     }
   }
 

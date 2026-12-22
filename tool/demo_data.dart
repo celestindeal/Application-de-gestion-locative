@@ -3,6 +3,9 @@ import 'package:gestion_locative/data/providers.dart';
 import 'package:gestion_locative/modules/acquisition/models/acquisition.dart';
 import 'package:gestion_locative/modules/annuaire/models/contact.dart';
 import 'package:gestion_locative/modules/charges/models/charge.dart';
+import 'package:gestion_locative/modules/depenses/models/expense.dart';
+import 'package:gestion_locative/modules/depenses/models/expense_category.dart';
+import 'package:gestion_locative/modules/depenses/models/recurring_expense.dart';
 import 'package:gestion_locative/modules/financement/models/loan.dart';
 import 'package:gestion_locative/domain/finance/rentability.dart';
 import 'package:gestion_locative/modules/location/models/lease.dart';
@@ -292,6 +295,68 @@ Future<void> seedDemoData(ProviderContainer container, {DateTime? now}) async {
       amountCents: 68400,
       date: DateTime(y - 1, 2, 1),
     ),
+    Expense(
+      id: 'syndic',
+      companyId: 'sci',
+      supplier: 'Syndic du Parc',
+      label: 'Appel de fonds',
+      invoiceDate: day(-40),
+      paymentDate: day(-35),
+      totalCents: 31500,
+      payer: PayerKind.entite,
+      state: ExpenseState.validee,
+      noReceiptReason: 'Exemple',
+      lines: [
+        const ExpenseLine(
+          category: ExpenseCategory.syndicCourant,
+          buildingId: 'lilas',
+          amountCents: 30000,
+          recoverableCents: 12000,
+        ),
+        const ExpenseLine(
+          category: ExpenseCategory.syndicAlur,
+          buildingId: 'lilas',
+          amountCents: 1500,
+        ),
+      ],
+    ),
+    Expense(
+      id: 'repartie',
+      companyId: 'sci',
+      supplier: 'Cabinet comptable',
+      invoiceDate: day(-12),
+      paymentDate: day(-12),
+      totalCents: 49500,
+      lines: [const ExpenseLine(general: true, amountCents: 49500)],
+    ),
+    for (final (i, d) in [-6, -5].indexed)
+      Expense(
+        id: 'ticket$i',
+        companyId: 'sci',
+        supplier: 'Bricolage du Rhône',
+        invoiceDate: day(d),
+        paymentDate: day(d),
+        totalCents: 2004,
+        lines: [
+          const ExpenseLine(
+            category: ExpenseCategory.petitEquipement,
+            buildingId: 'lilas',
+            amountCents: 2004,
+          ),
+        ],
+      ),
+    RecurringExpense(
+      id: 'internet',
+      companyId: 'sci',
+      supplier: 'Opérateur internet',
+      amountCents: 2999,
+      startDate: day(-45),
+      line: const ExpenseLine(
+        category: ExpenseCategory.internet,
+        buildingId: 'lilas',
+      ),
+      payer: PayerKind.entite,
+    ),
     SearchMandate(
       id: 'recherche',
       name: 'Immeuble de rapport',
@@ -400,6 +465,8 @@ String _store(Entity e) => switch (e) {
   Contact() => contactType.store,
   Loan() => loanType.store,
   Charge() => chargeType.store,
+  Expense() => expenseType.store,
+  RecurringExpense() => recurringExpenseType.store,
   SearchMandate() => searchMandateType.store,
   Opportunity() => opportunityType.store,
   Simulation() => simulationType.store,

@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
 import '../../charges/ui/annual_analysis_card.dart';
-import '../../charges/ui/charges_page.dart';
+import '../../depenses/ui/expense_links.dart';
 import '../../location/lease_document/lease_document.dart';
 import '../../location/models/lease.dart';
 import '../models/property.dart';
@@ -278,7 +278,7 @@ class _LotRentability extends ConsumerWidget {
               lotId: lot.id,
               addChargeUrl: lot.buildingId == null
                   ? null
-                  : chargeFormUrl(
+                  : expenseFormUrl(
                       buildingId: lot.buildingId,
                       propertyId: lot.id,
                       returnTo: '/lots/${lot.id}',
