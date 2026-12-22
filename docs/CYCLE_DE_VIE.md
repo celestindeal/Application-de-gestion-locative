@@ -118,7 +118,7 @@ en cours d'achat sans piste (créé avant ce changement) reçoit sa piste.
 ## 5. Structure de données à long terme
 
 État actuel (✅) et briques à venir (proposées). Préfixes serveur libres :
-`0u` et suivants. Tout se rattache à l'immeuble, au lot ou à la société, ce
+`0w` et suivants. Tout se rattache à l'immeuble, au lot ou à la société, ce
 qui permet de filtrer partout par périmètre.
 
 ```
@@ -187,6 +187,10 @@ Partie double sous le capot, saisie simple à l'écran (voir REFONTE §2.6) :
   (dépense, loyer, dépôt, échéance de prêt). Le brouillard est recalculé, jamais
   stocké ; une écriture validée est numérotée et figée.
 - ✅ `LoanOperation` (`0t`) : échéances réellement prélevées et déblocages.
+- ✅ `FixedAsset` (`0u`) : immobilisation, plan d'amortissement, sortie.
+- ✅ `FiscalClosing` (`0v`) : préparation de la clôture (régularisations
+  écartées ou ajoutées, soldes de la banque) ; l'exercice est clos par une
+  écriture de clôture, sans retour possible.
 - `BankAccount`, `BankTransaction` (préfixes à prendre) : import CSV/OFX,
   rapprochement avec les écritures prévues.
 - À l'acte, `Acquisition` produit l'écriture d'immobilisation (prix, frais).

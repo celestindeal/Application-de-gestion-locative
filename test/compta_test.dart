@@ -259,23 +259,14 @@ void main() {
     });
 
     test('cas non couverts : bloqués, jamais inventés', () {
-      LedgerIssue only(Expense e, {AcquisitionFees? fees}) {
-        final b = buildLedger(
-          _sources(
-            book: _book(fees: fees),
-            expenses: [e],
-          ),
-        );
+      LedgerIssue only(Expense e) {
+        final b = buildLedger(_sources(book: _book(), expenses: [e]));
         expect(b.drafts, isEmpty);
         return b.issues.single;
       }
 
       only(_expense('a', 1, category: ExpenseCategory.amende));
       only(_expense('a', 1, category: ExpenseCategory.achatNotaire));
-      only(
-        _expense('a', 1, category: ExpenseCategory.achatNotaire),
-        fees: AcquisitionFees.immobilisation,
-      );
       only(_expense('a', 1, building: 'autre'));
       expect(
         only(_expense('a', 1, invoice: DateTime(2025, 12), paid: _today)).kind,
@@ -373,7 +364,10 @@ void main() {
 
     test('dette non soldée : signalée', () {
       final b = buildLedger(_sources(book: _book(opening: opening)));
-      expect(b.issues.single.kind, IssueKind.solder);
+      expect(
+        b.issues.where((i) => !i.id.startsWith('immo')).single.kind,
+        IssueKind.solder,
+      );
     });
 
     test('lecture d’un tableau collé', () {
@@ -603,7 +597,8 @@ void main() {
           ],
         ),
       );
-      expect(b.issues, isEmpty);
+      // Les meubles attendent leur mise en service.
+      expect(b.issues.single.id, 'amortir:b:2000');
       expect(b.drafts.map(_flat), [
         ['401000 C1000', '615200 D1000'],
         ['218400 D2000', '404000 C2000'],

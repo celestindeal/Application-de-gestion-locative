@@ -8,6 +8,8 @@ import 'package:gestion_locative/data/sync/sync_queue.dart';
 import 'package:gestion_locative/modules/financement/models/loan_operation.dart';
 import 'package:gestion_locative/modules/comptabilite/models/journal_entry.dart';
 import 'package:gestion_locative/modules/comptabilite/models/accounting_book.dart';
+import 'package:gestion_locative/modules/comptabilite/models/fiscal_closing.dart';
+import 'package:gestion_locative/modules/comptabilite/models/fixed_asset.dart';
 import 'package:gestion_locative/modules/acquisition/models/acquisition.dart';
 import 'package:gestion_locative/modules/annuaire/models/contact.dart';
 import 'package:gestion_locative/modules/charges/models/charge.dart';
@@ -262,6 +264,48 @@ void main() {
               loanId: 'x',
             ),
           ],
+        ),
+        fixedAssetType: FixedAsset(
+          id: 'im',
+          companyId: 'co',
+          buildingId: 'b',
+          propertyId: 'p',
+          account: '213500',
+          label: 'Cuisine',
+          valueCents: 500000,
+          acquiredOn: DateTime(2026, 2, 1),
+          inServiceOn: DateTime(2026, 3, 1),
+          years: 10,
+          annualCents: 50000,
+          partOfPremises: false,
+          sources: const [
+            AssetSource(expenseId: 'e', line: 1, amountCents: 500000),
+          ],
+          openingLineId: 'o',
+          priorCents: 1000,
+          disposedOn: DateTime(2028),
+          disposal: DisposalKind.vente,
+          salePriceCents: 200000,
+          disposalReason: 'Remplacée',
+          notes: 'Note',
+        ),
+        fiscalClosingType: FiscalClosing(
+          companyId: 'co',
+          year: 2026,
+          excluded: const {'k': 'Motif'},
+          extra: const [
+            ManualAdjustment(
+              id: 'x',
+              kind: AdjustmentKind.chargeAvance,
+              label: 'Assurance',
+              account: '616100',
+              amountCents: 100,
+              buildingId: 'b',
+            ),
+          ],
+          loanBalances: const {'l': 5},
+          bankCents: 12,
+          rulesCheckedOn: DateTime(2027, 1, 3),
         ),
         journalEntryType: JournalEntry(
           id: 'ec',

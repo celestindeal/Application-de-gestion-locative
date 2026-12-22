@@ -11,11 +11,15 @@ import '../societes/societes_providers.dart';
 import 'ledger_service.dart';
 import 'logic/ledger_build.dart';
 import 'models/accounting_book.dart';
+import 'models/fiscal_closing.dart';
+import 'models/fixed_asset.dart';
 import 'models/journal_entry.dart';
 
 final bookRepositoryProvider = typedRepository(accountingBookType);
 final entryRepositoryProvider = typedRepository(journalEntryType);
 final manualEntryRepositoryProvider = typedRepository(manualEntryType);
+final assetRepositoryProvider = typedRepository(fixedAssetType);
+final closingRepositoryProvider = typedRepository(fiscalClosingType);
 
 final booksProvider = StreamProvider<List<AccountingBook>>(
   (ref) => ref.watch(bookRepositoryProvider).watchAll(),
@@ -25,6 +29,13 @@ final validatedEntriesProvider = StreamProvider<List<JournalEntry>>(
 );
 final manualEntriesProvider = StreamProvider<List<JournalEntry>>(
   (ref) => ref.watch(manualEntryRepositoryProvider).watchAll(),
+);
+
+final assetsProvider = StreamProvider<List<FixedAsset>>(
+  (ref) => ref.watch(assetRepositoryProvider).watchAll(),
+);
+final closingsProvider = StreamProvider<List<FiscalClosing>>(
+  (ref) => ref.watch(closingRepositoryProvider).watchAll(),
 );
 
 final bookProvider = Provider.family<AccountingBook?, String>(
@@ -46,6 +57,7 @@ typedef Ledger = ({
   List<JournalEntry> drafts,
   List<LedgerIssue> issues,
   List<JournalEntry> validated,
+  LedgerBuild build,
 });
 
 final ledgerProvider = Provider.family<Ledger?, String>((ref, companyId) {
@@ -60,6 +72,8 @@ final ledgerProvider = Provider.family<Ledger?, String>((ref, companyId) {
   final operations = ref.watch(loanOperationsProvider).value;
   final manual = ref.watch(manualEntriesProvider).value;
   final validated = ref.watch(validatedEntriesProvider).value;
+  final assets = ref.watch(assetsProvider).value;
+  final closings = ref.watch(closingsProvider).value;
   final accepted = ref.watch(dismissalsProvider).value;
   if (company == null ||
       book == null ||
@@ -72,6 +86,8 @@ final ledgerProvider = Provider.family<Ledger?, String>((ref, companyId) {
       operations == null ||
       manual == null ||
       validated == null ||
+      assets == null ||
+      closings == null ||
       accepted == null) {
     return null;
   }
@@ -88,11 +104,14 @@ final ledgerProvider = Provider.family<Ledger?, String>((ref, companyId) {
     operations: operations,
     manual: manual,
     validated: validated,
+    assets: assets,
+    closings: closings,
     accepted: {for (final a in accepted) a.id},
   );
   final build = buildLedger(sources);
   return (
     sources: sources,
+    build: build,
     drafts: build.drafts,
     issues: build.issues,
     validated: [
@@ -120,6 +139,8 @@ final ledgerServiceProvider = Provider<LedgerService>((ref) {
       operations: await ref.read(loanOperationRepositoryProvider).getAll(),
       manual: await ref.read(manualEntryRepositoryProvider).getAll(),
       validated: await ref.read(entryRepositoryProvider).getAll(),
+      assets: await ref.read(assetRepositoryProvider).getAll(),
+      closings: await ref.read(closingRepositoryProvider).getAll(),
       accepted: {
         for (final a in await ref.read(dismissalRepositoryProvider).getAll())
           a.id,

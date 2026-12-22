@@ -2,7 +2,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/modules.dart';
 import '../../core/ui/app_icons.dart';
+import 'ui/assets_page.dart';
 import 'ui/book_pages.dart';
+import 'ui/closing_page.dart';
+import 'ui/commission_page.dart';
 import 'ui/ledger_page.dart';
 import 'ui/manual_entry_page.dart';
 
@@ -41,6 +44,38 @@ final comptabiliteModule = AppModule(
                 companyId: s.pathParameters['id']!,
                 entryId: s.uri.queryParameters['modifier'],
               ),
+            ),
+            GoRoute(
+              path: 'cloture',
+              builder: (_, s) =>
+                  ClosingPage(companyId: s.pathParameters['id']!),
+            ),
+            GoRoute(
+              path: 'immobilisations',
+              builder: (_, s) => AssetsPage(companyId: s.pathParameters['id']!),
+              routes: [
+                GoRoute(
+                  path: 'mise-en-service',
+                  builder: (_, s) => CommissionPage(
+                    companyId: s.pathParameters['id']!,
+                    buildingId: s.uri.queryParameters['bien'],
+                  ),
+                ),
+                GoRoute(
+                  path: 'nouvelle',
+                  builder: (_, s) => AssetPage(
+                    companyId: s.pathParameters['id']!,
+                    openingLineId: s.uri.queryParameters['solde'],
+                  ),
+                ),
+                GoRoute(
+                  path: ':immo',
+                  builder: (_, s) => AssetPage(
+                    companyId: s.pathParameters['id']!,
+                    assetId: s.pathParameters['immo'],
+                  ),
+                ),
+              ],
             ),
             GoRoute(
               path: 'compte/:compte',

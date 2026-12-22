@@ -1,7 +1,12 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+
 import '../../data/repository.dart';
 import '../../data/sync/sync_remote.dart';
 import '../../data/sync/sync_service.dart';
 import '../depenses/models/expense.dart';
+import 'logic/closing_checks.dart';
 import 'logic/ledger_build.dart';
 import 'models/journal_entry.dart';
 
@@ -57,7 +62,17 @@ class LedgerService {
     DateTime? until,
     Set<String>? only,
     void Function(int done, int total)? onProgress,
-  }) => _exclusive(() async {
+  }) => _exclusive(
+    () =>
+        _validate(companyId, until: until, only: only, onProgress: onProgress),
+  );
+
+  Future<int> _validate(
+    String companyId, {
+    DateTime? until,
+    Set<String>? only,
+    void Function(int done, int total)? onProgress,
+  }) async {
     var done = 0;
     for (var attempt = 0; attempt < 5; attempt++) {
       await sync.syncOrThrow();
@@ -99,7 +114,74 @@ class LedgerService {
     throw const SyncException(
       'Un autre appareil valide en même temps : réessayez.',
     );
+  }
+
+  /// Clôture définitive : valide les écritures de l'exercice, recontrôle tout,
+  /// puis occupe le dernier numéro. Si un autre appareil a pris ce numéro
+  /// entre-temps, on recommence ; après, plus aucune écriture n'est possible.
+  Future<void> close(
+    String companyId,
+    int year, {
+    void Function(int done, int total)? onProgress,
+  }) => _exclusive(() async {
+    for (var attempt = 0; attempt < 5; attempt++) {
+      await sync.syncOrThrow();
+      var sources = await load(companyId);
+      if (sources == null) return;
+      void check(LedgerSources s) {
+        final build = buildLedger(s);
+        final reason = closingUnavailable(s, build, year);
+        if (reason != null) throw SyncException(reason);
+        final left = closingChecks(s, build, year);
+        if (left.isNotEmpty) {
+          throw SyncException(
+            'Il reste ${left.length} point(s) à traiter : ${left.first.title}.',
+          );
+        }
+      }
+
+      check(sources);
+      final end = fiscalYearEnd(year, sources.company.fiscalYearEndMonth);
+      await _validate(companyId, until: end, onProgress: onProgress);
+      sources = await load(companyId);
+      if (sources == null) return;
+      check(sources);
+      final entries = [
+        for (final e in sources.validated)
+          if (e.companyId == companyId && e.fiscalYear == year) e,
+      ]..sort((a, b) => a.number!.compareTo(b.number!));
+      if (buildLedger(sources).drafts.any((d) => !d.date.isAfter(end))) {
+        continue;
+      }
+      final marker =
+          JournalEntry(
+            id: 'cloture',
+            companyId: companyId,
+            fiscalYear: year,
+            journal: JournalCode.od,
+            date: end,
+            label: "Clôture de l'exercice $year",
+            lines: const [],
+            origin: EntryOrigin.cloture,
+            originId: '$year',
+            note: 'Empreinte ${fingerprint(entries)}',
+          ).validated(
+            nextNumber(sources.validated, companyId, year),
+            DateTime.now(),
+          );
+      if (await sync.createOnServer(journalEntryType.sync, marker)) {
+        return;
+      }
+    }
+    throw const SyncException(
+      'Un autre appareil valide en même temps : réessayez.',
+    );
   });
+
+  /// Empreinte des écritures d'un exercice : la moindre retouche la change.
+  static String fingerprint(Iterable<JournalEntry> entries) => sha256
+      .convert(utf8.encode(jsonEncode([for (final e in entries) e.toJson()])))
+      .toString();
 
   /// Une dépense dont toutes les écritures sont validées est verrouillée.
   Future<void> _lockExpenses(
@@ -138,9 +220,19 @@ class LedgerService {
       if (!activeEntries(sources.validated).any((e) => e.id == entry.id)) {
         throw const SyncException('Cette écriture est déjà annulée.');
       }
+      if (entry.origin == EntryOrigin.cloture) {
+        throw const SyncException('Un exercice clos ne se rouvre pas.');
+      }
       // Jamais avant l'écriture qu'elle annule.
-      final day = date.isBefore(entry.date) ? entry.date : date;
-      final year = fiscalYearOf(day, sources.company.fiscalYearEndMonth);
+      final endMonth = sources.company.fiscalYearEndMonth;
+      final closed = closedYears(sources.validated, entry.companyId);
+      var day = date.isBefore(entry.date) ? entry.date : date;
+      // Une erreur d'un exercice clos se corrige sur l'exercice ouvert.
+      while (closed.contains(fiscalYearOf(day, endMonth))) {
+        final end = fiscalYearEnd(fiscalYearOf(day, endMonth), endMonth);
+        day = DateTime(end.year, end.month, end.day + 1);
+      }
+      final year = fiscalYearOf(day, endMonth);
       final reversal = entry
           .reverse(day, year, reason)
           .validated(

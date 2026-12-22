@@ -3,6 +3,8 @@ import 'package:gestion_locative/data/providers.dart';
 import 'package:gestion_locative/modules/financement/models/loan_operation.dart';
 import 'package:gestion_locative/modules/comptabilite/models/journal_entry.dart';
 import 'package:gestion_locative/modules/comptabilite/models/accounting_book.dart';
+import 'package:gestion_locative/modules/comptabilite/models/fiscal_closing.dart';
+import 'package:gestion_locative/modules/comptabilite/models/fixed_asset.dart';
 import 'package:gestion_locative/modules/acquisition/models/acquisition.dart';
 import 'package:gestion_locative/modules/annuaire/models/contact.dart';
 import 'package:gestion_locative/modules/charges/models/charge.dart';
@@ -498,6 +500,49 @@ Future<void> seedDemoData(ProviderContainer container, {DateTime? now}) async {
       ownerName: 'Alex Morel',
       openingDone: true,
     ),
+    FixedAsset(
+      id: 'immo-terrain',
+      companyId: 'sci',
+      buildingId: 'lilas',
+      account: '211500',
+      label: 'Terrain',
+      valueCents: 8000000,
+      acquiredOn: DateTime(y - 2, 4),
+      inServiceOn: DateTime(y - 2, 4),
+      openingLineId: 'terrain',
+    ),
+    FixedAsset(
+      id: 'immo-murs',
+      companyId: 'sci',
+      buildingId: 'lilas',
+      account: '213100',
+      label: 'Gros œuvre',
+      valueCents: 30000000,
+      acquiredOn: DateTime(y - 2, 4),
+      inServiceOn: DateTime(y - 2, 4),
+      years: 50,
+      openingLineId: 'murs',
+    ),
+    FiscalClosing(companyId: 'sci', year: y),
+    Expense(
+      id: 'chantier',
+      companyId: 'sci',
+      supplier: 'Toitures Martin',
+      label: 'Réfection de la toiture',
+      invoiceDate: start,
+      paymentDate: start,
+      totalCents: 1240000,
+      payer: PayerKind.entite,
+      noReceiptReason: 'Exemple',
+      state: ExpenseState.validee,
+      lines: const [
+        ExpenseLine(
+          category: ExpenseCategory.chantierEnCours,
+          buildingId: 'lilas',
+          amountCents: 1240000,
+        ),
+      ],
+    ),
     LoanOperation(
       id: LoanOperation.monthId('pret', DateTime(y, 1, 5)),
       loanId: 'pret',
@@ -568,6 +613,8 @@ String _store(Entity e) => switch (e) {
   Simulation() => simulationType.store,
   AccountingBook() => accountingBookType.store,
   LoanOperation() => loanOperationType.store,
+  FixedAsset() => fixedAssetType.store,
+  FiscalClosing() => fiscalClosingType.store,
   JournalEntry(:final isValidated) =>
     isValidated ? journalEntryType.store : manualEntryType.store,
   _ => throw ArgumentError('$e'),

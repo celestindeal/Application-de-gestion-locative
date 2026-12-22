@@ -30,11 +30,26 @@ enum EntryOrigin {
   appelLoyer('Loyer appelé'),
   depot('Dépôt de garantie'),
   emprunt('Emprunt'),
+  miseEnService('Mise en service'),
+  dotation('Amortissement'),
+  sortie("Sortie d'immobilisation"),
+  regularisation('Régularisation de fin d’année'),
+  extourne('Reprise de régularisation'),
+  aNouveau('À-nouveaux'),
+
+  /// Sans ligne : occupe le dernier numéro de l'exercice et le verrouille.
+  cloture("Clôture de l'exercice"),
   manuelle('Saisie manuelle'),
   contrepassation('Contre-passation');
 
   const EntryOrigin(this.label);
   final String label;
+
+  /// Produite par la clôture.
+  bool get isClosing => switch (this) {
+    dotation || regularisation || extourne || aNouveau => true,
+    _ => false,
+  };
 }
 
 /// Une ligne d'écriture : un débit ou un crédit, rattaché au bien concerné.
@@ -184,6 +199,9 @@ class JournalEntry implements Entity {
 
   /// Raison pour laquelle l'écriture est refusée, null si elle est correcte.
   String? get problem {
+    if (origin == EntryOrigin.cloture) {
+      return lines.isEmpty ? null : 'Une clôture ne contient aucune ligne.';
+    }
     if (lines.length < 2) return 'Une écriture a au moins deux lignes.';
     for (final l in lines) {
       if (l.debitCents < 0 || l.creditCents < 0) return 'Montant négatif.';

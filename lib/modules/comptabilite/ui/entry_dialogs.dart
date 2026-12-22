@@ -95,7 +95,10 @@ Future<void> showEntry(
         ),
       ),
       actions: [
-        if (e.isValidated && !cancelled && e.reversesId.isEmpty)
+        if (e.isValidated &&
+            !cancelled &&
+            e.reversesId.isEmpty &&
+            e.origin != EntryOrigin.cloture)
           TextButton(
             onPressed: () => Navigator.pop(context, 'annuler'),
             child: const Text("Annuler l'écriture"),
@@ -141,6 +144,10 @@ String? sourceRoute(JournalEntry e) => switch (e.origin) {
   EntryOrigin.depensePaiement => '/depenses/${e.originId}',
   EntryOrigin.ouverture => '/comptabilite/${e.companyId}/ouverture',
   EntryOrigin.loyer => '/location?onglet=loyers',
+  EntryOrigin.miseEnService || EntryOrigin.dotation || EntryOrigin.sortie =>
+    '/comptabilite/${e.companyId}/immobilisations/'
+        '${e.originId.split(':').first}',
+  EntryOrigin.regularisation => '/comptabilite/${e.companyId}/cloture',
   _ => null,
 };
 

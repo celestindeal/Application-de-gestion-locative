@@ -170,6 +170,16 @@ class _LedgerPageState extends ConsumerState<LedgerPage> {
           AppMenuButton<String>(
             items: [
               AppMenuItem(
+                value: 'immobilisations',
+                icon: AppIcons.house,
+                label: 'Immobilisations',
+              ),
+              AppMenuItem(
+                value: 'cloture',
+                icon: AppIcons.done,
+                label: "Clôture de l'exercice",
+              ),
+              AppMenuItem(
                 value: 'ouverture',
                 icon: AppIcons.start,
                 label: 'Soldes de départ',
@@ -213,7 +223,16 @@ class _LedgerPageState extends ConsumerState<LedgerPage> {
         body: TabBarView(
           children: [
             _SummaryTab(ledger: ledger, entries: entries, year: year),
-            _IssuesTab(ledger: ledger),
+            if (ledger.issues.isEmpty)
+              const EmptyState(
+                icon: AppIcons.done,
+                title: 'Rien à traiter',
+                message: 'Toutes vos opérations ont leur écriture.',
+              )
+            else
+              PageContent(
+                children: [IssueList(ledger: ledger, issues: ledger.issues)],
+              ),
             _EntriesTab(entries: entries),
             _AccountsTab(entries: entries, base: _base, year: year),
           ],
@@ -241,6 +260,7 @@ class _SummaryTab extends ConsumerWidget {
         b.id: b.name,
     };
     final drafts = entries.where((e) => !e.isValidated).length;
+    final closed = ledger.build.closedYears.contains(year);
     final done = entries.length - drafts;
     final sci = ledger.sources.book.isSci;
     final owed = [
@@ -263,16 +283,23 @@ class _SummaryTab extends ConsumerWidget {
               Metric('Dépenses', moneyShort(r.total.expenseCents)),
               Metric("Intérêts d'emprunt", moneyShort(r.total.interestCents)),
               Metric(
-                'Résultat provisoire',
+                closed ? 'Résultat' : 'Résultat provisoire',
                 moneyShort(r.total.resultCents),
-                caption: 'avant amortissements',
+                caption: closed
+                    ? 'exercice clos'
+                    : r.total.depreciationCents == 0
+                    ? 'avant amortissements'
+                    : 'dont ${moneyShort(-r.total.depreciationCents)} '
+                          "d'amortissements",
               ),
             ]),
             const SizedBox(height: AppSpace.s),
             AppHint(
-              'Année $year, au fil de l’eau : les amortissements, les '
-              'régularisations de fin d’année et l’impôt viendront avec la '
-              'clôture. $done écriture${done > 1 ? 's' : ''} '
+              '${closed ? 'Exercice $year clos et verrouillé. ' : 'Année $year, au '
+                        'fil de l’eau : les amortissements et les '
+                        'régularisations de fin d’année se préparent dans '
+                        'Clôture, l’impôt viendra ensuite. '}'
+              '$done écriture${done > 1 ? 's' : ''} '
               'validée${done > 1 ? 's' : ''}, $drafts au brouillard.',
             ),
             if (ledger.issues.any((i) => i.blocking))
@@ -335,9 +362,11 @@ class _SummaryTab extends ConsumerWidget {
   }
 }
 
-class _IssuesTab extends ConsumerWidget {
-  const _IssuesTab({required this.ledger});
+/// Points à traiter, avec l'action proposée pour chacun.
+class IssueList extends ConsumerWidget {
+  const IssueList({super.key, required this.ledger, required this.issues});
   final Ledger ledger;
+  final List<LedgerIssue> issues;
 
   List<Expense> get _candidates => ledger.sources.expenses
       .where(
@@ -457,6 +486,12 @@ class _IssuesTab extends ConsumerWidget {
         await ref
             .read(manualEntryRepositoryProvider)
             .save(i.suggestion!.asManual());
+        // La source reste dans l'exercice clos : ne plus la signaler.
+        if (i.id.startsWith('clos:')) {
+          await ref
+              .read(dismissalRepositoryProvider)
+              .save(CheckDismissal(id: i.id, reason: i.suggestion!.note));
+        }
         if (context.mounted) {
           showMessage(context, 'Écriture ajoutée au brouillard');
         }
@@ -468,16 +503,9 @@ class _IssuesTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final issues = [...ledger.issues]
+    final issues = [...this.issues]
       ..sort((a, b) => (a.blocking ? 0 : 1) - (b.blocking ? 0 : 1));
-    if (issues.isEmpty) {
-      return const EmptyState(
-        icon: AppIcons.done,
-        title: 'Rien à traiter',
-        message: 'Toutes vos opérations ont leur écriture.',
-      );
-    }
-    return PageContent(
+    return Column(
       children: [
         for (final (n, i) in issues.indexed)
           AppListRow(

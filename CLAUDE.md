@@ -76,8 +76,8 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   classe (store, `SyncType(code, préfixe)`), ajoutée à `allEntityTypes`
   (`lib/modules/entities.dart`). Stockage, synchro et sauvegarde JSON sont alors
   automatiques. Préfixe serveur des nouveaux types : chiffre + lettre ; pris :
-  `0a` à `0t` (voir `allEntityTypes`) et `0z` (morceaux de fichiers), prochain
-  libre `0u`.
+  `0a` à `0v` (voir `allEntityTypes`) et `0z` (morceaux de fichiers), prochain
+  libre `0w`.
   Ajouter un échantillon dans `test/patrimoine_test.dart` (aller-retour JSON).
   Ne jamais changer un store, un code ou un préfixe existant.
 - Provider typé d'un repository : `final xRepositoryProvider = typedRepository(xType);`.
@@ -124,6 +124,18 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   décide. Plan de comptes : `domain/compta/accounts.dart`. Réglages et soldes de
   départ : `AccountingBook` (id = société). Une dépense qui règle une dette de
   départ porte `Expense.openingLineId`.
+- **Immobilisations et clôture** : `FixedAsset` (composant, durée, dépenses
+  d'origine ou solde de départ repris) ; plan calculé par `DepreciationPlan`
+  (`domain/compta/depreciation.dart` : différence de deux cumuls, année de
+  360 jours, dernière annuité à zéro). Les dépenses immobilisées attendent leur
+  **mise en service** (`logic/commissioning.dart`). `FiscalClosing` (un par
+  entité et par exercice) ne garde que les choix de l'utilisateur ; dotations,
+  régularisations, reprises et à-nouveaux sont recalculés
+  (`logic/closing_build.dart`, partie de `ledger_build.dart`), les contrôles
+  sont dans `closing_checks.dart`. Un exercice est **clos** par une écriture
+  sans ligne `EntryOrigin.cloture` qui prend le dernier numéro
+  (`LedgerService.close`) : jamais de réouverture, une correction est datée de
+  l'exercice ouvert. Une règle fiscale `enAttente` interdit la clôture.
 - **Échéances réelles** des prêts : `LoanOperation` (une par prêt et par mois,
   id fixe `monthId`) ; la compta n'utilise qu'elles, jamais le tableau
   théorique (`Loan.expected`, celui de la banque s'il est collé).

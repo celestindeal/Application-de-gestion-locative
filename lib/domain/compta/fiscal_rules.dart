@@ -35,13 +35,43 @@ abstract final class FiscalRules {
   /// la dépense peut passer en charge.
   static const smallEquipment = 'petit_equipement.seuil_ht';
 
-  static const _rules = [
+  /// Location meublée : amortissement annuel maximal des locaux, en centièmes
+  /// de % de leur valeur, et plafond par foyer, en centimes.
+  static const premisesMaxRate = 'lmnp.locaux.taux_max';
+  static const premisesHouseholdCap = 'lmnp.locaux.plafond_foyer';
+
+  static final _rules = [
     FiscalRule(
+      code: premisesMaxRate,
+      value: 250,
+      from: DateTime(2027),
+      status: FiscalRuleStatus.enAttente,
+      source: 'budget 2027 (location meublée)',
+      checkedOn: '2026-12-22',
+    ),
+    FiscalRule(
+      code: premisesHouseholdCap,
+      value: 1000000,
+      from: DateTime(2027),
+      status: FiscalRuleStatus.enAttente,
+      source: 'budget 2027 (location meublée)',
+      checkedOn: '2026-12-22',
+    ),
+    const FiscalRule(
       code: smallEquipment,
       value: 50000,
       source: 'BOFiP, petit matériel jusqu’à 500 € HT',
       checkedOn: '2026-12-22',
     ),
+  ];
+
+  /// Règles annoncées pour ce jour, mais pas encore confirmées.
+  static List<FiscalRule> awaiting(DateTime day) => [
+    for (final r in _rules)
+      if (r.status == FiscalRuleStatus.enAttente &&
+          (r.from == null || !day.isBefore(r.from!)) &&
+          (r.to == null || !day.isAfter(r.to!)))
+        r,
   ];
 
   static FiscalRule at(String code, DateTime day) => _rules.firstWhere(

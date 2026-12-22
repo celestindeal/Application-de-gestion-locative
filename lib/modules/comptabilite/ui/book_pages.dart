@@ -6,6 +6,8 @@ import 'package:uuid/uuid.dart';
 import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
 import '../../../domain/compta/accounts.dart';
+import '../../depenses/depenses_providers.dart';
+import '../../depenses/models/expense_category.dart';
 import '../../financement/financement_providers.dart';
 import '../../financement/models/loan.dart';
 import '../../patrimoine/models/building.dart';
@@ -38,6 +40,9 @@ class _BookSettingsPageState extends ConsumerState<BookSettingsPage> {
   bool _started = false;
   bool _loading = true;
 
+  /// Frais d'achat déjà saisis, pour montrer l'effet du choix.
+  int _feesCents = 0;
+
   @override
   void initState() {
     super.initState();
@@ -45,6 +50,7 @@ class _BookSettingsPageState extends ConsumerState<BookSettingsPage> {
   }
 
   Future<void> _load() async {
+    final expenses = await ref.read(expenseRepositoryProvider).getAll();
     final c = await ref
         .read(companyRepositoryProvider)
         .getById(widget.companyId);
@@ -59,6 +65,16 @@ class _BookSettingsPageState extends ConsumerState<BookSettingsPage> {
       _fees = b?.acquisitionFees;
       _start = b?.startDate ?? _start;
       _started = entries.any((e) => e.companyId == widget.companyId);
+      _feesCents = [
+        for (final e in expenses)
+          if (e.companyId == widget.companyId &&
+              !e.isCancelled &&
+              !e.effectiveDate.isBefore(_start))
+            for (final l in e.lines)
+              if ((l.category?.acquisition ?? false) &&
+                  l.category!.nature == ExpenseNature.charge)
+                l.amountCents,
+      ].fold(0, (t, x) => t + x);
       _loading = false;
     });
   }
@@ -177,6 +193,16 @@ class _BookSettingsPageState extends ConsumerState<BookSettingsPage> {
                     "résultat l'année de l'achat ; intégrés au bien, ils "
                     "s'amortissent sur sa durée.",
                   ),
+                  if (_feesCents > 0 && _fees != null)
+                    AppNotice(
+                      _fees == AcquisitionFees.charges
+                          ? '${Money.format(_feesCents)} de frais déjà saisis : '
+                                "ils baissent d'autant le résultat de l'année."
+                          : '${Money.format(_feesCents)} de frais déjà saisis : '
+                                'ils s\'ajoutent au coût du bien et '
+                                "n'entrent dans le résultat que par les "
+                                'amortissements.',
+                    ),
                 ],
               ),
             ),

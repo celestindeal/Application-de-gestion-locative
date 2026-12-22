@@ -159,6 +159,14 @@ class _ManualEntryPageState extends ConsumerState<ManualEntryPage> {
       );
       return;
     }
+    final year = fiscalYearOf(_date, company.fiscalYearEndMonth);
+    if (closedYears(
+      ref.read(validatedEntriesProvider).value ?? const [],
+      widget.companyId,
+    ).contains(year)) {
+      showMessage(context, "L'exercice $year est clos.", error: true);
+      return;
+    }
     final id = _existing?.id ?? const Uuid().v4();
     final e = JournalEntry(
       id: id,

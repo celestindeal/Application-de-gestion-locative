@@ -24,6 +24,13 @@ abstract final class Accounts {
   static const insuranceLoan = '616800';
   static const bankFees = '627000';
   static const interest = '661160';
+  static const construction = '231000';
+  static const depreciation = '681120';
+
+  /// Cessions et mises au rebut (plan en vigueur depuis 2025 : 657 et 757 ont
+  /// remplacé 675 et 775).
+  static const assetsSoldValue = '657000';
+  static const assetsSoldPrice = '757000';
   static const rent = '706100';
   static const rentCharges = '706200';
 
@@ -41,7 +48,7 @@ abstract final class Accounts {
     Account('213100', 'Bâtiments'),
     Account('213500', 'Agencements et travaux'),
     Account('218400', 'Mobilier et électroménager'),
-    Account('231000', 'Chantiers en cours'),
+    Account(construction, 'Chantiers en cours'),
     Account('281310', 'Amortissements des bâtiments'),
     Account('281350', 'Amortissements des agencements'),
     Account('281840', 'Amortissements du mobilier'),
@@ -74,12 +81,14 @@ abstract final class Accounts {
     Account('635120', 'Taxe foncière'),
     Account('635400', "Droits d'enregistrement"),
     Account('635800', 'Autres droits (CRL)', AccountUse.sci),
+    Account(assetsSoldValue, 'Valeur comptable des immobilisations sorties'),
     Account(interest, "Intérêts d'emprunt"),
     Account('661500', 'Intérêts des comptes courants', AccountUse.sci),
-    Account('681120', 'Dotations aux amortissements'),
+    Account(depreciation, 'Dotations aux amortissements'),
     Account('695000', 'Impôt sur les bénéfices', AccountUse.sci),
     Account(rent, 'Loyers hors charges'),
     Account(rentCharges, 'Charges facturées aux locataires'),
+    Account(assetsSoldPrice, "Produits des cessions d'immobilisations"),
   ];
 
   static final _byNumber = {for (final a in all) a.number: a};

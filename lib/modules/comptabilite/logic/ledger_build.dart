@@ -1,9 +1,11 @@
 import '../../../core/format.dart';
 import '../../../domain/compta/accounts.dart';
 import '../../../domain/compta/allocation.dart';
+import '../../../domain/compta/depreciation.dart';
 import '../../depenses/logic/text_match.dart';
 import '../../depenses/models/expense.dart';
 import '../../depenses/models/expense_category.dart';
+import '../../financement/loan_tracking.dart';
 import '../../financement/models/loan.dart';
 import '../../financement/models/loan_operation.dart';
 import '../../location/models/lease.dart';
@@ -12,8 +14,12 @@ import '../../patrimoine/models/building.dart';
 import '../../patrimoine/models/property.dart';
 import '../../societes/models/company.dart';
 import '../models/accounting_book.dart';
+import '../models/fiscal_closing.dart';
+import '../models/fixed_asset.dart';
 import '../models/journal_entry.dart';
 import 'ledger_reports.dart';
+
+part 'closing_build.dart';
 
 /// Tout ce dont la comptabilité d'une entité a besoin.
 class LedgerSources {
@@ -30,6 +36,8 @@ class LedgerSources {
     this.operations = const [],
     this.manual = const [],
     this.validated = const [],
+    this.assets = const [],
+    this.closings = const [],
     this.accepted = const {},
   });
 
@@ -49,6 +57,9 @@ class LedgerSources {
 
   /// Écritures validées, toutes entités confondues.
   final List<JournalEntry> validated;
+
+  final List<FixedAsset> assets;
+  final List<FiscalClosing> closings;
 
   /// Points acceptés par l'utilisateur, avec un motif ([LedgerIssue.id]).
   final Set<String> accepted;
@@ -85,6 +96,7 @@ class LedgerIssue {
     this.sourceId = '',
     this.suggestion,
     this.blocking = true,
+    this.date,
   });
   final String id;
   final String title;
@@ -96,14 +108,32 @@ class LedgerIssue {
   final String sourceId;
   final JournalEntry? suggestion;
   final bool blocking;
+
+  /// Jour concerné : un point de l'an prochain ne bloque pas la clôture.
+  final DateTime? date;
 }
 
 class LedgerBuild {
-  const LedgerBuild({required this.drafts, required this.issues});
+  const LedgerBuild({
+    required this.drafts,
+    required this.issues,
+    this.previews = const [],
+    this.items = const [],
+    this.capital = const [],
+    this.closedYears = const {},
+  });
 
   /// Écritures au brouillard, dans l'ordre où elles seront numérotées.
   final List<JournalEntry> drafts;
   final List<LedgerIssue> issues;
+
+  /// Écritures de clôture datées de plus tard : à voir, pas à valider.
+  final List<JournalEntry> previews;
+  final List<ClosingItem> items;
+
+  /// Dépenses immobilisées qui attendent leur mise en service.
+  final List<CapitalLine> capital;
+  final Set<int> closedYears;
 }
 
 /// Exercice d'une date : l'année de sa clôture.
@@ -133,6 +163,20 @@ class _Builder {
   final LedgerSources s;
   final _all = <JournalEntry>[];
   final _issues = <LedgerIssue>[];
+  final items = <ClosingItem>[];
+  final capital = <CapitalLine>[];
+  final _previews = <JournalEntry>[];
+  late final _closed = closedYears(s.validated, s.company.id);
+  late final _closings = [
+    for (final c in s.closings)
+      if (c.companyId == s.company.id) c,
+  ];
+  late final _activeByKey = {
+    for (final e in activeEntries(
+      s.validated.where((e) => e.companyId == s.company.id),
+    ))
+      e.originKey: e,
+  };
 
   AccountingBook get book => s.book;
   bool get sci => book.isSci;
@@ -163,6 +207,7 @@ class _Builder {
     String sourceId = '',
     JournalEntry? suggestion,
     bool blocking = true,
+    DateTime? date,
   }) {
     if (s.accepted.contains(id)) return;
     _issues.add(
@@ -175,6 +220,7 @@ class _Builder {
         sourceId: sourceId,
         suggestion: suggestion,
         blocking: blocking,
+        date: date,
       ),
     );
   }
@@ -246,20 +292,30 @@ class _Builder {
     _rents();
     _deposits();
     _loans();
+    _assets();
+    _closingEntries();
     for (final m in s.manual) {
       if (m.companyId == s.company.id) _all.add(m);
     }
     final drafts = _pending();
     if (sci) _partners(drafts);
-    return LedgerBuild(drafts: drafts, issues: _issues);
+    return LedgerBuild(
+      drafts: drafts,
+      issues: _issues,
+      previews: _previews,
+      items: items,
+      capital: capital,
+      closedYears: _closed,
+    );
   }
 
   /// Le compte courant d'un associé n'est jamais débiteur.
   void _partners(List<JournalEntry> drafts) {
     final balances = auxiliaryBalances([
       for (final e in s.validated)
-        if (e.companyId == s.company.id) e,
-      ...drafts,
+        if (e.companyId == s.company.id && e.origin != EntryOrigin.aNouveau) e,
+      for (final e in drafts)
+        if (e.origin != EntryOrigin.aNouveau) e,
     ], Accounts.partners);
     for (final b in balances.entries) {
       if (b.value.cents <= 0) continue;
@@ -274,11 +330,14 @@ class _Builder {
 
   /// Retire ce qui est déjà validé et signale les écarts avec les sources.
   List<JournalEntry> _pending() {
-    final mine = s.validated.where((e) => e.companyId == s.company.id);
-    final active = {for (final e in activeEntries(mine)) e.originKey: e};
+    final active = _activeByKey;
     final built = {for (final e in _all) e.originKey: e};
     for (final e in active.values) {
-      if (e.origin == EntryOrigin.manuelle) continue;
+      if (e.origin == EntryOrigin.manuelle || e.origin == EntryOrigin.cloture) {
+        continue;
+      }
+      // Figées avec l'exercice.
+      if (_closed.contains(e.fiscalYear) && e.origin.isClosing) continue;
       final now = built[e.originKey];
       if (now != null && now.sameAs(e)) continue;
       _issue(
@@ -294,19 +353,62 @@ class _Builder {
       );
     }
     int rank(JournalEntry e) => switch (e.origin) {
-      EntryOrigin.ouverture => 0,
-      EntryOrigin.interetsCourus => 1,
+      EntryOrigin.ouverture || EntryOrigin.aNouveau => 0,
+      EntryOrigin.interetsCourus || EntryOrigin.extourne => 1,
+      EntryOrigin.miseEnService => 3,
+      EntryOrigin.dotation || EntryOrigin.regularisation => 4,
+      EntryOrigin.sortie => 5,
       _ => 2,
     };
-    return [
-      for (final e in _all)
-        if (!active.containsKey(e.originKey)) e,
-    ]..sort((a, b) {
+    final drafts = <JournalEntry>[];
+    for (final e in _all) {
+      if (active.containsKey(e.originKey)) continue;
+      if (_closed.contains(e.fiscalYear)) {
+        _late(e);
+      } else if (e.origin.isClosing && _future(e.date)) {
+        _previews.add(e);
+      } else {
+        drafts.add(e);
+      }
+    }
+    return drafts..sort((a, b) {
       final d = a.date.compareTo(b.date);
       if (d != 0) return d;
       final r = rank(a).compareTo(rank(b));
       return r != 0 ? r : a.originKey.compareTo(b.originKey);
     });
+  }
+
+  /// Une opération arrivée après la clôture se corrige sur l'exercice ouvert.
+  void _late(JournalEntry e) {
+    final day = _yearStart(_openYear);
+    final manual = e.origin == EntryOrigin.manuelle;
+    _issue(
+      'clos:${e.originKey}:${e.debitCents}',
+      '${e.label} · ${Dates.day(e.date)}',
+      "L'exercice ${e.fiscalYear} est clos. "
+          "${manual ? 'Changez la date de cette écriture.' : 'Elle peut être '
+                    'comptée au ${Dates.day(day)}, avec une note.'}",
+      kind: manual ? IssueKind.corriger : IssueKind.proposer,
+      route: manual
+          ? '/comptabilite/${s.company.id}/ecriture?modifier=${e.id}'
+          : null,
+      suggestion: manual
+          ? null
+          : JournalEntry(
+              id: e.id,
+              companyId: e.companyId,
+              fiscalYear: _openYear,
+              journal: e.journal,
+              date: day,
+              piece: e.piece,
+              label: e.label,
+              lines: e.lines,
+              origin: e.origin,
+              note: "Concerne l'exercice clos ${e.fiscalYear}",
+            ),
+      date: day,
+    );
   }
 
   // ---- Soldes de départ ----------------------------------------------------
@@ -413,6 +515,7 @@ class _Builder {
 
   void _expenses() {
     var toComplete = 0;
+    DateTime? firstIncomplete;
     final mine =
         s.expenses
             .where((e) => e.companyId == s.company.id && !e.isCancelled)
@@ -426,6 +529,7 @@ class _Builder {
       if (e.effectiveDate.isBefore(start)) continue;
       if (e.state == ExpenseState.aCompleter) {
         toComplete++;
+        firstIncomplete ??= e.effectiveDate;
         continue;
       }
       try {
@@ -442,6 +546,7 @@ class _Builder {
           kind: b.kind,
           route: '/depenses/${e.id}',
           sourceId: e.id,
+          date: e.effectiveDate,
         );
       }
     }
@@ -451,6 +556,7 @@ class _Builder {
         '$toComplete dépense${toComplete > 1 ? 's' : ''} à compléter',
         "Une dépense incomplète n'entre pas en comptabilité.",
         route: '/depenses?onglet=completer',
+        date: firstIncomplete,
       );
     }
     if (!book.openingDone) return;
@@ -627,12 +733,6 @@ class _Builder {
               'passent en charges ou dans le coût du bien.',
             );
           }
-          if (book.acquisitionFees == AcquisitionFees.immobilisation) {
-            throw const _Blocked(
-              "Frais d'achat à intégrer au coût du bien : prévu avec les "
-              'immobilisations (lot 3).',
-            );
-          }
         }
         if (l.buildingId != null && !_buildingIds.contains(l.buildingId)) {
           throw const _Blocked(
@@ -640,7 +740,8 @@ class _Builder {
             'un projet pas encore acheté.',
           );
         }
-        final account = sci ? c.accountSci ?? c.account : c.account;
+        final account =
+            _capitalAccount(l) ?? (sci ? c.accountSci ?? c.account : c.account);
         final personal = account == Accounts.partners;
         return EntryLine.signed(
           account,
@@ -774,6 +875,7 @@ class _Builder {
           kind: IssueKind.confirmer,
           route: '/location?onglet=loyers',
           sourceId: p.id,
+          date: p.paymentDate,
         );
         continue;
       }
@@ -795,6 +897,7 @@ class _Builder {
                 "et notez la date d'encaissement du dépôt sur le bail s'il est "
                 'compris.',
             route: '/location?onglet=loyers',
+            date: p.paymentDate,
           );
           continue;
         }
@@ -1023,14 +1126,16 @@ class _Builder {
                   o.date.month == d.month,
             ),
           )
-          .length;
-      if (waiting > 0) {
+          .toList();
+      if (waiting.isNotEmpty) {
         _issue(
           'echeances:${loan.id}',
-          '${loan.label} : $waiting échéance${waiting > 1 ? 's' : ''} à '
+          '${loan.label} : ${waiting.length} '
+              'échéance${waiting.length > 1 ? 's' : ''} à '
               'confirmer',
           'Seules les échéances réellement prélevées sont comptabilisées.',
           route: '/emprunts/${loan.id}',
+          date: waiting.first,
         );
       }
       final opened = book.opening.any(
