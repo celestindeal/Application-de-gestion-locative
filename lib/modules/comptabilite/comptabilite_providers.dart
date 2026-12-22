@@ -74,6 +74,7 @@ final ledgerProvider = Provider.family<Ledger?, String>((ref, companyId) {
   final validated = ref.watch(validatedEntriesProvider).value;
   final assets = ref.watch(assetsProvider).value;
   final closings = ref.watch(closingsProvider).value;
+  final books = ref.watch(booksProvider).value;
   final accepted = ref.watch(dismissalsProvider).value;
   if (company == null ||
       book == null ||
@@ -88,6 +89,7 @@ final ledgerProvider = Provider.family<Ledger?, String>((ref, companyId) {
       validated == null ||
       assets == null ||
       closings == null ||
+      books == null ||
       accepted == null) {
     return null;
   }
@@ -106,6 +108,7 @@ final ledgerProvider = Provider.family<Ledger?, String>((ref, companyId) {
     validated: validated,
     assets: assets,
     closings: closings,
+    books: books,
     accepted: {for (final a in accepted) a.id},
   );
   final build = buildLedger(sources);
@@ -141,6 +144,7 @@ final ledgerServiceProvider = Provider<LedgerService>((ref) {
       validated: await ref.read(entryRepositoryProvider).getAll(),
       assets: await ref.read(assetRepositoryProvider).getAll(),
       closings: await ref.read(closingRepositoryProvider).getAll(),
+      books: await ref.read(bookRepositoryProvider).getAll(),
       accepted: {
         for (final a in await ref.read(dismissalRepositoryProvider).getAll())
           a.id,

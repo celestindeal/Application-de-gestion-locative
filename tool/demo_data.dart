@@ -1,5 +1,6 @@
 import 'package:gestion_locative/data/entity.dart';
 import 'package:gestion_locative/data/providers.dart';
+import 'package:gestion_locative/domain/compta/lmnp_tax.dart';
 import 'package:gestion_locative/modules/financement/models/loan_operation.dart';
 import 'package:gestion_locative/modules/comptabilite/models/journal_entry.dart';
 import 'package:gestion_locative/modules/comptabilite/models/accounting_book.dart';
@@ -499,7 +500,66 @@ Future<void> seedDemoData(ProviderContainer container, {DateTime? now}) async {
       startDate: start,
       ownerName: 'Alex Morel',
       openingDone: true,
+      deferred: [TaxStock(year: y - 1, cents: 90000)],
+      deficits: [TaxStock(year: y - 2, cents: 120000)],
+      opening: const [
+        OpeningLine(
+          id: 'perso-terrain',
+          account: '211500',
+          label: 'Terrain Bellevue',
+          debitCents: 1500000,
+          buildingId: 'bellevue',
+        ),
+        OpeningLine(
+          id: 'perso-murs',
+          account: '213100',
+          label: 'Murs Bellevue',
+          debitCents: 9000000,
+          buildingId: 'bellevue',
+        ),
+        OpeningLine(
+          id: 'perso-capital',
+          account: '101000',
+          label: 'Capital',
+          creditCents: 10500000,
+        ),
+      ],
     ),
+    for (final (id, account, label, cents) in const [
+      ('perso-terrain', '211500', 'Terrain Bellevue', 1500000),
+      ('perso-murs', '213100', 'Murs Bellevue', 9000000),
+    ])
+      FixedAsset(
+        id: 'immo-$id',
+        companyId: Company.personalId,
+        buildingId: 'bellevue',
+        account: account,
+        label: label,
+        valueCents: cents,
+        acquiredOn: start,
+        inServiceOn: start,
+        years: account == '213100' ? 30 : 0,
+        openingLineId: id,
+      ),
+    for (final (id, account, label, cents, place) in const [
+      ('loyers', '706100', 'Loyers de l’année', -780000, 'bellevue'),
+      ('entretien', '615200', 'Entretien', 410000, 'bellevue'),
+      ('compta', '622600', 'Honoraires du comptable', 48000, null),
+    ])
+      JournalEntry(
+        id: 'perso-$id',
+        companyId: Company.personalId,
+        fiscalYear: y,
+        journal: JournalCode.od,
+        date: start,
+        label: label,
+        origin: EntryOrigin.manuelle,
+        originId: 'perso-$id',
+        lines: [
+          EntryLine.signed(account, cents, buildingId: place),
+          EntryLine.signed('108000', -cents, buildingId: place),
+        ],
+      ),
     FixedAsset(
       id: 'immo-terrain',
       companyId: 'sci',

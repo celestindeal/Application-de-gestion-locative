@@ -2,6 +2,7 @@ import '../../../core/format.dart';
 import '../../../data/entity.dart';
 import '../../../data/entity_type.dart';
 import '../../../data/sync/sync_queue.dart';
+import '../../../domain/compta/lmnp_tax.dart';
 import '../../societes/models/company.dart';
 
 /// Régimes gérés. Les autres sont bloqués, jamais simulés.
@@ -111,6 +112,9 @@ class AccountingBook implements Entity {
     this.acquisitionFees,
     this.openingDone = false,
     this.opening = const [],
+    this.household = '',
+    this.deferred = const [],
+    this.deficits = const [],
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
@@ -130,6 +134,13 @@ class AccountingBook implements Entity {
   /// Soldes de départ relus (ou activité nouvelle, sans solde).
   final bool openingDone;
   final List<OpeningLine> opening;
+
+  /// Foyer fiscal (LMNP) : les entités du même foyer partagent les plafonds.
+  final String household;
+
+  /// Reports fiscaux au départ : amortissements différés et déficits.
+  final List<TaxStock> deferred;
+  final List<TaxStock> deficits;
   final DateTime createdAt;
 
   bool get isSci => regime == BookRegime.sciIs;
@@ -147,6 +158,9 @@ class AccountingBook implements Entity {
         acquisitionFees: acquisitionFees,
         openingDone: openingDone ?? this.openingDone,
         opening: opening ?? this.opening,
+        household: household,
+        deferred: deferred,
+        deficits: deficits,
         createdAt: createdAt,
       );
 
@@ -160,6 +174,9 @@ class AccountingBook implements Entity {
     'acquisitionFees': acquisitionFees?.name,
     'openingDone': openingDone,
     'opening': opening.map((l) => l.toJson()).toList(),
+    'household': household,
+    'deferred': deferred.map((s) => s.toJson()).toList(),
+    'deficits': deficits.map((s) => s.toJson()).toList(),
     'createdAt': createdAt.toIso8601String(),
   };
 
@@ -183,9 +200,17 @@ class AccountingBook implements Entity {
       for (final l in (j['opening'] as List?) ?? const [])
         OpeningLine.fromJson((l as Map).cast<String, Object?>()),
     ],
+    household: j['household'] as String? ?? '',
+    deferred: _stocks(j['deferred']),
+    deficits: _stocks(j['deficits']),
     createdAt: Dates.tryParseIso(j['createdAt']),
   );
 }
+
+List<TaxStock> _stocks(Object? l) => [
+  for (final s in (l as List?) ?? const [])
+    TaxStock.fromJson((s as Map).cast<String, Object?>()),
+];
 
 const accountingBookType = EntityType<AccountingBook>(
   store: 'accounting_books',

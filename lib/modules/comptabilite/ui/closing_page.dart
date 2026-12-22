@@ -11,6 +11,7 @@ import '../../patrimoine/models/building.dart';
 import '../../patrimoine/patrimoine_providers.dart';
 import '../comptabilite_providers.dart';
 import '../logic/closing_checks.dart';
+import '../logic/fiscal_build.dart';
 import '../logic/ledger_build.dart';
 import '../logic/ledger_reports.dart';
 import '../models/fiscal_closing.dart';
@@ -67,6 +68,7 @@ class ClosingPage extends ConsumerWidget {
     final checks = closingChecks(s, ledger.build, year);
     final entries = yearEntries(s, ledger.build, year);
     final result = summarize(entries).total;
+    final fiscal = fiscalYears(s, ledger.build, year).lastOrNull;
     final unavailable = closingUnavailable(s, ledger.build, year);
     final items = ledger.build.items.where((i) => i.year == year).toList();
     final blocking = checks.where((c) => c.blocking).length;
@@ -230,11 +232,28 @@ class ClosingPage extends ConsumerWidget {
             issues(7),
           ]),
           step(8, 'Résultat fiscal', [
-            AppHint(
-              s.book.isSci
-                  ? "Impôt sur les sociétés et liasse : pas encore dans l'application."
-                  : "Report des amortissements et liasse : pas encore dans l'application.",
-            ),
+            if (fiscal == null)
+              const AppHint(
+                "Impôt sur les sociétés et liasse : pas encore dans l'application.",
+              )
+            else
+              AppListRow(
+                first: true,
+                icon: AppIcons.simulation,
+                title: fiscal.result.newDeficitCents > 0
+                    ? 'Déficit à reporter'
+                    : 'Bénéfice imposable',
+                subtitle: 'Voir le calcul et la déclaration',
+                trailing: AmountText(
+                  Money.format(
+                    fiscal.result.newDeficitCents > 0
+                        ? fiscal.result.newDeficitCents
+                        : fiscal.result.taxableCents,
+                  ),
+                ),
+                onTap: () =>
+                    context.go('/comptabilite/$companyId/fiscal?annee=$year'),
+              ),
             issues(8),
           ]),
           step(9, 'Derniers contrôles', [

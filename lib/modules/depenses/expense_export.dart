@@ -77,6 +77,27 @@ Future<({Uint8List zip, List<String> missing})> buildExpensesZip(
   required Future<Uint8List> Function(String id) readFile,
 }) async {
   final archive = Archive();
+  final missing = await addExpenses(
+    archive,
+    expenses,
+    company: company,
+    place: place,
+    receipts: receipts,
+    readFile: readFile,
+  );
+  return (zip: ZipEncoder().encodeBytes(archive), missing: missing);
+}
+
+/// Ajoute à une archive le tableau des dépenses et leurs justificatifs.
+/// Renvoie les justificatifs introuvables.
+Future<List<String>> addExpenses(
+  Archive archive,
+  List<Expense> expenses, {
+  required String Function(String id) company,
+  required String Function(ExpenseLine) place,
+  required Map<String, Receipt> receipts,
+  required Future<Uint8List> Function(String id) readFile,
+}) async {
   void add(String name, List<int> bytes) =>
       archive.addFile(ArchiveFile.bytes(name, bytes));
   add(
@@ -125,5 +146,5 @@ Future<({Uint8List zip, List<String> missing})> buildExpensesZip(
   if (missing.isNotEmpty) {
     add('justificatifs manquants.txt', utf8.encode(missing.join('\r\n')));
   }
-  return (zip: ZipEncoder().encodeBytes(archive), missing: missing);
+  return missing;
 }

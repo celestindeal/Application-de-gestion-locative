@@ -175,6 +175,11 @@ class _LedgerPageState extends ConsumerState<LedgerPage> {
                 label: 'Immobilisations',
               ),
               AppMenuItem(
+                value: 'fiscal',
+                icon: AppIcons.simulation,
+                label: 'Impôt et déclaration',
+              ),
+              AppMenuItem(
                 value: 'cloture',
                 icon: AppIcons.done,
                 label: "Clôture de l'exercice",
@@ -298,7 +303,7 @@ class _SummaryTab extends ConsumerWidget {
               '${closed ? 'Exercice $year clos et verrouillé. ' : 'Année $year, au '
                         'fil de l’eau : les amortissements et les '
                         'régularisations de fin d’année se préparent dans '
-                        'Clôture, l’impôt viendra ensuite. '}'
+                        'Clôture, l’impôt dans Impôt et déclaration. '}'
               '$done écriture${done > 1 ? 's' : ''} '
               'validée${done > 1 ? 's' : ''}, $drafts au brouillard.',
             ),

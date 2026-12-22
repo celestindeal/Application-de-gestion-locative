@@ -6,6 +6,7 @@ import 'ui/assets_page.dart';
 import 'ui/book_pages.dart';
 import 'ui/closing_page.dart';
 import 'ui/commission_page.dart';
+import 'ui/fiscal_page.dart';
 import 'ui/ledger_page.dart';
 import 'ui/manual_entry_page.dart';
 
@@ -49,6 +50,14 @@ final comptabiliteModule = AppModule(
               path: 'cloture',
               builder: (_, s) =>
                   ClosingPage(companyId: s.pathParameters['id']!),
+            ),
+            GoRoute(
+              path: 'fiscal',
+              builder: (_, s) => FiscalPage(
+                companyId: s.pathParameters['id']!,
+                year: int.tryParse(s.uri.queryParameters['annee'] ?? ''),
+                tab: s.uri.queryParameters['onglet'],
+              ),
             ),
             GoRoute(
               path: 'immobilisations',

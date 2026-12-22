@@ -38,7 +38,9 @@ class LedgerSources {
     this.validated = const [],
     this.assets = const [],
     this.closings = const [],
+    this.books = const [],
     this.accepted = const {},
+    this.forecastUntil,
   });
 
   final Company company;
@@ -61,8 +63,37 @@ class LedgerSources {
   final List<FixedAsset> assets;
   final List<FiscalClosing> closings;
 
+  /// Réglages de toutes les entités : celles du même foyer partagent des
+  /// plafonds.
+  final List<AccountingBook> books;
+
   /// Points acceptés par l'utilisateur, avec un motif ([LedgerIssue.id]).
   final Set<String> accepted;
+
+  /// Compte aussi les amortissements des exercices ouverts jusqu'à celui-ci,
+  /// même si leur clôture n'est pas commencée : pour une estimation.
+  final int? forecastUntil;
+
+  LedgerSources copyWith({Set<String>? accepted, int? forecastUntil}) =>
+      LedgerSources(
+        company: company,
+        book: book,
+        today: today,
+        buildings: buildings,
+        lots: lots,
+        expenses: expenses,
+        leases: leases,
+        payments: payments,
+        loans: loans,
+        operations: operations,
+        manual: manual,
+        validated: validated,
+        assets: assets,
+        closings: closings,
+        books: books,
+        accepted: accepted ?? this.accepted,
+        forecastUntil: forecastUntil ?? this.forecastUntil,
+      );
 }
 
 enum IssueKind {

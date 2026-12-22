@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
 import '../../../domain/compta/accounts.dart';
+import '../../../domain/compta/lmnp_tax.dart';
 import '../../depenses/depenses_providers.dart';
 import '../../depenses/models/expense_category.dart';
 import '../../financement/financement_providers.dart';
@@ -32,6 +33,9 @@ class BookSettingsPage extends ConsumerStatefulWidget {
 class _BookSettingsPageState extends ConsumerState<BookSettingsPage> {
   final _form = GlobalKey<FormState>();
   final _owner = TextEditingController();
+  final _household = TextEditingController();
+  List<TaxStock> _deferred = const [];
+  List<TaxStock> _deficits = const [];
   Company? _company;
   AccountingBook? _book;
   TreasuryMode _treasury = TreasuryMode.exploitant108;
@@ -61,6 +65,9 @@ class _BookSettingsPageState extends ConsumerState<BookSettingsPage> {
       _company = c;
       _book = b;
       _owner.text = b?.ownerName ?? c?.managerName ?? '';
+      _household.text = b?.household ?? '';
+      _deferred = b?.deferred ?? const [];
+      _deficits = b?.deficits ?? const [];
       _treasury = b?.treasury ?? _treasury;
       _fees = b?.acquisitionFees;
       _start = b?.startDate ?? _start;
@@ -82,6 +89,7 @@ class _BookSettingsPageState extends ConsumerState<BookSettingsPage> {
   @override
   void dispose() {
     _owner.dispose();
+    _household.dispose();
     super.dispose();
   }
 
@@ -100,6 +108,9 @@ class _BookSettingsPageState extends ConsumerState<BookSettingsPage> {
             acquisitionFees: _fees,
             openingDone: _book?.openingDone ?? false,
             opening: _book?.opening ?? const [],
+            household: sci ? '' : _household.text.trim(),
+            deferred: sci ? const [] : _deferred,
+            deficits: sci ? const [] : _deficits,
             createdAt: _book?.createdAt,
           ),
         );
@@ -203,9 +214,162 @@ class _BookSettingsPageState extends ConsumerState<BookSettingsPage> {
                                 "n'entrent dans le résultat que par les "
                                 'amortissements.',
                     ),
+                  if (!sci) ...[
+                    const SizedBox(height: AppSpace.m),
+                    AppTextField(
+                      controller: _household,
+                      label: 'Foyer fiscal',
+                      helper:
+                          'Même nom pour les entités déclarées ensemble : elles '
+                          'partagent les seuils. Vide si vous êtes seul.',
+                    ),
+                    _StocksField(
+                      title: 'Amortissements différés au départ',
+                      hint:
+                          "Ce que l'ancienne liasse a mis de côté, année par "
+                          'année.',
+                      stocks: _deferred,
+                      onChanged: (v) => setState(() => _deferred = v),
+                    ),
+                    _StocksField(
+                      title: 'Déficits meublés au départ',
+                      hint: 'Déficits des années passées pas encore utilisés.',
+                      stocks: _deficits,
+                      onChanged: (v) => setState(() => _deficits = v),
+                    ),
+                  ],
                 ],
               ),
             ),
+    );
+  }
+}
+
+/// Reports fiscaux par année, modifiables.
+class _StocksField extends StatelessWidget {
+  const _StocksField({
+    required this.title,
+    required this.hint,
+    required this.stocks,
+    required this.onChanged,
+  });
+  final String title;
+  final String hint;
+  final List<TaxStock> stocks;
+  final ValueChanged<List<TaxStock>> onChanged;
+
+  @override
+  Widget build(BuildContext context) => AppSection(
+    title: title,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppHint(hint),
+        for (final s in stocks)
+          AppListRow(
+            title: '${s.year}',
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AmountText(Money.format(s.cents)),
+                IconButton(
+                  tooltip: 'Supprimer',
+                  icon: const Icon(AppIcons.delete),
+                  onPressed: () => onChanged([
+                    for (final x in stocks)
+                      if (x != s) x,
+                  ]),
+                ),
+              ],
+            ),
+          ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            icon: const Icon(AppIcons.add),
+            label: const Text('Ajouter une année'),
+            onPressed: () async {
+              final s = await showDialog<TaxStock>(
+                context: context,
+                builder: (_) => _StockDialog(title: title),
+              );
+              if (s == null) return;
+              onChanged(
+                [
+                  for (final x in stocks)
+                    if (x.year != s.year) x,
+                  s,
+                ]..sort((a, b) => a.year - b.year),
+              );
+            },
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _StockDialog extends StatefulWidget {
+  const _StockDialog({required this.title});
+  final String title;
+
+  @override
+  State<_StockDialog> createState() => _StockDialogState();
+}
+
+class _StockDialogState extends State<_StockDialog> {
+  final _year = TextEditingController();
+  final _amount = TextEditingController();
+
+  @override
+  void dispose() {
+    _year.dispose();
+    _amount.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final year = int.tryParse(_year.text.trim()) ?? 0;
+    final cents = Money.parse(_amount.text) ?? 0;
+    return AlertDialog(
+      title: Text(widget.title),
+      content: SizedBox(
+        width: AppSize.reading,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppTextField(
+              controller: _year,
+              label: "Année d'origine",
+              keyboardType: TextInputType.number,
+              onChanged: (_) => setState(() {}),
+            ),
+            AppTextField(
+              controller: _amount,
+              label: 'Montant restant',
+              suffixText: '€',
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Annuler'),
+        ),
+        FilledButton(
+          onPressed: year < 1990 || year > DateTime.now().year || cents <= 0
+              ? null
+              : () =>
+                    Navigator.pop(context, TaxStock(year: year, cents: cents)),
+          child: const Text('Ajouter'),
+        ),
+      ],
     );
   }
 }

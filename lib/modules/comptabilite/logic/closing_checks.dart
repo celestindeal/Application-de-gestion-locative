@@ -7,6 +7,7 @@ import '../../depenses/logic/text_match.dart';
 import '../../depenses/models/expense.dart';
 import '../models/fiscal_closing.dart';
 import '../models/journal_entry.dart';
+import 'fiscal_build.dart';
 import 'ledger_build.dart';
 import 'ledger_reports.dart';
 
@@ -177,15 +178,7 @@ List<LedgerIssue> closingChecks(LedgerSources s, LedgerBuild b, int year) {
   }
 
   // ---- Avertissements
-  if (!s.book.isSci) {
-    add(
-      'fiscal:$company:$year',
-      'Résultat fiscal pas encore calculé',
-      "Le calcul de l'impôt et la liasse arrivent avec le lot 4. Une clôture "
-          'est définitive : mieux vaut les attendre.',
-      blocking: false,
-    );
-  }
+  out.addAll(fiscalChecks(s, b, year));
   if (balance(Accounts.construction) != 0) {
     add(
       'chantier:$company:$year:${balance(Accounts.construction)}',

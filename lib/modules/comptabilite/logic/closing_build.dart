@@ -291,6 +291,7 @@ extension _Closing on _Builder {
     if (contra != null) {
       final years = {
         for (final c in _closings) c.year,
+        for (var y = _openYear; y <= (s.forecastUntil ?? 0); y++) y,
         ?exitYear,
       }.where((y) => !_closed.contains(y)).toList()..sort();
       for (final y in years) {

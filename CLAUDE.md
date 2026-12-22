@@ -136,6 +136,22 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   sans ligne `EntryOrigin.cloture` qui prend le dernier numéro
   (`LedgerService.close`) : jamais de réouverture, une correction est datée de
   l'exercice ouvert. Une règle fiscale `enAttente` interdit la clôture.
+- **Résultat fiscal LMNP** : calcul pur `domain/compta/lmnp_tax.dart`
+  (`computeLmnp`), alimenté par `logic/fiscal_build.dart` (`fiscalYears` : chaque
+  année part des reports de la précédente, reports de départ et foyer dans
+  `AccountingBook`, choix de l'année dans `FiscalClosing`). Distinct du résultat
+  comptable : aucun plafond fiscal ne touche une écriture. La clôture le fige
+  dans `JournalEntry.data['lmnp']`. La part d'amortissement refusée se répartit
+  entre les biens selon BOI-BIC-AMT-20-40-10-20 § 100. Cession, LMP : bloqués.
+  Règles annoncées (2027) : simulées via `FiscalRules.find`, clôture refusée.
+  `LedgerSources.forecastUntil` ajoute les amortissements d'une année dont la
+  clôture n'est pas commencée (estimation).
+- **Liasse et dossier annuel** : cases par millésime dans
+  `domain/compta/tax_forms.dart` (à revérifier chaque année sur les formulaires
+  officiels ; clé stable, seul le code change), remplies par
+  `logic/tax_return.dart` (un compte sans case est signalé). FEC : `fec.dart`.
+  États PDF, tableurs et ZIP : `annual_report.dart`. Écran
+  `/comptabilite/:id/fiscal?annee=&onglet=`.
 - **Échéances réelles** des prêts : `LoanOperation` (une par prêt et par mois,
   id fixe `monthId`) ; la compta n'utilise qu'elles, jamais le tableau
   théorique (`Loan.expected`, celui de la banque s'il est collé).

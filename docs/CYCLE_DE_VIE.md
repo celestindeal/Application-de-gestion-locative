@@ -191,6 +191,9 @@ Partie double sous le capot, saisie simple à l'écran (voir REFONTE §2.6) :
 - ✅ `FiscalClosing` (`0v`) : préparation de la clôture (régularisations
   écartées ou ajoutées, soldes de la banque) ; l'exercice est clos par une
   écriture de clôture, sans retour possible.
+- ✅ Résultat fiscal LMNP : limite d'amortissement, amortissements différés et
+  déficits suivis par année, liasse préparatoire case par case (2033-A à C),
+  FEC et dossier annuel (PDF, tableurs, ZIP). Impôt sur les sociétés : à venir.
 - `BankAccount`, `BankTransaction` (préfixes à prendre) : import CSV/OFX,
   rapprochement avec les écritures prévues.
 - À l'acte, `Acquisition` produit l'écriture d'immobilisation (prix, frais).

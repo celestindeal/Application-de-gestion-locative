@@ -80,6 +80,9 @@ class FiscalClosing implements Entity {
     this.loanBalances = const {},
     this.bankCents,
     this.rulesCheckedOn,
+    this.generalInLimit,
+    this.deficitsFirst = false,
+    this.otherIncomeCents,
     DateTime? createdAt,
   }) : id = idFor(companyId, year),
        createdAt = createdAt ?? DateTime.now();
@@ -107,6 +110,17 @@ class FiscalClosing implements Entity {
 
   /// Règles fiscales relues par l'utilisateur.
   final DateTime? rulesCheckedOn;
+
+  /// LMNP : les frais généraux réduisent la limite d'amortissement (null :
+  /// choix pas encore fait).
+  final bool? generalInLimit;
+
+  /// Utiliser les déficits avant les amortissements différés.
+  final bool deficitsFirst;
+
+  /// Autres revenus d'activité du foyer, pour surveiller le statut
+  /// professionnel.
+  final int? otherIncomeCents;
   final DateTime createdAt;
 
   FiscalClosing copyWith({
@@ -115,6 +129,9 @@ class FiscalClosing implements Entity {
     Map<String, int>? loanBalances,
     int? Function()? bankCents,
     DateTime? Function()? rulesCheckedOn,
+    bool? generalInLimit,
+    bool? deficitsFirst,
+    int? otherIncomeCents,
   }) => FiscalClosing(
     companyId: companyId,
     year: year,
@@ -125,6 +142,9 @@ class FiscalClosing implements Entity {
     rulesCheckedOn: rulesCheckedOn == null
         ? this.rulesCheckedOn
         : rulesCheckedOn(),
+    generalInLimit: generalInLimit ?? this.generalInLimit,
+    deficitsFirst: deficitsFirst ?? this.deficitsFirst,
+    otherIncomeCents: otherIncomeCents ?? this.otherIncomeCents,
     createdAt: createdAt,
   );
 
@@ -140,6 +160,9 @@ class FiscalClosing implements Entity {
     'rulesCheckedOn': rulesCheckedOn == null
         ? null
         : Dates.isoDate(rulesCheckedOn!),
+    'generalInLimit': generalInLimit,
+    'deficitsFirst': deficitsFirst,
+    'otherIncomeCents': otherIncomeCents,
     'createdAt': createdAt.toIso8601String(),
   };
 
@@ -157,6 +180,9 @@ class FiscalClosing implements Entity {
     },
     bankCents: (j['bankCents'] as num?)?.toInt(),
     rulesCheckedOn: Dates.tryParseIso(j['rulesCheckedOn']),
+    generalInLimit: j['generalInLimit'] as bool?,
+    deficitsFirst: j['deficitsFirst'] as bool? ?? false,
+    otherIncomeCents: (j['otherIncomeCents'] as num?)?.toInt(),
     createdAt: Dates.tryParseIso(j['createdAt']),
   );
 }

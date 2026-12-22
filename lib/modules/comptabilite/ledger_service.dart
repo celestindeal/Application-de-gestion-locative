@@ -7,6 +7,7 @@ import '../../data/sync/sync_remote.dart';
 import '../../data/sync/sync_service.dart';
 import '../depenses/models/expense.dart';
 import 'logic/closing_checks.dart';
+import 'logic/fiscal_build.dart';
 import 'logic/ledger_build.dart';
 import 'models/journal_entry.dart';
 
@@ -153,6 +154,11 @@ class LedgerService {
       if (buildLedger(sources).drafts.any((d) => !d.date.isAfter(end))) {
         continue;
       }
+      final fiscal = fiscalYears(
+        sources,
+        buildLedger(sources),
+        year,
+      ).lastOrNull;
       final marker =
           JournalEntry(
             id: 'cloture',
@@ -165,6 +171,13 @@ class LedgerService {
             origin: EntryOrigin.cloture,
             originId: '$year',
             note: 'Empreinte ${fingerprint(entries)}',
+            data: fiscal == null
+                ? null
+                : {
+                    'lmnp': fiscal.result.toJson(),
+                    'generalInLimit': fiscal.input.generalInLimit,
+                    'deficitsFirst': fiscal.input.deficitsFirst,
+                  },
           ).validated(
             nextNumber(sources.validated, companyId, year),
             DateTime.now(),

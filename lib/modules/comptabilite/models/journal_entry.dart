@@ -165,6 +165,7 @@ class JournalEntry implements Entity {
     this.reversesId = '',
     this.validatedAt,
     this.note = '',
+    this.data,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
@@ -189,6 +190,9 @@ class JournalEntry implements Entity {
   final String reversesId;
   final DateTime? validatedAt;
   final String note;
+
+  /// Résultat figé à la clôture (seulement sur l'écriture de clôture).
+  final Map<String, Object?>? data;
   final DateTime createdAt;
 
   bool get isValidated => number != null;
@@ -248,6 +252,7 @@ class JournalEntry implements Entity {
     reversesId: reversesId,
     validatedAt: at,
     note: note,
+    data: data,
     createdAt: createdAt,
   );
 
@@ -302,6 +307,8 @@ class JournalEntry implements Entity {
     'reversesId': reversesId,
     'validatedAt': validatedAt?.toIso8601String(),
     'note': note,
+    // Absent plutôt que nul : l'empreinte des anciennes écritures ne bouge pas.
+    if (data != null) 'data': data,
     'createdAt': createdAt.toIso8601String(),
   };
 
@@ -331,6 +338,7 @@ class JournalEntry implements Entity {
       reversesId: j['reversesId'] as String? ?? '',
       validatedAt: Dates.tryParseIso(j['validatedAt']),
       note: j['note'] as String? ?? '',
+      data: (j['data'] as Map?)?.cast<String, Object?>(),
       createdAt: Dates.tryParseIso(j['createdAt']),
     );
   }
