@@ -113,19 +113,13 @@ void main() {
       expect(l.rentForMonth(2027, 2), 31000); // 620 × 14/28
     });
 
-    test('date par défaut : le 5, sinon entrée, jamais dans le futur', () {
-      final today = DateTime(2026, 11, 17);
+    test('date par défaut : le 5 du mois du loyer, sinon entrée', () {
+      expect(lease.defaultPaymentDate(2026, 11), DateTime(2026, 11, 5));
+      expect(lease.defaultPaymentDate(2026, 10), DateTime(2026, 10, 10));
       expect(
-        lease.defaultPaymentDate(2026, 11, today: today),
-        DateTime(2026, 11, 5),
-      );
-      expect(
-        lease.defaultPaymentDate(2026, 10, today: today),
-        DateTime(2026, 10, 10),
-      );
-      expect(
-        lease.defaultPaymentDate(2026, 12, today: DateTime(2026, 12, 3)),
-        DateTime(2026, 12, 3),
+        // Mois à venir : l'échéance de ce mois, pas la date du jour.
+        lease.defaultPaymentDate(2099, 1),
+        DateTime(2099, 1, 5),
       );
     });
   });

@@ -37,12 +37,15 @@ class _RentMonthViewState extends ConsumerState<RentMonthView> {
 
   Future<void> _pickDate(Lease lease) async {
     final now = DateTime.now();
+    // Mois à venir : la date proposée est dans le futur, le calendrier doit
+    // aller au moins jusqu'à la fin de ce mois.
+    final monthEnd = Dates.lastDayOfMonth(_year, _month);
     final picked = await showDatePicker(
       context: context,
       helpText: "Date du paiement",
       initialDate: _dateFor(lease),
       firstDate: DateTime(_year - 1),
-      lastDate: now,
+      lastDate: monthEnd.isAfter(now) ? monthEnd : now,
     );
     if (picked != null) setState(() => _chosenDates[_dateKey(lease)] = picked);
   }

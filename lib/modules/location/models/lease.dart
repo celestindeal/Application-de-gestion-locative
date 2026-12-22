@@ -171,15 +171,12 @@ class Lease implements Entity {
       rentForMonth(year, month) + chargesForMonth(year, month);
 
   /// Date de paiement proposée par défaut : le jour de paiement habituel du
-  /// mois, jamais avant l'entrée dans les lieux, jamais dans le futur.
-  DateTime defaultPaymentDate(int year, int month, {DateTime? today}) {
-    final now = _day(today ?? DateTime.now());
+  /// mois du loyer (même s'il est à venir), jamais avant l'entrée dans les lieux.
+  DateTime defaultPaymentDate(int year, int month) {
     final lastDay = Dates.lastDayOfMonth(year, month).day;
-    var date = DateTime(year, month, paymentDay.clamp(1, lastDay));
+    final date = DateTime(year, month, paymentDay.clamp(1, lastDay));
     final start = periodStart(year, month);
-    if (date.isBefore(start)) date = start;
-    if (date.isAfter(now)) date = now;
-    return date;
+    return date.isBefore(start) ? start : date;
   }
 
   Lease copyWith({
