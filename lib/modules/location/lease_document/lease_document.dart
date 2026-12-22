@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/platform/file_io.dart';
-import '../../../core/ui/widgets.dart';
+import '../../../core/ui/ui.dart';
 import '../../../data/providers.dart';
 import '../../parametres/models/landlord_settings.dart';
 import '../../patrimoine/patrimoine_providers.dart';
@@ -125,10 +125,10 @@ class LeaseDocButtons extends StatelessWidget {
   final Lease lease;
 
   @override
-  Widget build(BuildContext context) => FilledButton.tonalIcon(
+  Widget build(BuildContext context) => OutlinedButton.icon(
     onPressed: () =>
         context.go('/lots/${lease.propertyId}/bail/${lease.id}/contrat'),
-    icon: const Icon(Icons.description_outlined, size: 18),
+    icon: const Icon(AppIcons.document),
     label: const Text('Contrat de bail'),
   );
 }

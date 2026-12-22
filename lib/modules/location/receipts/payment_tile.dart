@@ -8,36 +8,50 @@ import 'payment_actions.dart';
 
 /// Une quittance dans une liste, avec ses actions.
 class PaymentTile extends ConsumerWidget {
-  const PaymentTile({super.key, required this.payment, this.subtitlePrefix});
+  const PaymentTile({
+    super.key,
+    required this.payment,
+    this.subtitlePrefix,
+    this.first = false,
+  });
   final RentPayment payment;
   final String? subtitlePrefix;
+  final bool first;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = payment;
-    final scheme = Theme.of(context).colorScheme;
     final sent = p.sentAt != null;
-    return Card(
-      child: ListTile(
-        leading: Icon(
-          sent ? Icons.mark_email_read_outlined : Icons.mail_outline,
-          color: sent ? scheme.primary : scheme.error,
-        ),
-        title: Text(
-          '${Dates.monthYearCapitalized(p.year, p.month)} · ${Money.format(p.paidCents)}'
-          '${p.isPartial ? ' (partiel)' : ''}',
-        ),
-        subtitle: Text(
-          [
-            ?subtitlePrefix,
-            'N° ${p.receiptNumber} · payé le ${Dates.day(p.paymentDate)}',
-            sent
-                ? 'Envoyée le ${Dates.day(p.sentAt!)} à ${p.sentTo.join(', ')}'
-                : 'Quittance non envoyée',
-          ].join('\n'),
-        ),
-        isThreeLine: true,
-        trailing: PaymentMenu(payment: p),
+    final wide = MediaQuery.sizeOf(context).width >= AppSize.narrowContent;
+    final status = StatusText(
+      sent ? 'Envoyée le ${Dates.day(p.sentAt!)}' : 'Quittance non envoyée',
+      tone: sent ? AppTone.ok : AppTone.warn,
+    );
+    return AppListRow(
+      first: first,
+      title: [
+        Dates.monthYearCapitalized(p.year, p.month),
+        ?subtitlePrefix,
+      ].join(' · '),
+      subtitle: [
+        'N° ${p.receiptNumber} · payé le ${Dates.day(p.paymentDate)}',
+        if (sent && p.sentTo.isNotEmpty) 'à ${p.sentTo.join(', ')}',
+      ].join(' · '),
+      below: wide ? null : status,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (wide) SizedBox(width: AppSize.statusColumn, child: status),
+          SizedBox(
+            width: wide ? AppSize.amountColumn : null,
+            child: AmountStack(
+              Money.format(p.paidCents),
+              detail: p.isPartial ? 'partiel' : null,
+            ),
+          ),
+          const SizedBox(width: AppSpace.s),
+          PaymentMenu(payment: p),
+        ],
       ),
     );
   }
@@ -48,8 +62,7 @@ class PaymentMenu extends ConsumerWidget {
   final RentPayment payment;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => PopupMenuButton<String>(
-    tooltip: 'Actions',
+  Widget build(BuildContext context, WidgetRef ref) => AppMenuButton<String>(
     onSelected: (v) {
       switch (v) {
         case 'view':
@@ -62,8 +75,7 @@ class PaymentMenu extends ConsumerWidget {
           PaymentActions.cancel(context, ref, payment);
       }
     },
-    icon: appMenuIcon,
-    itemBuilder: (_) => [
+    items: [
       AppMenuItem(
         value: 'view',
         icon: AppIcons.view,

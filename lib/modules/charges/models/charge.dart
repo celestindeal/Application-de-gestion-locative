@@ -1,23 +1,24 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/format.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../data/entity.dart';
 import '../../../data/entity_type.dart';
 import '../../../data/sync/sync_queue.dart';
 
 /// Nature d'une charge d'exploitation.
 enum ChargeCategory {
-  copropriete('Charges de copropriété', Icons.apartment_outlined),
-  taxeFonciere('Taxe foncière', Icons.account_balance_outlined),
-  assurance('Assurance (PNO)', Icons.shield_outlined),
-  impot('Impôts sur les revenus', Icons.receipt_long_outlined),
-  cfe('CFE', Icons.request_quote_outlined),
-  gestion('Gestion locative, agence', Icons.support_agent_outlined),
-  comptabilite('Comptabilité, juridique', Icons.calculate_outlined),
-  entretien('Entretien, petites réparations', Icons.handyman_outlined),
-  energie('Eau, énergie', Icons.bolt_outlined),
-  banque('Frais bancaires', Icons.credit_card_outlined),
-  autre('Autre', Icons.more_horiz);
+  copropriete('Charges de copropriété', AppIcons.building),
+  taxeFonciere('Taxe foncière', AppIcons.loan),
+  assurance('Assurance (PNO)', AppIcons.insurance),
+  impot('Impôts sur les revenus', AppIcons.charges),
+  cfe('CFE', AppIcons.quote),
+  gestion('Gestion locative, agence', AppIcons.agency),
+  comptabilite('Comptabilité, juridique', AppIcons.simulation),
+  entretien('Entretien, petites réparations', AppIcons.repair),
+  energie('Eau, énergie', AppIcons.energy),
+  banque('Frais bancaires', AppIcons.bankCard),
+  autre('Autre', AppIcons.other);
 
   const ChargeCategory(this.label, this.icon);
   final String label;

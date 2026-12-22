@@ -17,29 +17,61 @@ class AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // La navigation a le nouveau thème ; chaque écran prend le sien quand il
-    // est refait (voir AppThemeScope).
-    final body = Theme(data: Theme.of(context), child: shell);
     if (context.isWide) {
       return Scaffold(
         body: Row(
           children: [
-            AppThemeScope(
-              child: _Sidebar(current: shell.currentIndex, onSelect: _go),
-            ),
-            Expanded(child: body),
+            _Sidebar(current: shell.currentIndex, onSelect: _go),
+            Expanded(child: shell),
           ],
         ),
       );
     }
-    return AppThemeScope(
-      child: _MobileShell(
-        currentIndex: shell.currentIndex,
-        onSelect: _go,
-        body: body,
-      ),
+    return _MobileShell(
+      currentIndex: shell.currentIndex,
+      onSelect: _go,
+      body: AppEnv.isTest
+          ? Column(
+              children: [
+                const _TestStrip(),
+                Expanded(
+                  child: MediaQuery.removePadding(
+                    context: context,
+                    removeTop: true,
+                    child: shell,
+                  ),
+                ),
+              ],
+            )
+          : shell,
     );
   }
+}
+
+/// Rappel permanent de l'environnement de test, sur iPhone (la barre
+/// latérale le porte sur ordinateur).
+class _TestStrip extends StatelessWidget {
+  const _TestStrip();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    color: context.colors.sidebar,
+    child: SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.xs / 2),
+        child: Text(
+          'Version de TEST',
+          textAlign: TextAlign.center,
+          style: context.text.labelSmall?.copyWith(
+            color: context.colors.warn,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _Sidebar extends StatelessWidget {

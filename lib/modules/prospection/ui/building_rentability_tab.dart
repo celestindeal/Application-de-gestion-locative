@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
@@ -33,167 +32,131 @@ class BuildingRentabilityTab extends ConsumerWidget {
     final cost = basis.totalCents == 0 ? null : basis.totalCents;
     final realYield = basis.grossYield(stats.monthlyRentCents);
     final plan = sims.firstOrNull?.result;
-    final theme = Theme.of(context);
-
     String delta(int real, int planned) {
       if (planned == 0) return '';
       final d = real - planned;
       return '${d >= 0 ? '+' : ''}${moneyShort(d)} vs prévu';
     }
 
-    final simsCard = SectionCard(
+    final simulations = AppSection(
       title: 'Simulations (prévisionnel)',
-      trailing: TextButton.icon(
+      action: TextButton.icon(
         onPressed: () => openNewSimulation(
           context,
           ref,
           building: b,
           opportunity: ref.read(opportunityOfBuildingProvider(b.id)),
         ),
-        icon: const Icon(Icons.add),
+        icon: const Icon(AppIcons.add),
         label: const Text('Simuler'),
       ),
-      padding: const EdgeInsets.only(bottom: 8),
       child: sims.isEmpty
-          ? Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Text(
-                b.isProject
-                    ? 'Aucune simulation. Le budget des travaux envisagés est '
-                          'repris dans chaque nouvelle simulation.'
-                    : 'Aucune simulation rattachée. Celles du projet y restent '
-                          'attachées après l\'achat.',
-              ),
+          ? AppHint(
+              b.isProject
+                  ? 'Aucune simulation. Le budget des travaux envisagés est '
+                        'repris dans chaque nouvelle simulation.'
+                  : 'Aucune simulation rattachée. Celles du projet y restent '
+                        'attachées après l\'achat.',
             )
           : Column(
               children: [
-                for (final s in sims)
-                  Builder(
-                    builder: (context) {
-                      final r = s.result;
-                      final cf = r.monthlyCashflowAfterTax;
-                      return ListTile(
-                        leading: const Icon(Icons.calculate_outlined),
-                        title: Text(s.name),
-                        subtitle: Text(
-                          'brut ${Pct.ratio(r.grossYield)} · '
-                          'net ${Pct.ratio(r.netYield)} · '
-                          'TRI ${Pct.ratio(r.irr)}',
-                        ),
-                        trailing: Text(
-                          '${Money.format(cf)}/mois',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: cf >= 0
-                                ? AppTokens.location
-                                : theme.colorScheme.error,
-                          ),
-                        ),
-                        onTap: () =>
-                            context.go('/prospection/simulations/${s.id}'),
-                      );
-                    },
-                  ),
+                for (final (i, s) in sims.indexed)
+                  SimulationRow(simulation: s, first: i == 0),
               ],
             ),
     );
 
     if (b.isProject) {
       // Avant l'achat, pas de réel : le prévisionnel du scénario principal.
-      return ListView(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+      return PageContent(
+        top: AppSpace.xl,
+        spacing: context.sectionGap,
         children: [
           if (plan != null)
-            StatGrid(
-              children: [
-                StatCard(
-                  label: 'Coût total prévu',
-                  value: moneyShort(plan.inputs.totalCostCents),
-                  icon: Icons.account_balance_wallet_outlined,
-                  caption:
-                      'dont ${moneyShort(plan.inputs.worksCents)} de travaux',
-                ),
-                StatCard(
-                  label: 'Rendement brut prévu',
-                  value: Pct.ratio(plan.grossYield),
-                  icon: Icons.percent,
-                  color: AppTokens.acquisition,
-                  caption: 'Net ${Pct.ratio(plan.netYield)}',
-                ),
-                StatCard(
-                  label: 'Cash-flow prévu',
-                  value: '${moneyShort(plan.monthlyCashflowAfterTax)}/mois',
-                  icon: Icons.trending_up,
-                  color: AppTokens.location,
-                  caption: 'Après impôt, an 1',
-                ),
-                StatCard(
-                  label: 'TRI',
-                  value: Pct.ratio(plan.irr),
-                  icon: Icons.show_chart,
-                  caption: '« ${sims.first.name} »',
-                ),
-              ],
-            ),
-          if (plan != null) const SizedBox(height: 12),
-          simsCard,
+            MetricsLine([
+              Metric(
+                'Coût total prévu',
+                moneyShort(plan.inputs.totalCostCents),
+                caption:
+                    'dont ${moneyShort(plan.inputs.worksCents)} de travaux',
+              ),
+              Metric(
+                'Rendement brut prévu',
+                Pct.ratio(plan.grossYield),
+                caption: 'Net ${Pct.ratio(plan.netYield)}',
+              ),
+              Metric(
+                'Cash-flow prévu',
+                '${moneyShort(plan.monthlyCashflowAfterTax)}/mois',
+                caption: 'Après impôt, an 1',
+                tone: _alert(plan.monthlyCashflowAfterTax),
+              ),
+              Metric(
+                'TRI',
+                Pct.ratio(plan.irr),
+                caption: '« ${sims.first.name} »',
+              ),
+            ]),
+          simulations,
         ],
       );
     }
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+    return PageContent(
+      top: AppSpace.xl,
+      spacing: context.sectionGap,
       children: [
-        StatGrid(
-          children: [
-            StatCard(
-              label: 'Loyers réels',
-              value: '${moneyShort(stats.monthlyRentCents)}/mois',
-              icon: Icons.payments_outlined,
-              color: AppTokens.location,
-              caption: plan == null
-                  ? '${stats.occupied}/${stats.lotCount} lots loués'
-                  : delta(stats.monthlyRentCents, plan.inputs.monthlyRentCents),
-            ),
-            StatCard(
-              label: 'Rendement brut réel',
-              value: Pct.ratio(realYield),
-              icon: Icons.percent,
-              color: AppTokens.location,
-              caption: plan == null
-                  ? 'Sur le coût de revient'
-                  : 'Prévu ${Pct.ratio(plan.grossYield)}',
-            ),
-            StatCard(
-              label: 'Coût de revient réel',
-              value: cost == null ? '—' : moneyShort(cost),
-              icon: Icons.account_balance_wallet_outlined,
-              caption: plan == null || cost == null
-                  ? 'Achat, frais et travaux'
-                  : delta(cost, plan.inputs.totalCostCents),
-            ),
-            StatCard(
-              label: 'Cash-flow prévu',
-              value: plan == null
-                  ? '—'
-                  : '${moneyShort(plan.monthlyCashflowAfterTax)}/mois',
-              icon: Icons.trending_up,
-              color: AppTokens.acquisition,
-              caption: plan == null ? 'Aucune simulation' : 'Après impôt, an 1',
+        MetricsLine([
+          Metric(
+            'Loyers réels',
+            '${moneyShort(stats.monthlyRentCents)}/mois',
+            caption: plan == null
+                ? '${stats.occupied}/${stats.lotCount} lots loués'
+                : delta(stats.monthlyRentCents, plan.inputs.monthlyRentCents),
+          ),
+          Metric(
+            'Rendement brut réel',
+            Pct.ratio(realYield),
+            caption: plan == null
+                ? 'Sur le coût de revient'
+                : 'Prévu ${Pct.ratio(plan.grossYield)}',
+          ),
+          Metric(
+            'Coût de revient réel',
+            cost == null ? '—' : moneyShort(cost),
+            caption: plan == null || cost == null
+                ? 'Achat, frais et travaux'
+                : delta(cost, plan.inputs.totalCostCents),
+          ),
+          Metric(
+            'Cash-flow prévu',
+            plan == null
+                ? '—'
+                : '${moneyShort(plan.monthlyCashflowAfterTax)}/mois',
+            caption: plan == null ? 'Aucune simulation' : 'Après impôt, an 1',
+            tone: plan == null
+                ? AppTone.neutral
+                : _alert(plan.monthlyCashflowAfterTax),
+          ),
+        ]),
+        SideBySide(
+          left: [AnnualAnalysisCard.building(buildingId: b.id)],
+          right: [
+            CostBreakdownCard(
+              cost: basis,
+              note: plan == null
+                  ? null
+                  : 'Prévu dans « ${sims.first.name} » : '
+                        '${moneyShort(plan.inputs.totalCostCents)} dont '
+                        '${moneyShort(plan.inputs.worksCents)} de travaux.',
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        CostBreakdownCard(
-          cost: basis,
-          note: plan == null
-              ? null
-              : 'Prévu dans « ${sims.first.name} » : '
-                    '${moneyShort(plan.inputs.totalCostCents)} dont '
-                    '${moneyShort(plan.inputs.worksCents)} de travaux.',
-        ),
-        AnnualAnalysisCard.building(buildingId: b.id),
-        simsCard,
+        simulations,
       ],
     );
   }
+
+  /// Dans les chiffres clés, seul un cash-flow négatif prend une couleur.
+  static AppTone _alert(int cents) => cents < 0 ? AppTone.bad : AppTone.neutral;
 }

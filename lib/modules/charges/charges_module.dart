@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/modules.dart';
@@ -36,7 +35,6 @@ final chargesModule = AppModule(
     BuildingTab(
       label: 'Charges',
       order: 55,
-      icon: Icons.receipt_long_outlined,
       builder: (_, b) => BuildingChargesTab(building: b),
     ),
   ],

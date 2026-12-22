@@ -9,6 +9,7 @@ import '../../location/location_providers.dart';
 import '../../location/models/lease.dart';
 import '../../location/models/tenant.dart';
 import '../models/building.dart';
+import '../models/property.dart';
 import '../cost_basis_providers.dart';
 import '../patrimoine_providers.dart';
 import 'cost_breakdown_card.dart';
@@ -28,64 +29,59 @@ class BuildingOverviewTab extends ConsumerWidget {
     final cost = ref.watch(buildingCostProvider(b.id));
     final grossYield = cost.grossYield(stats.monthlyRentCents);
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+    return PageContent(
+      top: AppSpace.xl,
+      spacing: context.sectionGap,
       children: [
-        StatGrid(
-          children: [
-            StatCard(
-              label: 'Lots',
-              value: '${stats.lotCount}',
-              icon: Icons.door_front_door_outlined,
-              caption: '${stats.occupied} loués',
-            ),
-            StatCard(
-              label: 'Occupation',
-              value: stats.occupancyLabel,
-              icon: Icons.pie_chart_outline,
-              color: AppTokens.location,
-              progress: stats.occupancy,
-            ),
-            StatCard(
-              label: 'Loyers mensuels',
-              value: Money.format(stats.monthlyTotalCents),
-              icon: Icons.euro,
-              caption: '${Money.format(stats.monthlyRentCents)} hors charges',
-            ),
-            StatCard(
-              label: 'Rendement brut',
-              value: grossYield == null
-                  ? '—'
-                  : '${(grossYield * 100).toStringAsFixed(1).replaceAll('.', ',')} %',
-              icon: Icons.trending_up,
-              color: AppTokens.acquisition,
-              caption: cost.totalCents == 0
-                  ? "Renseignez le prix d'achat"
-                  : cost.worksCents > 0
-                  ? 'Sur ${moneyShort(cost.totalCents)}, travaux compris'
-                  : 'Sur ${moneyShort(cost.totalCents)} (achat + frais)',
+        MetricsLine([
+          Metric(
+            'Lots',
+            '${stats.lotCount}',
+            caption: '${stats.occupied} loué${stats.occupied > 1 ? 's' : ''}',
+          ),
+          Metric('Occupation', stats.occupancyLabel),
+          Metric(
+            'Loyers mensuels',
+            Money.format(stats.monthlyTotalCents),
+            caption: '${Money.format(stats.monthlyRentCents)} hors charges',
+          ),
+          Metric(
+            'Rendement brut',
+            grossYield == null
+                ? '—'
+                : '${(grossYield * 100).toStringAsFixed(1).replaceAll('.', ',')} %',
+            caption: cost.totalCents == 0
+                ? "Renseignez le prix d'achat"
+                : cost.worksCents > 0
+                ? 'Sur ${moneyShort(cost.totalCents)}, travaux compris'
+                : 'Sur ${moneyShort(cost.totalCents)} (achat + frais)',
+          ),
+        ]),
+        SideBySide(
+          left: [
+            AppSection(
+              title: 'Informations',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (b.status != BuildingStatus.vendu) ...[
+                    AppSteps(lifecycleSteps, current: lifecycleIndex(b.status)),
+                    const SizedBox(height: AppSpace.m),
+                  ],
+                  InfoRow('Adresse', b.fullAddress),
+                  InfoRow('Construction', b.constructionYear?.toString() ?? ''),
+                  InfoRow('Copropriété', b.coOwnership ? 'Oui' : 'Non'),
+                  InfoRow(
+                    "Date d'achat",
+                    b.purchaseDate == null ? '' : Dates.day(b.purchaseDate!),
+                  ),
+                  InfoRow('Notes', b.notes),
+                ],
+              ),
             ),
           ],
+          right: [CostBreakdownCard(cost: cost)],
         ),
-        const SizedBox(height: 12),
-        SectionCard(
-          title: 'Informations',
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Column(
-            children: [
-              InfoRow('Étape', b.status.label),
-              InfoRow('Adresse', b.fullAddress),
-              InfoRow('Construction', b.constructionYear?.toString() ?? ''),
-              InfoRow('Copropriété', b.coOwnership ? 'Oui' : 'Non'),
-              InfoRow(
-                "Date d'achat",
-                b.purchaseDate == null ? '' : Dates.day(b.purchaseDate!),
-              ),
-              InfoRow('Notes', b.notes),
-            ],
-          ),
-        ),
-        CostBreakdownCard(cost: cost),
       ],
     );
   }
@@ -101,7 +97,6 @@ class BuildingLotsTab extends ConsumerWidget {
     final lots = ref.watch(lotsOfBuildingProvider(building.id));
     final leases = ref.watch(leasesProvider).value ?? const <Lease>[];
     final tenants = ref.watch(tenantsProvider).value ?? const <Tenant>[];
-    final theme = Theme.of(context);
     final project = building.isProject;
     // Pendant un projet, les lots se modifient depuis la page du projet.
     final base = project
@@ -111,102 +106,117 @@ class BuildingLotsTab extends ConsumerWidget {
 
     if (lots.isEmpty) {
       return EmptyState(
-        icon: Icons.door_front_door_outlined,
+        icon: AppIcons.lot,
         title: 'Aucun lot',
         message: project
             ? 'Décrivez les lots du projet (type, surface, loyer visé) : '
                   'ils rejoindront le patrimoine à l’achat.'
             : 'Ajoutez les appartements, parkings ou locaux de cet immeuble.',
-        action: FilledButton.icon(
+        action: FilledButton(
           onPressed: add,
-          icon: const Icon(Icons.add),
-          label: const Text('Ajouter un lot'),
+          child: const Text('Ajouter un lot'),
         ),
       );
     }
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+    return PageContent(
       children: [
-        Align(
-          alignment: Alignment.centerRight,
-          child: FilledButton.tonalIcon(
+        AppSection(
+          title: '${lots.length} lot${lots.length > 1 ? 's' : ''}',
+          action: OutlinedButton.icon(
             onPressed: add,
-            icon: const Icon(Icons.add),
+            icon: const Icon(AppIcons.add),
             label: const Text('Ajouter un lot'),
           ),
-        ),
-        const SizedBox(height: 8),
-        for (final p in lots)
-          Builder(
-            builder: (context) {
-              final active = leases
-                  .where((l) => l.propertyId == p.id && l.isActive)
-                  .firstOrNull;
-              final names = active == null
-                  ? ''
-                  : active.tenantIds
-                        .map(
-                          (id) => tenants
-                              .where((t) => t.id == id)
-                              .firstOrNull
-                              ?.displayName,
-                        )
-                        .whereType<String>()
-                        .join(', ');
-              // Lot vide : depuis quand, et s'il est déjà reloué.
-              final own = leases.where((l) => l.propertyId == p.id);
-              final next = own.where((l) => l.isUpcoming).toList()
-                ..sort((a, b) => a.startDate.compareTo(b.startDate));
-              final ended = own.where((l) => l.isEnded).toList()
-                ..sort((a, b) => b.endDate!.compareTo(a.endDate!));
-              final vacancy = project || active != null
-                  ? ''
-                  : next.isNotEmpty
-                  ? 'Reloué à partir du ${Dates.day(next.first.startDate)}'
-                  : ended.isNotEmpty
-                  ? 'Libéré le ${Dates.day(ended.first.endDate!)}'
-                  : '';
-              // Dédit reçu : départ dans le mois, sans bail signé pour la suite.
-              final leaving =
-                  active?.endDate != null &&
-                      next.isEmpty &&
-                      !active!.endDate!.isAfter(
-                        endingSoonLimit(DateUtils.dateOnly(DateTime.now())),
-                      )
-                  ? ' · départ le ${Dates.day(active.endDate!)}'
-                  : '';
-              final second = names.isNotEmpty ? '$names$leaving' : vacancy;
-              return Card(
-                margin: const EdgeInsets.symmetric(vertical: 4),
-                child: ListTile(
-                  leading: CircleAvatar(child: Icon(propertyIcon(p.type))),
-                  title: Text(p.name),
-                  subtitle: Text(
-                    [
-                      [
-                        p.type.label,
-                        surfaceLabel(p.surface),
-                        if (p.furnished) 'meublé',
-                      ].where((s) => s.isNotEmpty).join(' · '),
-                      if (second.isNotEmpty) second,
-                    ].join('\n'),
-                  ),
-                  isThreeLine: second.isNotEmpty,
-                  trailing: project
-                      ? const Icon(Icons.edit_outlined)
-                      : active == null
-                      ? const StatusChip('Vacant', color: AppTokens.travaux)
-                      : Text(
-                          '${Money.format(active.totalCents)}/mois',
-                          style: theme.textTheme.labelLarge,
-                        ),
+          child: Column(
+            children: [
+              for (final (i, p) in lots.indexed)
+                _LotRow(
+                  lot: p,
+                  first: i == 0,
+                  project: project,
+                  leases: leases.where((l) => l.propertyId == p.id).toList(),
+                  tenants: tenants,
                   onTap: () =>
                       context.go(project ? '$base/${p.id}' : '/lots/${p.id}'),
                 ),
-              );
-            },
+            ],
           ),
+        ),
       ],
+    );
+  }
+}
+
+class _LotRow extends StatelessWidget {
+  const _LotRow({
+    required this.lot,
+    required this.first,
+    required this.project,
+    required this.leases,
+    required this.tenants,
+    required this.onTap,
+  });
+  final Property lot;
+  final bool first;
+  final bool project;
+
+  /// Baux de ce lot.
+  final List<Lease> leases;
+  final List<Tenant> tenants;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = leases.where((l) => l.isActive).firstOrNull;
+    final names = active == null
+        ? ''
+        : active.tenantIds
+              .map(
+                (id) =>
+                    tenants.where((t) => t.id == id).firstOrNull?.displayName,
+              )
+              .whereType<String>()
+              .join(', ');
+    // Lot vide : depuis quand, et s'il est déjà reloué.
+    final next = leases.where((l) => l.isUpcoming).toList()
+      ..sort((a, b) => a.startDate.compareTo(b.startDate));
+    final ended = leases.where((l) => l.isEnded).toList()
+      ..sort((a, b) => b.endDate!.compareTo(a.endDate!));
+    final vacancy = project || active != null
+        ? ''
+        : next.isNotEmpty
+        ? 'Reloué à partir du ${Dates.day(next.first.startDate)}'
+        : ended.isNotEmpty
+        ? 'Libéré le ${Dates.day(ended.first.endDate!)}'
+        : '';
+    // Dédit reçu : départ dans le mois, sans bail signé pour la suite.
+    final leaving =
+        active?.endDate != null &&
+            next.isEmpty &&
+            !active!.endDate!.isAfter(
+              endingSoonLimit(DateUtils.dateOnly(DateTime.now())),
+            )
+        ? ' · départ le ${Dates.day(active.endDate!)}'
+        : '';
+    final second = names.isNotEmpty ? '$names$leaving' : vacancy;
+    return AppListRow(
+      first: first,
+      icon: propertyIcon(lot.type),
+      title: lot.name,
+      subtitle: [
+        [
+          lot.type.label,
+          surfaceLabel(lot.surface),
+          if (lot.furnished) 'meublé',
+        ].where((s) => s.isNotEmpty).join(' · '),
+        if (second.isNotEmpty) second,
+      ].join('\n'),
+      trailing: project
+          ? const Icon(AppIcons.chevron)
+          : active == null
+          ? const StatusText('Vacant', tone: AppTone.bad)
+          : AmountStack(Money.format(active.totalCents), detail: 'par mois'),
+      onTap: onTap,
     );
   }
 }

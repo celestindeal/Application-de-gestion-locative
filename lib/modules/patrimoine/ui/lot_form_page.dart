@@ -3,13 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../core/ui/form_fields.dart';
 import '../../../core/format.dart';
-import '../../../core/ui/widgets.dart';
+import '../../../core/ui/ui.dart';
 import '../models/building.dart';
 import '../models/lease_info.dart';
 import '../models/property.dart';
 import '../patrimoine_providers.dart';
+import 'building_style.dart';
 import 'furniture_editor.dart';
 
 class LotFormPage extends ConsumerStatefulWidget {
@@ -370,426 +370,385 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEdit ? 'Modifier le lot' : 'Nouveau lot'),
-        actions: [
-          if (widget.allowDelete && _existing != null)
-            IconButton(
-              tooltip: 'Supprimer',
-              onPressed: _delete,
-              icon: const Icon(Icons.delete_outline),
-            ),
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: FilledButton(
-              onPressed: _loading ? null : _save,
-              child: const Text('Enregistrer'),
-            ),
+    final building = _buildings.where((b) => b.id == _buildingId).firstOrNull;
+    return PageScaffold(
+      title: _isEdit ? 'Modifier le lot' : 'Nouveau lot',
+      breadcrumbs: [
+        if (_inProject)
+          ('Prospection', '/prospection')
+        else
+          ('Immeubles & lots', '/patrimoine'),
+        if (building != null)
+          (building.name, buildingPath(building, tab: 'lots')),
+      ],
+      actions: [
+        if (widget.allowDelete && _existing != null)
+          IconButton(
+            tooltip: 'Supprimer',
+            onPressed: _delete,
+            icon: const Icon(AppIcons.delete),
           ),
-        ],
-      ),
+        FilledButton(
+          onPressed: _loading ? null : _save,
+          child: const Text('Enregistrer'),
+        ),
+      ],
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : PageBody(
-              child: Form(
-                key: _form,
-                child: ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    AppTextField(
-                      controller: _name,
-                      label: 'Nom du lot',
-                      hint: 'Ex. T2 2e étage gauche',
-                      required: true,
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _buildingId,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Immeuble *',
-                          border: OutlineInputBorder(),
-                        ),
-                        validator: (v) =>
-                            v == null ? 'Choisissez un immeuble' : null,
-                        items: [
-                          for (final b in _buildings)
-                            DropdownMenuItem(value: b.id, child: Text(b.name)),
-                        ],
-                        onChanged: (v) => setState(() => _buildingId = v),
+          ? const AppLoading()
+          : Form(
+              key: _form,
+              child: PageContent(
+                top: AppSpace.s,
+                maxWidth: AppTokens.formWidth,
+                children: [
+                  AppTextField(
+                    controller: _name,
+                    label: 'Nom du lot',
+                    hint: 'Ex. T2 2e étage gauche',
+                    required: true,
+                  ),
+                  AppDropdown<String?>(
+                    label: 'Immeuble',
+                    required: true,
+                    value: _buildingId,
+                    validator: (v) =>
+                        v == null ? 'Choisissez un immeuble' : null,
+                    items: {for (final b in _buildings) b.id: b.name},
+                    onChanged: (v) => setState(() => _buildingId = v),
+                  ),
+                  AppDropdown<PropertyType>(
+                    label: 'Type',
+                    value: _type,
+                    items: {for (final t in PropertyType.values) t: t.label},
+                    onChanged: (v) => setState(() => _type = v ?? _type),
+                  ),
+                  const SectionTitle('Adresse'),
+                  AppTextField(
+                    controller: _address,
+                    label: 'Adresse',
+                    hint: 'Numéro, rue, bâtiment, appartement…',
+                    required: !_inProject,
+                    autofillHints: const [AutofillHints.streetAddressLine1],
+                  ),
+                  FieldRow(
+                    children: [
+                      AppTextField(
+                        controller: _postalCode,
+                        label: 'Code postal',
+                        required: !_inProject,
+                        keyboardType: TextInputType.number,
                       ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: DropdownButtonFormField<PropertyType>(
-                        initialValue: _type,
-                        decoration: const InputDecoration(
-                          labelText: 'Type',
-                          border: OutlineInputBorder(),
-                        ),
-                        items: [
-                          for (final t in PropertyType.values)
-                            DropdownMenuItem(value: t, child: Text(t.label)),
-                        ],
-                        onChanged: (v) => setState(() => _type = v ?? _type),
+                      AppTextField(
+                        controller: _city,
+                        label: 'Ville',
+                        required: !_inProject,
                       ),
-                    ),
-                    const SectionTitle('Adresse'),
-                    AppTextField(
-                      controller: _address,
-                      label: 'Adresse',
-                      hint: 'Numéro, rue, bâtiment, appartement…',
-                      required: !_inProject,
-                      autofillHints: const [AutofillHints.streetAddressLine1],
-                    ),
-                    FieldRow(
-                      children: [
-                        AppTextField(
-                          controller: _postalCode,
-                          label: 'Code postal',
-                          required: !_inProject,
-                          keyboardType: TextInputType.number,
+                    ],
+                  ),
+                  const SectionTitle('Caractéristiques'),
+                  FieldRow(
+                    children: [
+                      AppTextField(
+                        controller: _surface,
+                        label: 'Surface',
+                        suffixText: 'm²',
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
                         ),
-                        AppTextField(
-                          controller: _city,
-                          label: 'Ville',
-                          required: !_inProject,
-                        ),
-                      ],
-                    ),
-                    const SectionTitle('Caractéristiques'),
-                    FieldRow(
-                      children: [
-                        AppTextField(
-                          controller: _surface,
-                          label: 'Surface',
-                          suffixText: 'm²',
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                        ),
-                        AppTextField(
-                          controller: _rooms,
-                          label: 'Nombre de pièces',
-                          keyboardType: TextInputType.number,
-                        ),
-                        AppTextField(
-                          controller: _floor,
-                          label: 'Étage',
-                          hint: 'Ex. 2, RDC — facultatif',
-                        ),
-                      ],
-                    ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Location meublée'),
-                      value: _furnished,
-                      onChanged: (v) => setState(() => _furnished = v),
-                    ),
-                    const SectionTitle('Pour le contrat de bail'),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        'Ces informations sont exigées par le contrat type. '
-                        '« Néant » est proposé là où la loi l’admet (pas de '
-                        'cave, pas de balcon…) : remplacez-le s’il y a '
-                        'quelque chose. Bâtiment, escalier, étage et porte '
-                        'sont facultatifs : laissez vide s’il n’y en a pas.',
-                        style: Theme.of(context).textTheme.bodySmall,
                       ),
+                      AppTextField(
+                        controller: _rooms,
+                        label: 'Nombre de pièces',
+                        keyboardType: TextInputType.number,
+                      ),
+                      AppTextField(
+                        controller: _floor,
+                        label: 'Étage',
+                        hint: 'Ex. 2, RDC — facultatif',
+                      ),
+                    ],
+                  ),
+                  AppSwitch(
+                    title: 'Location meublée',
+                    value: _furnished,
+                    onChanged: (v) => setState(() => _furnished = v),
+                  ),
+                  const SectionTitle('Pour le contrat de bail'),
+                  AppHint(
+                    'Ces informations sont exigées par le contrat type. '
+                    '« Néant » est proposé là où la loi l’admet (pas de '
+                    'cave, pas de balcon…) : remplacez-le s’il y a '
+                    'quelque chose. Bâtiment, escalier, étage et porte '
+                    'sont facultatifs : laissez vide s’il n’y en a pas.',
+                  ),
+                  AppTextField(
+                    controller: _fiscalId,
+                    label: 'Identifiant fiscal du logement (12 chiffres)',
+                    hint:
+                        'impots.gouv › Gérer mes biens immobiliers, ou avis '
+                        'de taxe foncière',
+                    keyboardType: TextInputType.number,
+                    validator: (v) {
+                      final t = (v ?? '').replaceAll(' ', '');
+                      return t.isEmpty || RegExp(r'^\d{12}$').hasMatch(t)
+                          ? null
+                          : '12 chiffres attendus';
+                    },
+                  ),
+                  FieldRow(
+                    children: [
+                      AppTextField(
+                        controller: _buildingPart,
+                        label: 'Bâtiment',
+                        hint: 'Ex. B — facultatif',
+                      ),
+                      AppTextField(
+                        controller: _staircase,
+                        label: 'Escalier',
+                        hint: 'Facultatif',
+                      ),
+                      AppTextField(
+                        controller: _door,
+                        label: 'N° de porte',
+                        hint: 'Ex. 102, gauche — facultatif',
+                      ),
+                    ],
+                  ),
+                  AppTextField(
+                    controller: _otherParts,
+                    label: 'Autres parties du logement',
+                    hint: 'Ex. balcon, terrasse, grenier',
+                  ),
+                  _EquipmentChips(
+                    selected: _equipmentItems,
+                    onChanged: (s) => setState(() => _equipmentItems = s),
+                  ),
+                  AppTextField(
+                    controller: _equipment,
+                    label: 'Autres éléments d’équipement (facultatif)',
+                    hint: 'Ex. hotte, sèche-serviettes, cellier',
+                    maxLines: 2,
+                    validator: (v) =>
+                        RegExp(
+                          r'^\s*n[ée]ant\.?\s*$',
+                          caseSensitive: false,
+                        ).hasMatch(v ?? '')
+                        ? '« Néant » n’est pas accepté : il y a toujours '
+                              'une cuisine et des sanitaires'
+                        : null,
+                  ),
+                  FieldRow(
+                    children: [
+                      AppDropdown<String>(
+                        label: 'Chauffage',
+                        value: _heating,
+                        items: const {
+                          '': '—',
+                          'individuel': 'Individuel',
+                          'collectif': 'Collectif',
+                        },
+                        onChanged: (v) => setState(() => _heating = v ?? ''),
+                      ),
+                      AppDropdown<String>(
+                        label: 'Eau chaude',
+                        value: _hotWater,
+                        items: const {
+                          '': '—',
+                          'individuelle': 'Individuelle',
+                          'collective': 'Collective',
+                        },
+                        onChanged: (v) => setState(() => _hotWater = v ?? ''),
+                      ),
+                    ],
+                  ),
+                  if (_heating == 'collectif')
+                    ..._splitFields(
+                      label:
+                          'Chauffage collectif : répartition de la '
+                          'consommation',
+                      options: heatingSplitOptions,
+                      choice: _heatingSplitChoice,
+                      onChanged: (v) => setState(() => _heatingSplitChoice = v),
+                      custom: _heatingSplit,
                     ),
-                    AppTextField(
-                      controller: _fiscalId,
-                      label: 'Identifiant fiscal du logement (12 chiffres)',
-                      hint:
-                          'impots.gouv › Gérer mes biens immobiliers, ou avis '
-                          'de taxe foncière',
-                      keyboardType: TextInputType.number,
-                      validator: (v) {
-                        final t = (v ?? '').replaceAll(' ', '');
-                        return t.isEmpty || RegExp(r'^\d{12}$').hasMatch(t)
-                            ? null
-                            : '12 chiffres attendus';
-                      },
+                  if (_hotWater == 'collective')
+                    ..._splitFields(
+                      label:
+                          'Eau chaude collective : répartition de la '
+                          'consommation',
+                      options: hotWaterSplitOptions,
+                      choice: _hotWaterSplitChoice,
+                      onChanged: (v) =>
+                          setState(() => _hotWaterSplitChoice = v),
+                      custom: _hotWaterSplit,
                     ),
-                    FieldRow(
-                      children: [
-                        AppTextField(
-                          controller: _buildingPart,
-                          label: 'Bâtiment',
-                          hint: 'Ex. B — facultatif',
-                        ),
-                        AppTextField(
-                          controller: _staircase,
-                          label: 'Escalier',
-                          hint: 'Facultatif',
-                        ),
-                        AppTextField(
-                          controller: _door,
-                          label: 'N° de porte',
-                          hint: 'Ex. 102, gauche — facultatif',
-                        ),
-                      ],
+                  FieldRow(
+                    children: [
+                      AppTextField(
+                        controller: _privateAnnexes,
+                        label: 'Locaux privatifs (cave, parking…)',
+                        hint: 'Ex. cave n° 12, place de parking n° 4',
+                      ),
+                      AppTextField(
+                        controller: _commonAreas,
+                        label: 'Parties communes',
+                        hint: 'Ex. local vélos, ascenseur, jardin',
+                      ),
+                    ],
+                  ),
+                  AppTextField(
+                    controller: _itAccess,
+                    label: 'Internet / TV',
+                    hint: 'Ex. raccordement fibre, prise TV',
+                  ),
+                  AppTextField(
+                    controller: _height,
+                    label: 'Hauteur sous plafond (contrôle de décence)',
+                    suffixText: 'm',
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
                     ),
-                    AppTextField(
-                      controller: _otherParts,
-                      label: 'Autres parties du logement',
-                      hint: 'Ex. balcon, terrasse, grenier',
-                    ),
-                    _EquipmentChips(
-                      selected: _equipmentItems,
-                      onChanged: (s) => setState(() => _equipmentItems = s),
-                    ),
-                    AppTextField(
-                      controller: _equipment,
-                      label: 'Autres éléments d’équipement (facultatif)',
-                      hint: 'Ex. hotte, sèche-serviettes, cellier',
-                      maxLines: 2,
-                      validator: (v) =>
-                          RegExp(
-                            r'^\s*n[ée]ant\.?\s*$',
-                            caseSensitive: false,
-                          ).hasMatch(v ?? '')
-                          ? '« Néant » n’est pas accepté : il y a toujours '
-                                'une cuisine et des sanitaires'
-                          : null,
-                    ),
-                    FieldRow(
-                      children: [
-                        AppDropdown<String>(
-                          label: 'Chauffage',
-                          value: _heating,
-                          items: const {
-                            '': '—',
-                            'individuel': 'Individuel',
-                            'collectif': 'Collectif',
-                          },
-                          onChanged: (v) => setState(() => _heating = v ?? ''),
-                        ),
-                        AppDropdown<String>(
-                          label: 'Eau chaude',
-                          value: _hotWater,
-                          items: const {
-                            '': '—',
-                            'individuelle': 'Individuelle',
-                            'collective': 'Collective',
-                          },
-                          onChanged: (v) => setState(() => _hotWater = v ?? ''),
-                        ),
-                      ],
-                    ),
-                    if (_heating == 'collectif')
-                      ..._splitFields(
-                        label:
-                            'Chauffage collectif : répartition de la '
-                            'consommation',
-                        options: heatingSplitOptions,
-                        choice: _heatingSplitChoice,
+                  ),
+                  const SectionTitle('Diagnostics'),
+                  AppHint(
+                    'Tout figure sur la première page du DPE : classe '
+                    'énergie, date, numéro ADEME et estimation des coûts '
+                    'annuels d’énergie (fourchette et année des prix).',
+                  ),
+                  FieldRow(
+                    children: [
+                      AppDropdown<String>(
+                        label: 'Classe énergie (DPE)',
+                        value: _energyClass,
+                        items: {
+                          '': '—',
+                          for (final c in 'ABCDEFG'.split('')) c: c,
+                        },
                         onChanged: (v) =>
-                            setState(() => _heatingSplitChoice = v),
-                        custom: _heatingSplit,
+                            setState(() => _energyClass = v ?? ''),
                       ),
-                    if (_hotWater == 'collective')
-                      ..._splitFields(
-                        label:
-                            'Eau chaude collective : répartition de la '
-                            'consommation',
-                        options: hotWaterSplitOptions,
-                        choice: _hotWaterSplitChoice,
-                        onChanged: (v) =>
-                            setState(() => _hotWaterSplitChoice = v),
-                        custom: _hotWaterSplit,
+                      DateField(
+                        label: 'Date du DPE',
+                        value: _dpeDate,
+                        clearable: true,
+                        onChanged: (d) => setState(() => _dpeDate = d),
                       ),
-                    FieldRow(
-                      children: [
-                        AppTextField(
-                          controller: _privateAnnexes,
-                          label: 'Locaux privatifs (cave, parking…)',
-                          hint: 'Ex. cave n° 12, place de parking n° 4',
-                        ),
-                        AppTextField(
-                          controller: _commonAreas,
-                          label: 'Parties communes',
-                          hint: 'Ex. local vélos, ascenseur, jardin',
-                        ),
-                      ],
-                    ),
-                    AppTextField(
-                      controller: _itAccess,
-                      label: 'Internet / TV',
-                      hint: 'Ex. raccordement fibre, prise TV',
-                    ),
-                    AppTextField(
-                      controller: _height,
-                      label: 'Hauteur sous plafond (contrôle de décence)',
-                      suffixText: 'm',
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
+                      AppTextField(
+                        controller: _dpeNumber,
+                        label: 'N° ADEME du DPE',
+                        hint: '13 caractères, ex. 2369E0123456X',
                       ),
-                    ),
-                    const SectionTitle('Diagnostics'),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        'Tout figure sur la première page du DPE : classe '
-                        'énergie, date, numéro ADEME et estimation des coûts '
-                        'annuels d’énergie (fourchette et année des prix).',
-                        style: Theme.of(context).textTheme.bodySmall,
+                    ],
+                  ),
+                  FieldRow(
+                    children: [
+                      AppTextField(
+                        controller: _energyMin,
+                        label: 'Dépenses d’énergie : minimum',
+                        hint: 'Ex. 750',
+                        suffixText: '€/an',
+                        keyboardType: TextInputType.number,
                       ),
-                    ),
-                    FieldRow(
-                      children: [
-                        AppDropdown<String>(
-                          label: 'Classe énergie (DPE)',
-                          value: _energyClass,
-                          items: {
-                            '': '—',
-                            for (final c in 'ABCDEFG'.split('')) c: c,
+                      AppTextField(
+                        controller: _energyMax,
+                        label: 'maximum',
+                        hint: 'Ex. 1 050',
+                        suffixText: '€/an',
+                        keyboardType: TextInputType.number,
+                      ),
+                      AppTextField(
+                        controller: _energyYear,
+                        label: 'Prix de l’énergie de l’année',
+                        hint: 'Ex. 2025 (indiqué sur le DPE)',
+                        keyboardType: TextInputType.number,
+                      ),
+                    ],
+                  ),
+                  AppHint(
+                    'Un diagnostic gaz ou électricité n’est annexé au bail '
+                    'que si l’installation a plus de 15 ans.',
+                  ),
+                  FieldRow(
+                    children: [
+                      AppTextField(
+                        controller: _electricityYear,
+                        label: 'Installation électrique : année',
+                        hint: 'Ex. 1998',
+                        keyboardType: TextInputType.number,
+                        validator: _yearValidator,
+                        onChanged: (_) => setState(() {}),
+                      ),
+                      if (_electricityYear.text.trim().isEmpty)
+                        AppDropdown<bool?>(
+                          label: 'Sinon, son âge',
+                          value: _electricityOld,
+                          items: const {
+                            null: 'Non renseigné',
+                            false: 'Moins de 15 ans',
+                            true: 'Plus de 15 ans',
                           },
-                          onChanged: (v) =>
-                              setState(() => _energyClass = v ?? ''),
+                          onChanged: (v) => setState(() => _electricityOld = v),
                         ),
-                        DateField(
-                          label: 'Date du DPE',
-                          value: _dpeDate,
-                          clearable: true,
-                          onChanged: (d) => setState(() => _dpeDate = d),
-                        ),
-                        AppTextField(
-                          controller: _dpeNumber,
-                          label: 'N° ADEME du DPE',
-                          hint: '13 caractères, ex. 2369E0123456X',
-                        ),
-                      ],
-                    ),
-                    FieldRow(
-                      children: [
-                        AppTextField(
-                          controller: _energyMin,
-                          label: 'Dépenses d’énergie : minimum',
-                          hint: 'Ex. 750',
-                          suffixText: '€/an',
-                          keyboardType: TextInputType.number,
-                        ),
-                        AppTextField(
-                          controller: _energyMax,
-                          label: 'maximum',
-                          hint: 'Ex. 1 050',
-                          suffixText: '€/an',
-                          keyboardType: TextInputType.number,
-                        ),
-                        AppTextField(
-                          controller: _energyYear,
-                          label: 'Prix de l’énergie de l’année',
-                          hint: 'Ex. 2025 (indiqué sur le DPE)',
-                          keyboardType: TextInputType.number,
-                        ),
-                      ],
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4, bottom: 4),
-                      child: Text(
-                        'Un diagnostic gaz ou électricité n’est annexé au bail '
-                        'que si l’installation a plus de 15 ans.',
-                        style: Theme.of(context).textTheme.bodySmall,
+                    ],
+                  ),
+                  FieldRow(
+                    children: [
+                      AppDropdown<bool?>(
+                        label: 'Installation intérieure de gaz',
+                        value: _hasGas,
+                        items: const {
+                          null: 'Non renseigné',
+                          false: 'Non',
+                          true: 'Oui',
+                        },
+                        onChanged: (v) => setState(() => _hasGas = v),
                       ),
-                    ),
-                    FieldRow(
-                      children: [
+                      if (_hasGas == true)
                         AppTextField(
-                          controller: _electricityYear,
-                          label: 'Installation électrique : année',
-                          hint: 'Ex. 1998',
+                          controller: _gasYear,
+                          label: 'Gaz : année d’installation',
+                          hint: 'Ex. 2005',
                           keyboardType: TextInputType.number,
                           validator: _yearValidator,
                           onChanged: (_) => setState(() {}),
                         ),
-                        if (_electricityYear.text.trim().isEmpty)
-                          AppDropdown<bool?>(
-                            label: 'Sinon, son âge',
-                            value: _electricityOld,
-                            items: const {
-                              null: 'Non renseigné',
-                              false: 'Moins de 15 ans',
-                              true: 'Plus de 15 ans',
-                            },
-                            onChanged: (v) =>
-                                setState(() => _electricityOld = v),
-                          ),
-                      ],
-                    ),
-                    FieldRow(
-                      children: [
+                      if (_hasGas == true && _gasYear.text.trim().isEmpty)
                         AppDropdown<bool?>(
-                          label: 'Installation intérieure de gaz',
-                          value: _hasGas,
+                          label: 'Sinon, son âge',
+                          value: _gasOld,
                           items: const {
                             null: 'Non renseigné',
-                            false: 'Non',
-                            true: 'Oui',
+                            false: 'Moins de 15 ans',
+                            true: 'Plus de 15 ans',
                           },
-                          onChanged: (v) => setState(() => _hasGas = v),
+                          onChanged: (v) => setState(() => _gasOld = v),
                         ),
-                        if (_hasGas == true)
-                          AppTextField(
-                            controller: _gasYear,
-                            label: 'Gaz : année d’installation',
-                            hint: 'Ex. 2005',
-                            keyboardType: TextInputType.number,
-                            validator: _yearValidator,
-                            onChanged: (_) => setState(() {}),
-                          ),
-                        if (_hasGas == true && _gasYear.text.trim().isEmpty)
-                          AppDropdown<bool?>(
-                            label: 'Sinon, son âge',
-                            value: _gasOld,
-                            items: const {
-                              null: 'Non renseigné',
-                              false: 'Moins de 15 ans',
-                              true: 'Plus de 15 ans',
-                            },
-                            onChanged: (v) => setState(() => _gasOld = v),
-                          ),
-                      ],
-                    ),
-                    if (_furnished) ...[
-                      const SectionTitle('Inventaire du mobilier (meublé)'),
-                      FurnitureEditor(
-                        initial: _furniture,
-                        onChanged: (f) => _furniture = f,
-                      ),
                     ],
-                    const SectionTitle('Acquisition (facultatif)'),
-                    FieldRow(
-                      children: [
-                        DateField(
-                          label: "Date d'achat",
-                          value: _purchaseDate,
-                          clearable: true,
-                          onChanged: (d) => setState(() => _purchaseDate = d),
-                        ),
-                        MoneyField(
-                          controller: _purchasePrice,
-                          label: "Prix d'achat (frais inclus)",
-                        ),
-                      ],
-                    ),
-                    const SectionTitle('Notes'),
-                    AppTextField(
-                      controller: _notes,
-                      label: 'Notes',
-                      maxLines: 4,
-                    ),
-                    const SizedBox(height: 24),
-                    FilledButton.icon(
-                      onPressed: _save,
-                      icon: const Icon(Icons.check),
-                      label: const Text('Enregistrer'),
+                  ),
+                  if (_furnished) ...[
+                    const SectionTitle('Inventaire du mobilier (meublé)'),
+                    FurnitureEditor(
+                      initial: _furniture,
+                      onChanged: (f) => _furniture = f,
                     ),
                   ],
-                ),
+                  const SectionTitle('Acquisition (facultatif)'),
+                  FieldRow(
+                    children: [
+                      DateField(
+                        label: "Date d'achat",
+                        value: _purchaseDate,
+                        clearable: true,
+                        onChanged: (d) => setState(() => _purchaseDate = d),
+                      ),
+                      MoneyField(
+                        controller: _purchasePrice,
+                        label: "Prix d'achat (frais inclus)",
+                      ),
+                    ],
+                  ),
+                  AppTextField(controller: _notes, label: 'Notes', maxLines: 4),
+                ],
               ),
             ),
     );
@@ -805,25 +764,27 @@ class _EquipmentChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final small = Theme.of(context).textTheme.bodySmall;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.s),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'Éléments d’équipement du logement (au moins une cuisine et des '
             'sanitaires)',
-            style: Theme.of(context).textTheme.titleSmall,
+            style: context.text.labelMedium,
           ),
           for (final g in EquipmentGroup.values) ...[
             Padding(
-              padding: const EdgeInsets.only(top: 8, bottom: 4),
-              child: Text(g.label, style: small),
+              padding: const EdgeInsets.only(
+                top: AppSpace.s,
+                bottom: AppSpace.xs,
+              ),
+              child: Text(g.label, style: context.text.bodySmall),
             ),
             Wrap(
-              spacing: 6,
-              runSpacing: 6,
+              spacing: AppSpace.s,
+              runSpacing: AppSpace.s,
               children: [
                 for (final e in DwellingEquipment.values.where(
                   (e) => e.group == g,

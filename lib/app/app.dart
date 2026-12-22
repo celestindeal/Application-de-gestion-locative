@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/env.dart';
 import '../data/providers.dart';
 import '../data/sync/sync_service.dart';
-import '../core/ui/tokens.dart';
+import '../core/ui/ui.dart';
 import '../modules/annuaire/annuaire_providers.dart';
 import '../modules/patrimoine/lot_migration.dart';
 import '../modules/patrimoine/models/property.dart';
@@ -131,27 +131,6 @@ class _GestionLocativeAppState extends ConsumerState<GestionLocativeApp> {
     super.dispose();
   }
 
-  ThemeData _theme(Brightness brightness) {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: AppTokens.brand,
-      brightness: brightness,
-    );
-    return ThemeData(
-      colorScheme: scheme,
-      useMaterial3: true,
-      visualDensity: VisualDensity.standard,
-      cardTheme: CardThemeData(
-        elevation: 0,
-        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: scheme.outlineVariant),
-        ),
-      ),
-      appBarTheme: const AppBarTheme(centerTitle: false),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     ref.listen(propertiesProvider, (_, next) {
@@ -183,16 +162,13 @@ class _GestionLocativeAppState extends ConsumerState<GestionLocativeApp> {
     return MaterialApp.router(
       title: AppEnv.isTest ? 'Gestion locative (TEST)' : 'Gestion locative',
       debugShowCheckedModeBanner: false,
-      builder: AppEnv.isTest
-          ? (context, child) => Banner(
-              message: 'TEST',
-              location: BannerLocation.topEnd,
-              color: Colors.deepOrange,
-              child: child!,
-            )
-          : null,
-      theme: _theme(Brightness.light),
-      darkTheme: _theme(Brightness.dark),
+      theme: AppTheme.of(Brightness.light),
+      darkTheme: AppTheme.of(Brightness.dark),
+      // iPhone : contrôles plus hauts, à la taille du doigt.
+      builder: (context, child) => Theme(
+        data: AppTheme.of(Theme.of(context).brightness, touch: !context.isWide),
+        child: child!,
+      ),
       routerConfig: appRouter,
       locale: const Locale('fr', 'FR'),
       supportedLocales: const [Locale('fr', 'FR')],

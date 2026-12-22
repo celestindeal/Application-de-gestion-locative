@@ -7,20 +7,10 @@ import '../models/building.dart';
 import '../models/property.dart';
 
 extension BuildingStatusStyle on BuildingStatus {
-  Color get color => switch (this) {
-    BuildingStatus.prospection => AppTokens.prospection,
-    BuildingStatus.acquisition => AppTokens.acquisition,
-    BuildingStatus.travaux => AppTokens.travaux,
-    BuildingStatus.location => AppTokens.location,
-    BuildingStatus.vendu => AppTokens.neutral,
-  };
-
-  IconData get icon => switch (this) {
-    BuildingStatus.prospection => Icons.travel_explore,
-    BuildingStatus.acquisition => Icons.handshake_outlined,
-    BuildingStatus.travaux => Icons.construction,
-    BuildingStatus.location => Icons.key_outlined,
-    BuildingStatus.vendu => Icons.sell_outlined,
+  AppTone get tone => switch (this) {
+    BuildingStatus.travaux => AppTone.warn,
+    BuildingStatus.location => AppTone.ok,
+    _ => AppTone.neutral,
   };
 }
 
@@ -54,19 +44,17 @@ const lifecycleStatuses = [
   BuildingStatus.location,
 ];
 
-List<LifecycleStep> get lifecycleSteps => [
-  for (final s in lifecycleStatuses) LifecycleStep(s.label, s.icon, s.color),
-];
+List<String> get lifecycleSteps => [for (final s in lifecycleStatuses) s.label];
 
 int lifecycleIndex(BuildingStatus s) =>
     s == BuildingStatus.vendu ? lifecycleStatuses.length : s.index;
 
 IconData propertyIcon(PropertyType type) => switch (type) {
-  PropertyType.maison => Icons.house_outlined,
-  PropertyType.parking => Icons.local_parking,
-  PropertyType.localCommercial => Icons.storefront_outlined,
-  PropertyType.immeuble => Icons.domain,
-  _ => Icons.apartment,
+  PropertyType.maison => AppIcons.house,
+  PropertyType.parking => AppIcons.parking,
+  PropertyType.localCommercial => AppIcons.shop,
+  PropertyType.immeuble => AppIcons.building,
+  _ => AppIcons.lot,
 };
 
 String surfaceLabel(double? surface) => surface == null

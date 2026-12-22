@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/ui/ui.dart';
 import 'modules.dart';
 import 'shell.dart';
 
@@ -37,8 +38,13 @@ final appRouter = GoRouter(
       ],
     ),
   ],
-  errorBuilder: (context, state) => Scaffold(
-    appBar: AppBar(title: const Text('Page introuvable')),
-    body: Center(child: Text('${state.uri}')),
+  errorBuilder: (context, state) => PageScaffold(
+    title: 'Page introuvable',
+    breadcrumbs: const [('Accueil', '/')],
+    body: EmptyState(
+      icon: AppIcons.notFound,
+      title: 'Cette adresse n’existe pas',
+      message: '${state.uri}',
+    ),
   ),
 );

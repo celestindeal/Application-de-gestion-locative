@@ -29,12 +29,13 @@ class LeaseContractPage extends ConsumerWidget {
     final d = ref.watch(leaseDocDataProvider(leaseId));
     if (d == null) {
       final loading = ref.watch(leasesProvider).isLoading;
-      return Scaffold(
-        appBar: AppBar(),
+      return PageScaffold(
+        title: 'Contrat de bail',
+        breadcrumbs: [('Lot', '/lots/$propertyId')],
         body: loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const AppLoading()
             : const EmptyState(
-                icon: Icons.search_off,
+                icon: AppIcons.notFound,
                 title: 'Bail introuvable',
               ),
       );
@@ -42,18 +43,15 @@ class LeaseContractPage extends ConsumerWidget {
     final issues = checkLease(d);
     return PageScaffold(
       title: 'Contrat de bail',
-      maxWidth: AppTokens.formWidth,
       breadcrumbs: [(d.property.name, '/lots/$propertyId')],
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 48),
-        children: [
-          _RegimeCard(d: d),
-          _IssuesCard(d: d, issues: issues),
-          _DocumentsCard(d: d, issues: issues),
-          _AnnexesCard(d: d),
-          _ClausesForm(key: ValueKey(d.lease.id), d: d),
-        ],
-      ),
+      maxWidth: AppTokens.formWidth,
+      children: [
+        _RegimeCard(d: d),
+        _IssuesCard(d: d, issues: issues),
+        _DocumentsCard(d: d, issues: issues),
+        _AnnexesCard(d: d),
+        _ClausesForm(key: ValueKey(d.lease.id), d: d),
+      ],
     );
   }
 }
@@ -70,10 +68,10 @@ class _RegimeCard extends StatelessWidget {
         : d.company!.isSci
         ? (d.familySci ? 'SCI familiale' : 'SCI non familiale')
         : 'Bailleur personne morale';
-    return SectionCard(
+    return AppSection(
       title: 'Régime du bail',
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           InfoRow(
             'Type',
@@ -129,20 +127,17 @@ class _IssuesCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final blocking = issues.where((i) => i.blocking).toList();
     final warnings = issues.where((i) => !i.blocking).toList();
     Widget tile(LeaseIssue i) {
       final url = _fixUrl(d, i);
-      return ListTile(
-        contentPadding: EdgeInsets.zero,
-        dense: true,
+      return AppListRow(
         leading: Icon(
-          i.blocking ? Icons.block : Icons.warning_amber,
-          color: i.blocking ? scheme.error : Colors.orange.shade800,
+          i.blocking ? AppIcons.blocked : AppIcons.warning,
+          color: (i.blocking ? AppTone.bad : AppTone.warn).color(context),
         ),
-        title: Text(i.message),
-        subtitle: Text(i.target.label),
+        title: i.message,
+        subtitle: i.target.label,
         trailing: url.isEmpty
             ? null
             : TextButton(
@@ -152,18 +147,17 @@ class _IssuesCard extends StatelessWidget {
       );
     }
 
-    return SectionCard(
+    return AppSection(
       title: 'Vérification',
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (blocking.isEmpty)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.check_circle, color: Colors.green.shade700),
-              title: const Text(
-                'Toutes les mentions obligatoires sont '
-                'renseignées.',
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: StatusText(
+                'Toutes les mentions obligatoires sont renseignées.',
+                tone: AppTone.ok,
               ),
             )
           else
@@ -172,7 +166,9 @@ class _IssuesCard extends StatelessWidget {
               'bloquant${blocking.length > 1 ? 's' : ''} : le contrat ne peut '
               'pas être généré tant qu’ils ne sont pas réglés. Les clauses du '
               'contrat se complètent plus bas sur cette page.',
-              style: TextStyle(color: scheme.error),
+              style: context.text.bodyMedium?.copyWith(
+                color: context.colors.bad,
+              ),
             ),
           for (final i in blocking) tile(i),
           for (final i in warnings) tile(i),
@@ -201,12 +197,12 @@ class _DocumentsCard extends StatelessWidget {
         title: const Text('Générer malgré les avertissements ?'),
         content: SingleChildScrollView(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
               for (final w in warnings)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.only(bottom: AppSpace.s),
                   child: Text('• ${w.message}'),
                 ),
             ],
@@ -234,20 +230,20 @@ class _DocumentsCard extends StatelessWidget {
     final ready = !issues.any((i) => i.blocking);
     final lease = leaseDocFile(d);
     final caution = d.lease.contract.guarantee == GuaranteeType.person;
-    return SectionCard(
+    return AppSection(
       title: 'Documents',
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: AppSpace.s,
+            runSpacing: AppSpace.s,
             children: [
               FilledButton.icon(
                 onPressed: !ready
                     ? null
                     : () => _run(context, () => LeaseDocActions.viewPdf(lease)),
-                icon: const Icon(Icons.visibility_outlined),
+                icon: const Icon(AppIcons.view),
                 label: const Text('Voir le bail'),
               ),
               OutlinedButton.icon(
@@ -261,7 +257,7 @@ class _DocumentsCard extends StatelessWidget {
                           d.fileStem,
                         ),
                       ),
-                icon: const Icon(Icons.download_outlined),
+                icon: const Icon(AppIcons.download),
                 label: const Text('Télécharger (PDF)'),
               ),
               OutlinedButton.icon(
@@ -275,7 +271,7 @@ class _DocumentsCard extends StatelessWidget {
                           d.fileStem,
                         ),
                       ),
-                icon: const Icon(Icons.edit_document),
+                icon: const Icon(AppIcons.wordFile),
                 label: const Text('Version modifiable (Word)'),
               ),
               if (caution) ...[
@@ -283,7 +279,7 @@ class _DocumentsCard extends StatelessWidget {
                   onPressed: !ready
                       ? null
                       : () => LeaseDocActions.viewPdf(guaranteeActDocFile(d)),
-                  icon: const Icon(Icons.handshake_outlined),
+                  icon: const Icon(AppIcons.insurance),
                   label: const Text('Acte de cautionnement'),
                 ),
                 OutlinedButton.icon(
@@ -294,17 +290,16 @@ class _DocumentsCard extends StatelessWidget {
                           guaranteeActDocFile(d),
                           'Caution_${d.fileStem}',
                         ),
-                  icon: const Icon(Icons.edit_document),
+                  icon: const Icon(AppIcons.wordFile),
                   label: const Text('Acte de caution (Word)'),
                 ),
               ],
             ],
           ),
-          const SizedBox(height: 8),
-          Text(
+          const SizedBox(height: AppSpace.s),
+          AppHint(
             'Faites relire le premier bail généré par l’ADIL de la Loire '
             '(consultation gratuite) avant de le faire signer.',
-            style: Theme.of(context).textTheme.bodySmall,
           ),
         ],
       ),
@@ -342,10 +337,10 @@ class _AnnexesCard extends ConsumerWidget {
           );
     }
 
-    return SectionCard(
+    return AppSection(
       title: 'Pièces à joindre',
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             missing == 0
@@ -354,13 +349,11 @@ class _AnnexesCard extends ConsumerWidget {
                       '${missing > 1 ? 's' : ''}.',
           ),
           for (final a in items)
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
+            AppCheck(
               value: provided.contains(a.key),
-              onChanged: (v) => toggle(a.key, v ?? false),
-              title: Text(a.label),
-              subtitle: a.detail.isEmpty ? null : Text(a.detail),
+              onChanged: (v) => toggle(a.key, v),
+              title: a.label,
+              subtitle: a.detail.isEmpty ? null : a.detail,
             ),
         ],
       ),
@@ -576,13 +569,9 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
   @override
   Widget build(BuildContext context) {
     final d = widget.d;
-    final small = Theme.of(context).textTheme.bodySmall;
-    Widget help(String t) => Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(t, style: small),
-    );
+    Widget help(String t) => AppHint(t);
     final forbidden = forbiddenClausesIn(_special.text);
-    return SectionCard(
+    return AppSection(
       title: 'Clauses du contrat',
       child: Form(
         key: _form,
@@ -613,9 +602,8 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
                     'logement (sinon laisser vide)',
                 maxLines: 2,
               ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Usage mixte professionnel et d’habitation'),
+            AppSwitch(
+              title: 'Usage mixte professionnel et d’habitation',
               value: _mixedUse,
               onChanged: (v) => setState(() => _mixedUse = v),
             ),
@@ -626,9 +614,8 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
                 'le contrat le mentionne.',
               )
             else ...[
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Révision annuelle selon l’IRL'),
+              AppSwitch(
+                title: 'Révision annuelle selon l’IRL',
                 value: _rentRevision,
                 onChanged: (v) => setState(() => _rentRevision = v),
               ),
@@ -704,14 +691,11 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
                 ],
               ),
             const SectionTitle('Charges et paiement'),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Charges au forfait'),
-              subtitle: Text(
-                d.furnished
-                    ? 'Sinon : provisions avec régularisation annuelle.'
-                    : 'Bail vide : forfait permis seulement en colocation.',
-              ),
+            AppSwitch(
+              title: 'Charges au forfait',
+              subtitle: d.furnished
+                  ? 'Sinon : provisions avec régularisation annuelle.'
+                  : 'Bail vide : forfait permis seulement en colocation.',
               value: _chargesFlat,
               onChanged: (v) => setState(() => _chargesFlat = v),
             ),
@@ -750,10 +734,9 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
                 validator: (v) =>
                     (v ?? '').trim().isEmpty ? 'Précisez le mode' : null,
               ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Paiement à terme échu'),
-              subtitle: const Text('Sinon : à échoir, d’avance (usuel).'),
+            AppSwitch(
+              title: 'Paiement à terme échu',
+              subtitle: 'Sinon : à échoir, d’avance (usuel).',
               value: _arrears,
               onChanged: (v) => setState(() => _arrears = v),
             ),
@@ -811,11 +794,12 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
                     controller: _guarantorMax,
                     label: 'Montant maximal garanti',
                   ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Durée indéterminée'),
-                    value: _openEnded,
-                    onChanged: (v) => setState(() => _openEnded = v),
+                  FieldAligned(
+                    child: AppSwitch(
+                      title: 'Durée indéterminée',
+                      value: _openEnded,
+                      onChanged: (v) => setState(() => _openEnded = v),
+                    ),
                   ),
                 ],
               ),
@@ -834,9 +818,8 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
                     ? 'N° du visa Visale'
                     : 'Organisme et référence',
               ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Assurance loyers impayés (GLI) souscrite'),
+            AppSwitch(
+              title: 'Assurance loyers impayés (GLI) souscrite',
               value: _gli,
               onChanged: (v) => setState(() => _gli = v),
             ),
@@ -845,28 +828,22 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
               'Le défaut de paiement (loyer, charges, dépôt de garantie) est '
               'toujours une cause de résiliation. Clauses facultatives :',
             ),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Défaut d’assurance des risques locatifs'),
+            AppCheck(
+              title: 'Défaut d’assurance des risques locatifs',
               value: _clauseInsurance,
-              onChanged: (v) => setState(() => _clauseInsurance = v ?? true),
+              onChanged: (v) => setState(() => _clauseInsurance = v),
             ),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text(
-                'Troubles de voisinage constatés par une décision de justice',
-              ),
+            AppCheck(
+              title:
+                  'Troubles de voisinage constatés par une décision de justice',
               value: _clauseNuisance,
-              onChanged: (v) => setState(() => _clauseNuisance = v ?? true),
+              onChanged: (v) => setState(() => _clauseNuisance = v),
             ),
             if (d.buildingInfo.mainResidenceEasement)
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text(
-                  'Non-respect de la servitude de résidence principale',
-                ),
+              AppCheck(
+                title: 'Non-respect de la servitude de résidence principale',
                 value: _clauseResidence,
-                onChanged: (v) => setState(() => _clauseResidence = v ?? true),
+                onChanged: (v) => setState(() => _clauseResidence = v),
               ),
             const SectionTitle('Autres conditions'),
             AppTextField(
@@ -877,7 +854,7 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
               onChanged: (_) => setState(() {}),
             ),
             for (final f in forbidden)
-              help('⚠ Clause peut-être interdite : $f.'),
+              AppIssue('Clause peut-être interdite : $f.'),
             AppTextField(
               controller: _agent,
               label: 'Mandataire (agence)',
@@ -897,32 +874,28 @@ class _ClausesFormState extends ConsumerState<_ClausesForm> {
             ),
             if (_signDate != null &&
                 d.lease.startDate.isBefore(_signDate!)) ...[
-              help(
-                '⚠ La prise d’effet (${Dates.day(d.lease.startDate)}) précède '
+              AppIssue(
+                'La prise d’effet (${Dates.day(d.lease.startDate)}) précède '
                 'la signature : corrigez les dates, ou confirmez qu’il s’agit '
                 'd’un bail régularisé a posteriori.',
               ),
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Bail régularisé a posteriori'),
-                subtitle: const Text(
-                  'Je confirme une prise d’effet antérieure à la signature.',
-                ),
+              AppCheck(
+                title: 'Bail régularisé a posteriori',
+                subtitle:
+                    'Je confirme une prise d’effet antérieure à la signature.',
                 value: _backdated,
-                onChanged: (v) => setState(() => _backdated = v ?? false),
+                onChanged: (v) => setState(() => _backdated = v),
               ),
             ],
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Signature électronique'),
+            AppSwitch(
+              title: 'Signature électronique',
               value: _electronic,
               onChanged: (v) => setState(() => _electronic = v),
             ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
+            const SizedBox(height: AppSpace.l),
+            OutlinedButton(
               onPressed: _save,
-              icon: const Icon(Icons.check),
-              label: const Text('Enregistrer les clauses'),
+              child: const Text('Enregistrer les clauses'),
             ),
           ],
         ),

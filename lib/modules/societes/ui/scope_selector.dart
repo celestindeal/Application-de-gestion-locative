@@ -23,14 +23,8 @@ class ScopeSelector extends ConsumerWidget {
       style: context.text.bodyMedium,
       icon: const Icon(AppIcons.expand),
       iconSize: AppSize.icon,
-      // La liste réserve 24 px à son contenu : le champ garde la hauteur
-      // d'un bouton.
-      decoration: InputDecoration(
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: AppSpace.s,
-          vertical: context.isWide ? AppSpace.xs : AppSpace.s + 2,
-        ),
-      ),
+      borderRadius: BorderRadius.circular(AppSize.radiusLarge),
+      decoration: appDropdownDecoration(context),
       items: [
         const DropdownMenuItem(
           value: null,

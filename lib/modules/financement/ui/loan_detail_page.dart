@@ -43,9 +43,9 @@ class _LoanDetailPageState extends ConsumerState<LoanDetailPage> {
         title: 'Emprunt',
         breadcrumbs: const [('Emprunts', '/emprunts')],
         body: ref.watch(loansProvider).isLoading
-            ? const Center(child: CircularProgressIndicator())
+            ? const AppLoading()
             : const EmptyState(
-                icon: Icons.search_off,
+                icon: AppIcons.notFound,
                 title: 'Emprunt introuvable',
               ),
       );
@@ -70,134 +70,106 @@ class _LoanDetailPageState extends ConsumerState<LoanDetailPage> {
         IconButton(
           tooltip: 'Modifier',
           onPressed: () => context.go('/emprunts/${l.id}/modifier'),
-          icon: const Icon(Icons.edit_outlined),
+          icon: const Icon(AppIcons.edit),
         ),
         IconButton(
           tooltip: 'Supprimer',
           onPressed: () => _delete(l),
-          icon: const Icon(Icons.delete_outline),
+          icon: const Icon(AppIcons.delete),
         ),
       ],
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
-        children: [
-          StatGrid(
-            children: [
-              StatCard(
-                label: 'Restant dû',
-                value: moneyShort(l.remainingAt(now)),
-                icon: Icons.account_balance_outlined,
-                color: AppTokens.acquisition,
-                caption: 'sur ${moneyShort(l.principalCents)} empruntés',
-                progress: m.months == 0 ? null : made / m.months,
-              ),
-              StatCard(
-                label: 'Mensualité',
-                value: Money.format(m.monthlyTotalCents),
-                icon: Icons.calendar_month_outlined,
-                caption:
-                    'dont assurance ${Money.format(m.monthlyInsuranceCents)}',
-              ),
-              StatCard(
-                label: 'Coût du crédit',
-                value: moneyShort(interestTotal + insuranceTotal + l.feesCents),
-                icon: Icons.percent,
-                caption:
-                    'intérêts ${moneyShort(interestTotal)} · assurance '
-                    '${moneyShort(insuranceTotal)}',
-              ),
-              StatCard(
-                label: 'Échéances',
-                value: '$made / ${m.months}',
-                icon: Icons.event_repeat,
-                caption: '${Dates.day(l.startDate)} → ${Dates.day(l.endDate)}',
-              ),
-            ],
+      children: [
+        MetricsLine([
+          Metric(
+            'Restant dû',
+            moneyShort(l.remainingAt(now)),
+            caption: 'sur ${moneyShort(l.principalCents)} empruntés',
           ),
-          const SizedBox(height: 12),
-          SectionCard(
-            title: "Tableau d'amortissement",
-            trailing: SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, label: Text('Par an')),
-                ButtonSegment(value: true, label: Text('Par mois')),
-              ],
-              selected: {_monthly},
-              onSelectionChanged: (v) => setState(() => _monthly = v.first),
-            ),
-            padding: EdgeInsets.zero,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: _monthly
-                  ? _monthlyTable(l, rows, made)
-                  : _yearlyTable(l, rows),
-            ),
+          Metric(
+            'Mensualité',
+            Money.format(m.monthlyTotalCents),
+            caption: 'dont assurance ${Money.format(m.monthlyInsuranceCents)}',
           ),
-          if (l.notes.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            SectionCard(title: 'Notes', child: Text(l.notes)),
-          ],
-        ],
-      ),
+          Metric(
+            'Coût du crédit',
+            moneyShort(interestTotal + insuranceTotal + l.feesCents),
+            caption:
+                'intérêts ${moneyShort(interestTotal)} · assurance '
+                '${moneyShort(insuranceTotal)}',
+          ),
+          Metric(
+            'Échéances',
+            '$made / ${m.months}',
+            caption: '${Dates.day(l.startDate)} → ${Dates.day(l.endDate)}',
+          ),
+        ]),
+        if (l.notes.isNotEmpty)
+          AppSection(
+            title: 'Notes',
+            child: Text(l.notes, style: context.text.bodyMedium),
+          ),
+        AppSection(
+          title: "Tableau d'amortissement",
+          trailing: AppSegments<bool>(
+            value: _monthly,
+            items: const {false: 'Par an', true: 'Par mois'},
+            onChanged: (v) => setState(() => _monthly = v),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.only(top: AppSpace.s),
+            child: _monthly
+                ? _monthlyTable(l, rows, made)
+                : _yearlyTable(l, rows),
+          ),
+        ),
+      ],
     );
   }
 
   static const _columns = [
-    DataColumn(label: Text('Échéances'), numeric: true),
-    DataColumn(label: Text('Intérêts'), numeric: true),
-    DataColumn(label: Text('Capital'), numeric: true),
-    DataColumn(label: Text('Assurance'), numeric: true),
-    DataColumn(label: Text('Restant dû'), numeric: true),
+    'Échéances',
+    'Intérêts',
+    'Capital',
+    'Assurance',
+    'Restant dû',
   ];
 
   Widget _yearlyTable(Loan l, List<LoanRow> rows) {
     final years = (rows.length / 12).ceil();
-    return DataTable(
-      columnSpacing: 20,
-      columns: [
-        const DataColumn(label: Text('Année')),
-        ..._columns,
-      ],
+    return AppDataTable(
+      columns: const ['Année', ..._columns],
       rows: [
         for (var y = 1; y <= years; y++)
           () {
             final t = l.math.yearTotals(y);
             final last = rows[(y * 12).clamp(1, rows.length) - 1];
             final from = l.dueDate((y - 1) * 12 + 1);
-            return DataRow(
-              cells: [
-                DataCell(Text('$y (${from.year})')),
-                DataCell(Text(Money.format(t.payments))),
-                DataCell(Text(Money.format(t.interest))),
-                DataCell(Text(Money.format(t.principal))),
-                DataCell(Text(Money.format(t.insurance))),
-                DataCell(Text(Money.format(last.remainingCents))),
-              ],
-            );
+            return [
+              AppCell('$y (${from.year})'),
+              AppCell(Money.format(t.payments)),
+              AppCell(Money.format(t.interest)),
+              AppCell(Money.format(t.principal)),
+              AppCell(Money.format(t.insurance)),
+              AppCell(Money.format(last.remainingCents)),
+            ];
           }(),
       ],
     );
   }
 
-  Widget _monthlyTable(Loan l, List<LoanRow> rows, int made) => DataTable(
-    columnSpacing: 20,
-    columns: [
-      const DataColumn(label: Text('Date')),
-      ..._columns,
-    ],
+  Widget _monthlyTable(Loan l, List<LoanRow> rows, int made) => AppDataTable(
+    columns: const ['Date', ..._columns],
+    selected: made - 1,
     rows: [
       for (final r in rows)
-        DataRow(
-          selected: r.month == made,
-          cells: [
-            DataCell(Text(Dates.day(l.dueDate(r.month)))),
-            DataCell(Text(Money.format(r.totalCents))),
-            DataCell(Text(Money.format(r.interestCents))),
-            DataCell(Text(Money.format(r.principalCents))),
-            DataCell(Text(Money.format(r.insuranceCents))),
-            DataCell(Text(Money.format(r.remainingCents))),
-          ],
-        ),
+        [
+          AppCell(Dates.day(l.dueDate(r.month))),
+          AppCell(Money.format(r.totalCents)),
+          AppCell(Money.format(r.interestCents)),
+          AppCell(Money.format(r.principalCents)),
+          AppCell(Money.format(r.insuranceCents)),
+          AppCell(Money.format(r.remainingCents)),
+        ],
     ],
   );
 }

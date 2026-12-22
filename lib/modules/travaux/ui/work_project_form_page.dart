@@ -121,7 +121,6 @@ class _WorkProjectFormPageState extends ConsumerState<WorkProjectFormPage> {
         ] else
           ('Travaux', '/travaux'),
       ],
-      maxWidth: AppTokens.formWidth,
       actions: [
         FilledButton(
           onPressed: _loading ? null : _save,
@@ -129,10 +128,10 @@ class _WorkProjectFormPageState extends ConsumerState<WorkProjectFormPage> {
         ),
       ],
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppLoading()
           : _buildings.isEmpty
           ? EmptyState(
-              icon: Icons.domain_add_outlined,
+              icon: AppIcons.building,
               title: "Aucun immeuble",
               message:
                   "Un chantier se rattache à un immeuble : créez-le d'abord.",
@@ -143,8 +142,9 @@ class _WorkProjectFormPageState extends ConsumerState<WorkProjectFormPage> {
             )
           : Form(
               key: _form,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
+              child: PageContent(
+                top: AppSpace.s,
+                maxWidth: AppTokens.formWidth,
                 children: [
                   AppTextField(
                     controller: _name,

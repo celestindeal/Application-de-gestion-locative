@@ -1,24 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Largeur maximale du contenu sur grand écran.
-const kMaxContentWidth = 900.0;
+import 'rows.dart';
+import 'theme.dart';
 
-/// Centre et limite la largeur du contenu (ordinateur), plein écran (iPhone).
-class PageBody extends StatelessWidget {
-  const PageBody({super.key, required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.topCenter,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: kMaxContentWidth),
-      child: child,
-    ),
-  );
-}
-
+/// Écran ou section sans contenu : une phrase utile et une action discrète.
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -34,37 +20,59 @@ class EmptyState extends StatelessWidget {
   final Widget? action;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
+  Widget build(BuildContext context) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.l,
+        vertical: AppSpace.section,
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppSize.reading),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: theme.colorScheme.outline),
-            const SizedBox(height: 16),
+            Icon(icon, size: AppSpace.xl),
+            const SizedBox(height: AppSpace.m),
             Text(
               title,
-              style: theme.textTheme.titleMedium,
+              style: context.text.titleMedium,
               textAlign: TextAlign.center,
             ),
             if (message != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.xs),
               Text(
                 message!,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                style: context.text.bodyMedium?.copyWith(
+                  color: context.colors.muted,
                 ),
                 textAlign: TextAlign.center,
               ),
             ],
-            if (action != null) ...[const SizedBox(height: 20), action!],
+            if (action != null) ...[
+              const SizedBox(height: AppSpace.l),
+              action!,
+            ],
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
+
+/// Attente de données : discrète, au centre.
+class AppLoading extends StatelessWidget {
+  const AppLoading({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Center(
+    child: Padding(
+      padding: EdgeInsets.all(AppSpace.xl),
+      child: SizedBox.square(
+        dimension: AppSpace.xl,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      ),
+    ),
+  );
 }
 
 /// Affiche chargement / erreur / données d'un AsyncValue.
@@ -76,36 +84,35 @@ class AsyncView<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => value.when(
     data: builder,
-    loading: () => const Center(child: CircularProgressIndicator()),
-    error: (e, _) => Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Text(
-          'Erreur : $e',
-          style: TextStyle(color: Theme.of(context).colorScheme.error),
-        ),
-      ),
+    loading: () => const AppLoading(),
+    error: (e, _) => Padding(
+      padding: const EdgeInsets.all(AppSpace.xl),
+      child: AppNotice('Erreur : $e', tone: AppTone.bad),
     ),
   );
 }
 
+/// Titre de section dans un formulaire ou une longue liste.
 class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.text, {super.key, this.trailing});
+  const SectionTitle(this.text, {super.key, this.trailing, this.first = false});
   final String text;
   final Widget? trailing;
 
+  /// En tête de page : sans espace au-dessus.
+  final bool first;
+
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+    padding: EdgeInsets.only(
+      top: first ? 0 : AppSpace.xl + AppSpace.s,
+      bottom: AppSpace.xs,
+    ),
     child: Row(
       children: [
         Expanded(
-          child: Text(
-            text,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
-              fontWeight: FontWeight.w600,
-            ),
+          child: Semantics(
+            header: true,
+            child: Text(text, style: context.text.titleMedium),
           ),
         ),
         ?trailing,
@@ -114,7 +121,7 @@ class SectionTitle extends StatelessWidget {
   );
 }
 
-/// Ligne "libellé : valeur" pour les fiches détail.
+/// Ligne « libellé, valeur » des fiches. Rien si la valeur est vide.
 class InfoRow extends StatelessWidget {
   const InfoRow(this.label, this.value, {super.key});
   final String label;
@@ -123,26 +130,45 @@ class InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (value.trim().isEmpty) return const SizedBox.shrink();
-    final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 150,
+            width: AppSize.infoLabel,
             child: Text(
               label,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+              style: context.text.bodyMedium?.copyWith(
+                color: context.colors.muted,
               ),
             ),
           ),
-          Expanded(child: Text(value, style: theme.textTheme.bodyMedium)),
+          const SizedBox(width: AppSpace.m),
+          Expanded(
+            child: Text(
+              value,
+              style: context.text.bodyMedium?.copyWith(
+                fontFeatures: AppTheme.tabular,
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
+}
+
+/// Texte d'aide ou précision, en gris.
+class AppHint extends StatelessWidget {
+  const AppHint(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
+    child: Text(text, style: context.text.bodySmall),
+  );
 }
 
 Future<bool> confirmDialog(
@@ -156,7 +182,10 @@ Future<bool> confirmDialog(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(title),
-      content: Text(message),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppSize.reading),
+        child: Text(message),
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
@@ -165,7 +194,8 @@ Future<bool> confirmDialog(
         FilledButton(
           style: destructive
               ? FilledButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.error,
+                  backgroundColor: context.colors.bad,
+                  foregroundColor: context.colors.background,
                 )
               : null,
           onPressed: () => Navigator.pop(context, true),
@@ -182,8 +212,16 @@ void showMessage(BuildContext context, String message, {bool error = false}) {
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
     SnackBar(
-      content: Text(message),
-      backgroundColor: error ? Theme.of(context).colorScheme.error : null,
+      content: Text(
+        message,
+        style: error
+            ? context.text.bodyMedium?.copyWith(
+                color: context.colors.background,
+              )
+            : null,
+      ),
+      backgroundColor: error ? context.colors.bad : null,
+      closeIconColor: error ? context.colors.background : null,
       duration: Duration(seconds: error ? 8 : 4),
       showCloseIcon: true,
     ),

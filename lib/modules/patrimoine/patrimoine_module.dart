@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/modules.dart';
@@ -88,14 +87,12 @@ final patrimoineModule = AppModule(
     BuildingTab(
       label: 'Synthèse',
       order: 0,
-      icon: Icons.insights_outlined,
       builder: (_, b) => BuildingOverviewTab(building: b),
     ),
     BuildingTab(
       label: 'Lots',
       order: 10,
       inProject: true,
-      icon: Icons.door_front_door_outlined,
       builder: (_, b) => BuildingLotsTab(building: b),
     ),
   ],

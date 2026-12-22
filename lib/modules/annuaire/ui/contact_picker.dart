@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/ui/ui.dart';
 import '../models/contact.dart';
 
 /// Choix d'un contact de l'annuaire (recherche par nom, entreprise,
@@ -24,11 +25,17 @@ class _ContactPicker extends StatefulWidget {
 }
 
 class _ContactPickerState extends State<_ContactPicker> {
-  String _query = '';
+  final _query = TextEditingController();
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final list = widget.contacts.where((c) => c.matches(_query)).toList();
+    final list = widget.contacts.where((c) => c.matches(_query.text)).toList();
     return SafeArea(
       child: Padding(
         // Laisse la place au clavier sur iPhone.
@@ -40,46 +47,45 @@ class _ContactPickerState extends State<_ContactPicker> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: TextField(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.l,
+                0,
+                AppSpace.l,
+                AppSpace.s,
+              ),
+              child: AppSearchField(
+                controller: _query,
                 autofocus: widget.contacts.length > 8,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search),
-                  hintText: 'Rechercher dans l’annuaire',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-                onChanged: (v) => setState(() => _query = v),
+                hint: 'Rechercher dans l’annuaire',
+                onChanged: () => setState(() {}),
               ),
             ),
             Flexible(
               child: list.isEmpty
                   ? const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                        'Aucun contact trouvé.',
-                        textAlign: TextAlign.center,
-                      ),
+                      padding: EdgeInsets.symmetric(horizontal: AppSpace.l),
+                      child: AppHint('Aucun contact trouvé.'),
                     )
                   : ListView(
                       shrinkWrap: true,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpace.s,
+                      ),
                       children: [
-                        for (final c in list)
-                          ListTile(
-                            leading: const Icon(Icons.person_outline),
-                            title: Text(c.displayName),
-                            subtitle: Text(
-                              [
-                                c.role.label,
-                                c.phone,
-                              ].where((s) => s.isNotEmpty).join(' · '),
-                            ),
+                        for (final (i, c) in list.indexed)
+                          AppListRow(
+                            first: i == 0,
+                            title: c.displayName,
+                            subtitle: [
+                              c.role.label,
+                              c.phone,
+                            ].where((s) => s.isNotEmpty).join(' · '),
                             onTap: () => Navigator.pop(context, c),
                           ),
                       ],
                     ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.s),
           ],
         ),
       ),

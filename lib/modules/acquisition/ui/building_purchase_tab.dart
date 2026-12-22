@@ -21,41 +21,32 @@ class BuildingPurchaseTab extends ConsumerWidget {
     final a = ref.watch(acquisitionOfBuildingProvider(building.id));
     if (a == null) {
       if (ref.watch(acquisitionsProvider).isLoading) {
-        return const Center(child: CircularProgressIndicator());
+        return const AppLoading();
       }
       return EmptyState(
-        icon: Icons.handshake_outlined,
+        icon: AppIcons.purchase,
         title: "Suivi de l'achat",
         message:
             'Offre, compromis, rétractation, prêt, conditions suspensives, '
             'acte : suivez chaque étape et ses échéances. Le suivi démarre '
             'tout seul quand la piste passe à « Offre ».',
-        action: FilledButton.icon(
+        action: FilledButton(
           onPressed: () => startAcquisition(ref, building),
-          icon: const Icon(Icons.play_arrow),
-          label: const Text('Démarrer le suivi'),
+          child: const Text('Démarrer le suivi'),
         ),
       );
     }
-    final wide = MediaQuery.sizeOf(context).width >= 1200;
-    final steps = _StepsCard(acquisition: a);
-    final figures = _FiguresCard(acquisition: a, building: building);
-    return wide
-        ? SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(flex: 3, child: steps),
-                const SizedBox(width: 12),
-                Expanded(flex: 2, child: figures),
-              ],
-            ),
-          )
-        : ListView(
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 96),
-            children: [steps, figures],
-          );
+    return PageContent(
+      top: AppSpace.xl,
+      children: [
+        SideBySide(
+          leftFlex: 3,
+          rightFlex: 2,
+          left: [_StepsCard(acquisition: a)],
+          right: [_FiguresCard(acquisition: a, building: building)],
+        ),
+      ],
+    );
   }
 }
 
@@ -66,82 +57,74 @@ class _StepsCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final a = acquisition;
-    final theme = Theme.of(context);
     final next = a.nextStep;
     final nextDate = next == null ? null : a.expectedDate(next.kind);
-    return SectionCard(
+    return AppSection(
       title: 'Étapes',
-      trailing: StatusChip(
-        '${a.doneCount} / ${a.steps.length}',
-        color: a.completed ? AppTokens.location : AppTokens.acquisition,
+      trailing: Text(
+        '${a.doneCount} sur ${a.steps.length}',
+        style: context.text.bodySmall,
       ),
-      padding: const EdgeInsets.only(bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: LinearProgressIndicator(
-              value: a.doneCount / a.steps.length,
-              minHeight: 6,
-              borderRadius: BorderRadius.circular(3),
-              color: AppTokens.acquisition,
-            ),
-          ),
+          AppProgress(a.doneCount / a.steps.length),
+          const SizedBox(height: AppSpace.m),
           if (next != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+              padding: const EdgeInsets.only(bottom: AppSpace.m),
               child: Text(
                 'Prochaine étape : ${next.kind.label}'
                 '${nextDate == null ? '' : ' — ${Dates.day(nextDate)} (${relativeDays(nextDate)})'}',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+                style: context.text.titleSmall,
               ),
             ),
-          for (final s in a.steps)
-            Builder(
-              builder: (context) {
-                final expected = a.expectedDate(s.kind);
-                final late =
-                    !s.done &&
-                    !a.completed &&
-                    expected != null &&
-                    expected.isBefore(DateUtils.dateOnly(DateTime.now()));
-                final subtitle = [
-                  if (s.done)
-                    'Fait le ${Dates.day(s.doneDate!)}'
-                  else if (expected != null && !a.completed)
-                    '${s.plannedDate == null ? 'Estimé' : 'Prévu'} le '
-                        '${Dates.day(expected)} (${relativeDays(expected)})',
-                  if (s.notes.isNotEmpty) s.notes,
-                ].join('\n');
-                return ListTile(
-                  leading: Checkbox(
-                    value: s.done,
-                    onChanged: (_) => toggleStep(context, ref, a, s),
-                  ),
-                  title: Text(
-                    s.kind.label,
-                    style: s.done
-                        ? TextStyle(color: theme.colorScheme.onSurfaceVariant)
-                        : null,
-                  ),
-                  subtitle: subtitle.isEmpty
-                      ? null
-                      : Text(
-                          subtitle,
-                          style: late
-                              ? TextStyle(color: theme.colorScheme.error)
-                              : null,
-                        ),
-                  trailing: const Icon(Icons.edit_calendar_outlined),
-                  onTap: () => editStep(context, ref, a, s),
-                );
-              },
-            ),
+          for (final (i, s) in a.steps.indexed)
+            _StepRow(acquisition: a, step: s, first: i == 0),
         ],
       ),
+    );
+  }
+}
+
+class _StepRow extends ConsumerWidget {
+  const _StepRow({
+    required this.acquisition,
+    required this.step,
+    required this.first,
+  });
+  final Acquisition acquisition;
+  final AcquisitionStep step;
+  final bool first;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final a = acquisition;
+    final s = step;
+    final expected = a.expectedDate(s.kind);
+    final late =
+        !s.done &&
+        !a.completed &&
+        expected != null &&
+        expected.isBefore(DateUtils.dateOnly(DateTime.now()));
+    return AppListRow(
+      first: first,
+      leading: Checkbox(
+        value: s.done,
+        onChanged: (_) => toggleStep(context, ref, a, s),
+      ),
+      title: s.kind.label,
+      subtitle: [
+        if (s.done)
+          'Fait le ${Dates.day(s.doneDate!)}'
+        else if (expected != null && !a.completed)
+          '${s.plannedDate == null ? 'Estimé' : 'Prévu'} le '
+              '${Dates.day(expected)} (${relativeDays(expected)})',
+        if (s.notes.isNotEmpty) s.notes,
+      ].join('\n'),
+      subtitleTone: late ? AppTone.bad : AppTone.neutral,
+      trailing: const Icon(AppIcons.edit),
+      onTap: () => editStep(context, ref, a, s),
     );
   }
 }
@@ -157,15 +140,15 @@ class _FiguresCard extends ConsumerWidget {
     final loans = ref.watch(loansOfBuildingProvider(building.id));
     String m(int? c) => c == null ? '' : Money.format(c);
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionCard(
+        AppSection(
           title: 'Prix et frais',
-          trailing: IconButton(
-            tooltip: 'Modifier',
+          action: TextButton.icon(
             onPressed: () => context.go('/prospection/achats/${a.id}/modifier'),
-            icon: const Icon(Icons.edit_outlined),
+            icon: const Icon(AppIcons.edit),
+            label: const Text('Modifier'),
           ),
-          padding: const EdgeInsets.only(bottom: 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -179,16 +162,13 @@ class _FiguresCard extends ConsumerWidget {
               InfoRow('Dépôt de garantie', m(a.depositCents)),
               InfoRow('Prêt demandé', m(a.loanAmountCents)),
               if (a.priceCents == null)
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16),
-                  child: Text('Renseignez le prix et les frais.'),
-                ),
+                const AppHint('Renseignez le prix et les frais.'),
             ],
           ),
         ),
-        SectionCard(
+        SizedBox(height: context.sectionGap),
+        AppSection(
           title: 'Intervenants',
-          padding: const EdgeInsets.only(bottom: 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -196,39 +176,30 @@ class _FiguresCard extends ConsumerWidget {
               InfoRow('Agence', a.agent),
               InfoRow('Banque / courtier', a.bank),
               if (a.notary.isEmpty && a.agent.isEmpty && a.bank.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16),
-                  child: Text('Aucun intervenant renseigné.'),
-                ),
-              if (a.notes.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: Text(a.notes),
-                ),
+                const AppHint('Aucun intervenant renseigné.'),
+              InfoRow('Notes', a.notes),
             ],
           ),
         ),
-        SectionCard(
+        SizedBox(height: context.sectionGap),
+        AppSection(
           title: 'Financement',
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Align(
             alignment: Alignment.centerLeft,
-            child: loans.isEmpty
-                ? FilledButton.tonalIcon(
-                    onPressed: () =>
-                        context.go('/emprunts/nouveau?immeuble=${building.id}'),
-                    icon: const Icon(Icons.account_balance_outlined),
-                    label: const Text('Enregistrer le prêt obtenu'),
-                  )
-                : TextButton.icon(
-                    onPressed: () =>
-                        context.go(buildingPath(building, tab: 'emprunts')),
-                    icon: const Icon(Icons.account_balance_outlined),
-                    label: Text(
-                      '${loans.length} emprunt${loans.length > 1 ? 's' : ''} '
-                      '· ${moneyShort(loans.fold(0, (s, l) => s + l.principalCents))}',
-                    ),
-                  ),
+            child: OutlinedButton.icon(
+              onPressed: () => context.go(
+                loans.isEmpty
+                    ? '/emprunts/nouveau?immeuble=${building.id}'
+                    : buildingPath(building, tab: 'emprunts'),
+              ),
+              icon: const Icon(AppIcons.loan),
+              label: Text(
+                loans.isEmpty
+                    ? 'Enregistrer le prêt obtenu'
+                    : '${loans.length} emprunt${loans.length > 1 ? 's' : ''} '
+                          '· ${moneyShort(loans.fold(0, (s, l) => s + l.principalCents))}',
+              ),
+            ),
           ),
         ),
       ],

@@ -3,8 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../core/ui/form_fields.dart';
-import '../../../core/ui/widgets.dart';
+import '../../../core/ui/ui.dart';
 import '../models/tenant.dart';
 import '../location_providers.dart';
 
@@ -179,112 +178,92 @@ class _TenantFormPageState extends ConsumerState<TenantFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEdit ? 'Modifier le locataire' : 'Nouveau locataire'),
-        actions: [
-          if (_isEdit)
-            IconButton(
-              tooltip: 'Supprimer',
-              icon: const Icon(Icons.delete_outline),
-              onPressed: _delete,
-            ),
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: FilledButton(
-              onPressed: _loading ? null : _save,
-              child: const Text('Enregistrer'),
-            ),
+    return PageScaffold(
+      title: _isEdit ? 'Modifier le locataire' : 'Nouveau locataire',
+      breadcrumbs: const [('Locataires', '/location?onglet=locataires')],
+      actions: [
+        if (_isEdit)
+          IconButton(
+            tooltip: 'Supprimer',
+            icon: const Icon(AppIcons.delete),
+            onPressed: _delete,
           ),
-        ],
-      ),
+        FilledButton(
+          onPressed: _loading ? null : _save,
+          child: const Text('Enregistrer'),
+        ),
+      ],
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : PageBody(
-              child: Form(
-                key: _form,
-                child: ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: SegmentedButton<String>(
-                        segments: const [
-                          ButtonSegment(value: 'M.', label: Text('M.')),
-                          ButtonSegment(value: 'Mme', label: Text('Mme')),
-                          ButtonSegment(value: '', label: Text('—')),
-                        ],
-                        selected: {_civility},
-                        onSelectionChanged: (s) =>
-                            setState(() => _civility = s.first),
+          ? const AppLoading()
+          : Form(
+              key: _form,
+              child: PageContent(
+                top: AppSpace.s,
+                maxWidth: AppTokens.formWidth,
+                children: [
+                  AppField(
+                    label: 'Civilité',
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: AppSegments<String>(
+                        value: _civility,
+                        items: const {'M.': 'M.', 'Mme': 'Mme', '': '—'},
+                        onChanged: (v) => setState(() => _civility = v),
                       ),
                     ),
-                    FieldRow(
-                      children: [
-                        AppTextField(controller: _firstName, label: 'Prénom'),
-                        AppTextField(
-                          controller: _lastName,
-                          label: 'Nom',
-                          required: true,
-                        ),
-                      ],
-                    ),
-                    AppTextField(
-                      controller: _email,
-                      label: 'E-mail',
-                      hint: 'Pour recevoir les quittances',
-                      keyboardType: TextInputType.emailAddress,
-                      validator: emailValidator,
-                    ),
-                    AppTextField(
-                      controller: _phone,
-                      label: 'Téléphone',
-                      keyboardType: TextInputType.phone,
-                    ),
-                    FieldRow(
-                      children: [
-                        DateField(
-                          label: 'Date de naissance',
-                          value: _birthDate,
-                          clearable: true,
-                          onChanged: (d) => setState(() => _birthDate = d),
-                        ),
-                        AppTextField(
-                          controller: _birthPlace,
-                          label: 'Lieu de naissance',
-                        ),
-                      ],
-                    ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Étudiant'),
-                      subtitle: const Text(
+                  ),
+                  FieldRow(
+                    children: [
+                      AppTextField(controller: _firstName, label: 'Prénom'),
+                      AppTextField(
+                        controller: _lastName,
+                        label: 'Nom',
+                        required: true,
+                      ),
+                    ],
+                  ),
+                  AppTextField(
+                    controller: _email,
+                    label: 'E-mail',
+                    hint: 'Pour recevoir les quittances',
+                    keyboardType: TextInputType.emailAddress,
+                    validator: emailValidator,
+                  ),
+                  AppTextField(
+                    controller: _phone,
+                    label: 'Téléphone',
+                    keyboardType: TextInputType.phone,
+                  ),
+                  FieldRow(
+                    children: [
+                      DateField(
+                        label: 'Date de naissance',
+                        value: _birthDate,
+                        clearable: true,
+                        onChanged: (d) => setState(() => _birthDate = d),
+                      ),
+                      AppTextField(
+                        controller: _birthPlace,
+                        label: 'Lieu de naissance',
+                      ),
+                    ],
+                  ),
+                  AppSwitch(
+                    title: 'Étudiant',
+                    subtitle:
                         'Bail meublé de 9 mois possible ; règles de caution '
                         'propres aux étudiants.',
-                      ),
-                      value: _student,
-                      onChanged: (v) => setState(() => _student = v),
+                    value: _student,
+                    onChanged: (v) => setState(() => _student = v),
+                  ),
+                  if (_student)
+                    AppSwitch(
+                      title: 'Boursier',
+                      value: _scholarship,
+                      onChanged: (v) => setState(() => _scholarship = v),
                     ),
-                    if (_student)
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Boursier'),
-                        value: _scholarship,
-                        onChanged: (v) => setState(() => _scholarship = v),
-                      ),
-                    AppTextField(
-                      controller: _notes,
-                      label: 'Notes',
-                      maxLines: 4,
-                    ),
-                    const SizedBox(height: 24),
-                    FilledButton.icon(
-                      onPressed: _save,
-                      icon: const Icon(Icons.check),
-                      label: const Text('Enregistrer'),
-                    ),
-                  ],
-                ),
+                  AppTextField(controller: _notes, label: 'Notes', maxLines: 4),
+                ],
               ),
             ),
     );

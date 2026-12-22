@@ -21,17 +21,13 @@ class CostBreakdownCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     String m(int c) => c == 0 ? '' : Money.format(c);
-    return SectionCard(
+    return AppSection(
       title: title,
-      trailing: Text(
+      action: AmountText(
         cost.totalCents == 0 ? '—' : Money.format(cost.totalCents),
-        style: theme.textTheme.titleSmall?.copyWith(
-          fontWeight: FontWeight.w600,
-        ),
+        style: context.text.titleMedium,
       ),
-      padding: const EdgeInsets.only(bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -40,34 +36,21 @@ class CostBreakdownCard extends StatelessWidget {
           InfoRow('Travaux réalisés', m(cost.worksCents)),
           InfoRow('Frais bancaires', m(cost.loanFeesCents)),
           if (cost.totalCents == 0)
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                "Renseignez le prix d'achat (fiche immeuble ou suivi d'achat) "
-                'pour calculer le rendement réel.',
-              ),
+            const AppHint(
+              "Renseignez le prix d'achat (fiche immeuble ou suivi d'achat) "
+              'pour calculer le rendement réel.',
             ),
           if (cost.worksCommittedCents > 0)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-              child: Text(
-                '+ ${Money.format(cost.worksCommittedCents)} de devis acceptés '
-                'pas encore facturés (coût prévisible '
-                '${Money.format(cost.projectedCents)}).',
-                style: theme.textTheme.bodySmall,
-              ),
+            AppHint(
+              '+ ${Money.format(cost.worksCommittedCents)} de devis acceptés '
+              'pas encore facturés (coût prévisible '
+              '${Money.format(cost.projectedCents)}).',
             ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-            child: Text(
-              [
-                'Travaux : factures des chantiers, payées ou à payer.',
-                ?note,
-              ].join(' '),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
+          AppHint(
+            [
+              'Travaux : factures des chantiers, payées ou à payer.',
+              ?note,
+            ].join(' '),
           ),
         ],
       ),

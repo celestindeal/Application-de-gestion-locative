@@ -161,13 +161,12 @@ class _ExpenseFormPageState extends ConsumerState<ExpenseFormPage> {
         if (project != null)
           (project.name, '/travaux/${project.id}?onglet=devis'),
       ],
-      maxWidth: AppTokens.formWidth,
       actions: [
         if (_isEdit)
           IconButton(
             tooltip: 'Supprimer',
             onPressed: _delete,
-            icon: const Icon(Icons.delete_outline),
+            icon: const Icon(AppIcons.delete),
           ),
         FilledButton(
           onPressed: _loading ? null : _save,
@@ -175,25 +174,28 @@ class _ExpenseFormPageState extends ConsumerState<ExpenseFormPage> {
         ),
       ],
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppLoading()
           : Form(
               key: _form,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
+              child: PageContent(
+                top: AppSpace.s,
+                maxWidth: AppTokens.formWidth,
                 children: [
                   if (!_isEdit && widget.fromQuoteId == null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: SegmentedButton<ExpenseKind>(
-                        segments: [
-                          for (final k in ExpenseKind.values)
-                            ButtonSegment(value: k, label: Text(k.label)),
-                        ],
-                        selected: {_kind},
-                        onSelectionChanged: (v) => setState(() {
-                          _kind = v.first;
-                          _status = ExpenseStatus.of(_kind).first;
-                        }),
+                    AppField(
+                      label: 'Document',
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: AppSegments<ExpenseKind>(
+                          value: _kind,
+                          items: {
+                            for (final k in ExpenseKind.values) k: k.label,
+                          },
+                          onChanged: (v) => setState(() {
+                            _kind = v;
+                            _status = ExpenseStatus.of(_kind).first;
+                          }),
+                        ),
                       ),
                     ),
                   AppTextField(

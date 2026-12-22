@@ -1,0 +1,162 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gestion_locative/app/app.dart';
+import 'package:gestion_locative/app/router.dart';
+import 'package:gestion_locative/core/ui/ui.dart';
+import 'package:gestion_locative/data/providers.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
+import 'package:sembast/sembast_memory.dart';
+
+import '../tool/demo_data.dart';
+
+/// Tous les écrans s'affichent sans débordement à toutes les largeurs, et
+/// suivent les règles de DESIGN.md (ni carte Material, ni bouton flottant).
+const _routes = [
+  '/',
+  '/patrimoine',
+  '/patrimoine/nouveau',
+  '/patrimoine/lilas',
+  '/patrimoine/lilas?onglet=lots',
+  '/patrimoine/lilas?onglet=emprunts',
+  '/patrimoine/lilas?onglet=travaux',
+  '/patrimoine/lilas?onglet=location',
+  '/patrimoine/lilas?onglet=charges',
+  '/patrimoine/lilas?onglet=rentabilité',
+  '/patrimoine/lilas/modifier',
+  '/lots/1a',
+  '/lots/1a/modifier',
+  '/lots/1a/bail/nouveau',
+  '/lots/1a/bail/bail-1a',
+  '/lots/1a/bail/bail-1a/contrat',
+  '/prospection',
+  '/prospection?onglet=recherches',
+  '/prospection?onglet=simulations',
+  '/prospection/pistes/nouvelle',
+  '/prospection/pistes/gare/modifier',
+  '/prospection/projets/projet-gare',
+  '/prospection/projets/projet-gare?onglet=lots',
+  '/prospection/projets/projet-gare?onglet=achat',
+  '/prospection/projets/projet-gare?onglet=travaux',
+  '/prospection/projets/projet-gare?onglet=rentabilité',
+  '/prospection/projets/projet-gare/offre',
+  '/prospection/achats/achat-gare/modifier',
+  '/prospection/recherches/recherche',
+  '/prospection/simulations/simulation',
+  '/location',
+  '/location?onglet=locataires',
+  '/location?onglet=quittances',
+  '/location/locataires/Lopes',
+  '/location/locataires/Lopes/modifier',
+  '/travaux',
+  '/travaux/nouveau',
+  '/travaux/chantier',
+  '/travaux/chantier?onglet=devis',
+  '/travaux/chantier?onglet=budget',
+  '/travaux/chantier/depenses/devis',
+  '/charges',
+  '/charges/taxe',
+  '/emprunts',
+  '/emprunts/pret',
+  '/emprunts/pret/modifier',
+  '/societes',
+  '/societes/sci',
+  '/annuaire',
+  '/annuaire/macon',
+  '/parametres',
+];
+
+/// Valeurs qui doivent venir du thème (les PDF ont leurs propres styles).
+final _hardCoded = RegExp(
+  r'Color\(0x|\bColors\.(?!transparent)|\bIcons\.|\bfontSize:'
+  r'|Radius\.circular\(\d',
+);
+
+void main() {
+  test('Aucune valeur visuelle en dur dans les écrans', () {
+    final found = <String>[];
+    for (final dir in ['lib/app', 'lib/modules']) {
+      for (final file in Directory(dir).listSync(recursive: true)) {
+        if (file is! File || !file.path.endsWith('.dart')) continue;
+        final source = file.readAsStringSync();
+        if (source.contains('package:pdf/')) continue;
+        for (final (i, line) in source.split('\n').indexed) {
+          if (_hardCoded.hasMatch(line)) {
+            found.add('${file.path}:${i + 1} ${line.trim()}');
+          }
+        }
+      }
+    }
+    expect(found, isEmpty, reason: 'Voir DESIGN.md');
+  });
+
+  setUpAll(() async {
+    Intl.defaultLocale = 'fr_FR';
+    await initializeDateFormatting('fr_FR');
+    final inter = FontLoader('Inter');
+    for (final w in ['Regular', 'Medium', 'SemiBold']) {
+      inter.addFont(rootBundle.load('assets/ui_fonts/Inter-$w.ttf'));
+    }
+    await inter.load();
+  });
+
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 8; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  for (final width in [375.0, 700.0, 950.0, 1440.0]) {
+    testWidgets('Écrans sans débordement à ${width.round()} px', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = Size(width, 900)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final problems = <String>[];
+      // Sembast pose de vrais minuteurs : hors de l'horloge simulée.
+      await tester.runAsync(() async {
+        final db = await newDatabaseFactoryMemory().openDatabase('t');
+        final container = ProviderContainer(
+          overrides: [databaseProvider.overrideWithValue(db)],
+        );
+        await seedDemoData(container);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const GestionLocativeApp(),
+          ),
+        );
+        await settle(tester);
+        for (final route in _routes) {
+          appRouter.go(route);
+          await settle(tester);
+          final error = tester.takeException();
+          if (error != null) {
+            problems.add('$route : ${'$error'.split('\n').first}');
+          }
+          for (final (label, finder) in [
+            ('carte', find.byType(Card)),
+            ('bouton flottant', find.byType(FloatingActionButton)),
+            ('introuvable', find.textContaining('introuvable')),
+          ]) {
+            if (finder.evaluate().isNotEmpty) problems.add('$route : $label');
+          }
+          if (find.byType(PageScaffold).evaluate().isEmpty) {
+            problems.add('$route : sans PageScaffold');
+          }
+        }
+        await tester.pumpWidget(const SizedBox());
+        container.dispose();
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      expect(problems, isEmpty, reason: problems.join('\n'));
+    }, timeout: const Timeout(Duration(minutes: 3)));
+  }
+}

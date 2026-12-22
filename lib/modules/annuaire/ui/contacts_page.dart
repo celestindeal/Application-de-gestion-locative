@@ -28,137 +28,123 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
   @override
   Widget build(BuildContext context) {
     final contacts = ref.watch(contactsProvider);
+    void add() => context.go('/annuaire/nouveau');
     return PageScaffold(
       title: 'Annuaire',
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.go('/annuaire/nouveau'),
-        icon: const Icon(Icons.person_add_alt),
-        label: const Text('Nouveau contact'),
+      primary: PrimaryAction(
+        label: 'Nouveau contact',
+        icon: AppIcons.addPerson,
+        onPressed: add,
       ),
-      body: AsyncView(
-        value: contacts,
-        builder: (list) {
-          if (list.isEmpty) {
-            return EmptyState(
-              icon: Icons.contacts_outlined,
-              title: 'Annuaire vide',
-              message:
-                  'Artisans, notaire, banquier, courtier, syndic, comptable : '
-                  'gardez vos contacts sous la main et rattachez-les aux devis.',
-              action: FilledButton.icon(
-                onPressed: () => context.go('/annuaire/nouveau'),
-                icon: const Icon(Icons.person_add_alt),
-                label: const Text('Nouveau contact'),
-              ),
-            );
-          }
-          final roles = ContactRole.values
-              .where((r) => list.any((c) => c.role == r))
-              .toList();
-          final shown = list
-              .where((c) => _role == null || c.role == _role)
-              .where((c) => c.matches(_query.text))
-              .toList();
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
-            children: [
-              TextField(
-                controller: _query,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search),
-                  hintText: 'Nom, entreprise, métier, téléphone…',
-                  border: const OutlineInputBorder(),
-                  isDense: true,
-                  suffixIcon: _query.text.isEmpty
-                      ? null
-                      : IconButton(
-                          onPressed: () => setState(_query.clear),
-                          icon: const Icon(Icons.clear),
-                        ),
+      children: [
+        AsyncView(
+          value: contacts,
+          builder: (list) {
+            if (list.isEmpty) {
+              return EmptyState(
+                icon: AppIcons.contacts,
+                title: 'Annuaire vide',
+                message:
+                    'Artisans, notaire, banquier, courtier, syndic, '
+                    'comptable : gardez vos contacts sous la main et '
+                    'rattachez-les aux devis.',
+                action: OutlinedButton(
+                  onPressed: add,
+                  child: const Text('Nouveau contact'),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  ChoiceChip(
-                    label: const Text('Tous'),
-                    selected: _role == null,
-                    onSelected: (_) => setState(() => _role = null),
-                  ),
-                  for (final r in roles)
-                    ChoiceChip(
-                      label: Text(r.label),
-                      selected: _role == r,
-                      onSelected: (_) => setState(() => _role = r),
+              );
+            }
+            final roles = ContactRole.values
+                .where((r) => list.any((c) => c.role == r))
+                .toList();
+            final shown = list
+                .where((c) => _role == null || c.role == _role)
+                .where((c) => c.matches(_query.text))
+                .toList();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: AppSize.reading,
                     ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              if (shown.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text('Aucun contact ne correspond.'),
+                    child: AppSearchField(
+                      controller: _query,
+                      hint: 'Nom, entreprise, métier, téléphone…',
+                      onChanged: () => setState(() {}),
+                    ),
+                  ),
                 ),
-              for (final c in shown) ContactTile(contact: c),
-            ],
-          );
-        },
-      ),
+                const SizedBox(height: AppSpace.m),
+                Wrap(
+                  spacing: AppSpace.s,
+                  runSpacing: AppSpace.s,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Tous'),
+                      selected: _role == null,
+                      onSelected: (_) => setState(() => _role = null),
+                    ),
+                    for (final r in roles)
+                      ChoiceChip(
+                        label: Text(r.label),
+                        selected: _role == r,
+                        onSelected: (_) => setState(() => _role = r),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.l),
+                if (shown.isEmpty)
+                  const AppHint('Aucun contact ne correspond.'),
+                for (final (i, c) in shown.indexed)
+                  ContactTile(contact: c, first: i == 0),
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
 }
 
 /// Ligne de contact avec appel et e-mail en un clic.
 class ContactTile extends StatelessWidget {
-  const ContactTile({super.key, required this.contact, this.dense = false});
+  const ContactTile({super.key, required this.contact, this.first = false});
   final Contact contact;
-  final bool dense;
+  final bool first;
 
   @override
   Widget build(BuildContext context) {
     final c = contact;
-    final tile = ListTile(
-      dense: dense,
-      leading: CircleAvatar(
-        child: Text(
-          (c.name.isNotEmpty ? c.name : c.company).characters.firstOrNull
-                  ?.toUpperCase() ??
-              '?',
-        ),
-      ),
-      title: Text(c.displayName),
-      subtitle: Text(
-        [
-          c.role.label,
-          if (c.trades.isNotEmpty) c.trades,
-          if (c.rating > 0) '★' * c.rating,
-        ].join(' · '),
-      ),
+    return AppListRow(
+      first: first,
+      title: c.displayName,
+      subtitle: [c.role.label, if (c.trades.isNotEmpty) c.trades].join(' · '),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (c.rating > 0 && context.isWide) ...[
+            AppRating(c.rating),
+            const SizedBox(width: AppSpace.l),
+          ],
           if (c.phone.isNotEmpty)
             IconButton(
               tooltip: 'Appeler ${c.phone}',
               onPressed: () =>
                   FileIO.openUrl('tel:${c.phone.replaceAll(' ', '')}'),
-              icon: const Icon(Icons.call_outlined),
+              icon: const Icon(AppIcons.call),
             ),
           if (c.email.isNotEmpty)
             IconButton(
               tooltip: 'Écrire à ${c.email}',
               onPressed: () => FileIO.openUrl('mailto:${c.email}'),
-              icon: const Icon(Icons.mail_outline),
+              icon: const Icon(AppIcons.mail),
             ),
         ],
       ),
       onTap: () => context.go('/annuaire/${c.id}'),
     );
-    return dense
-        ? tile
-        : Card(margin: const EdgeInsets.symmetric(vertical: 4), child: tile);
   }
 }

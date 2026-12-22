@@ -34,7 +34,6 @@ enum NavSection {
 class BuildingTab {
   const BuildingTab({
     required this.label,
-    required this.icon,
     required this.builder,
     this.order = 50,
     this.inProject = false,
@@ -46,7 +45,6 @@ class BuildingTab {
   /// Position dans la fiche (Synthèse 0, Projet 5, Lots 10, Achat 20,
   /// Emprunts 30, Travaux 40, Location 50, Charges 55, Rentabilité 60).
   final int order;
-  final IconData icon;
   final Widget Function(BuildContext context, Building building) builder;
 
   /// Affiché pendant le projet ([Building.isProject]).

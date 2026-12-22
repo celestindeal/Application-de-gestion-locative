@@ -15,27 +15,32 @@ class BuildingLoansTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final loans = ref.watch(loansOfBuildingProvider(building.id));
-    final add = FilledButton.tonalIcon(
-      onPressed: () => context.go('/emprunts/nouveau?immeuble=${building.id}'),
-      icon: const Icon(Icons.add),
-      label: const Text('Ajouter un emprunt'),
-    );
+    void add() => context.go('/emprunts/nouveau?immeuble=${building.id}');
     if (loans.isEmpty) {
       return EmptyState(
-        icon: Icons.account_balance_outlined,
+        icon: AppIcons.loan,
         title: 'Aucun emprunt',
         message:
             "Rattachez le prêt qui finance l'immeuble pour suivre "
             'le capital restant dû et les intérêts.',
-        action: add,
+        action: FilledButton(
+          onPressed: add,
+          child: const Text('Ajouter un emprunt'),
+        ),
       );
     }
-    return LoanList(
-      loans: loans,
-      header: Align(
-        alignment: Alignment.centerRight,
-        child: Padding(padding: const EdgeInsets.only(bottom: 8), child: add),
-      ),
+    return PageContent(
+      children: [
+        AppSection(
+          title: '${loans.length} emprunt${loans.length > 1 ? 's' : ''}',
+          action: OutlinedButton.icon(
+            onPressed: add,
+            icon: const Icon(AppIcons.add),
+            label: const Text('Ajouter un emprunt'),
+          ),
+          child: LoanList(loans: loans),
+        ),
+      ],
     );
   }
 }

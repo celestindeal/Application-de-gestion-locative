@@ -123,7 +123,6 @@ final prospectionModule = AppModule(
       label: 'Projet',
       order: 5,
       inProject: true,
-      icon: Icons.travel_explore_outlined,
       // Une fois acquis : historique de la piste, s'il y en a une.
       visibleWhen: (ref, b) =>
           ref.watch(opportunityOfBuildingProvider(b.id)) != null,
@@ -133,14 +132,12 @@ final prospectionModule = AppModule(
       label: 'Achat',
       order: 20,
       inProject: true,
-      icon: Icons.handshake_outlined,
       builder: (_, b) => BuildingPurchaseTab(building: b),
     ),
     BuildingTab(
       label: 'Rentabilité',
       order: 60,
       inProject: true,
-      icon: Icons.query_stats,
       builder: (_, b) => BuildingRentabilityTab(building: b),
     ),
   ],

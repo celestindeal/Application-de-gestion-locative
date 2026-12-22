@@ -16,7 +16,7 @@ travaux, comptabilité (voir [docs/REFONTE.md](docs/REFONTE.md)).
 | **Prod** (usage quotidien) | `main` | <https://celestindeal.github.io/Application-de-gestion-locative/> |
 | **Test** (validation des nouveautés) | `test` | <https://celestindeal.github.io/Application-de-gestion-locative/test/> |
 
-Chaque nouveauté est d'abord déployée en **test** (bandeau orange « TEST », données
+Chaque nouveauté est d'abord déployée en **test** (mention « TEST », données
 séparées de la prod). Une fois validée, la branche `test` est fusionnée dans `main`
 et part en prod. Publication automatique par GitHub Actions
 (`.github/workflows/deploy.yml`). Le code est public, mais **aucune donnée** n'est
@@ -131,7 +131,7 @@ lib/
   app/                   Thème, routeur, navigation, registre des modules (modules.dart)
   core/                  Formats (€, %, dates), accès fichiers web
   domain/finance/        Calculs purs : prêt, rentabilité, fiscalité, TRI
-    ui/                  Système de design : PageScaffold, StatCard, StatusChip, frise…
+    ui/                  Système de design (voir DESIGN.md) : thème, pages, lignes, champs
   data/                  Repository<T>, EntityType, Sembast, synchronisation, sauvegarde
   services/              Gmail (OAuth navigateur + API REST), construction MIME
   modules/

@@ -31,43 +31,36 @@ class BuildingLocationTab extends ConsumerWidget {
             .where((p) => lotIds.contains(p.propertyId))
             .toList();
     final active = leases.where((l) => l.isActive).toList();
-    final theme = Theme.of(context);
 
     String names(Lease l) => l.tenantIds
         .map((id) => tenants.where((t) => t.id == id).firstOrNull?.displayName)
         .whereType<String>()
         .join(', ');
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+    return PageContent(
+      spacing: context.sectionGap,
       children: [
-        SectionCard(
+        AppSection(
           title: 'Baux en cours (${active.length})',
-          padding: const EdgeInsets.only(bottom: 8),
           child: active.isEmpty
-              ? const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: Text('Aucun bail en cours dans cet immeuble.'),
-                )
+              ? const AppHint('Aucun bail en cours dans cet immeuble.')
               : Column(
                   children: [
-                    for (final l in active)
-                      ListTile(
-                        leading: const Icon(Icons.key_outlined),
-                        title: Text(
-                          lots
-                                  .where((p) => p.id == l.propertyId)
-                                  .firstOrNull
-                                  ?.name ??
-                              '?',
-                        ),
-                        subtitle: Text(
-                          '${names(l).isEmpty ? 'Sans locataire' : names(l)}'
-                          ' · depuis le ${Dates.day(l.startDate)}',
-                        ),
-                        trailing: Text(
-                          '${Money.format(l.totalCents)}/mois',
-                          style: theme.textTheme.labelLarge,
+                    for (final (i, l) in active.indexed)
+                      AppListRow(
+                        first: i == 0,
+                        title:
+                            lots
+                                .where((p) => p.id == l.propertyId)
+                                .firstOrNull
+                                ?.name ??
+                            '?',
+                        subtitle:
+                            '${names(l).isEmpty ? 'Sans locataire' : names(l)}'
+                            ' · depuis le ${Dates.day(l.startDate)}',
+                        trailing: AmountStack(
+                          Money.format(l.totalCents),
+                          detail: 'par mois',
                         ),
                         onTap: () =>
                             context.go('/lots/${l.propertyId}/bail/${l.id}'),
@@ -75,20 +68,16 @@ class BuildingLocationTab extends ConsumerWidget {
                   ],
                 ),
         ),
-        const SizedBox(height: 12),
-        SectionCard(
+        AppSection(
           title: 'Quittances',
-          padding: const EdgeInsets.only(bottom: 8),
           child: payments.isEmpty
-              ? const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: Text('Aucune quittance pour le moment.'),
-                )
+              ? const AppHint('Aucune quittance pour le moment.')
               : Column(
                   children: [
-                    for (final p in payments.take(24))
+                    for (final (i, p) in payments.take(24).indexed)
                       PaymentTile(
                         payment: p,
+                        first: i == 0,
                         subtitlePrefix: lots
                             .where((x) => x.id == p.propertyId)
                             .firstOrNull

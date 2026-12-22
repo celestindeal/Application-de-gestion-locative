@@ -405,15 +405,11 @@ class _LeaseRentRow extends ConsumerWidget {
   Widget _menu() {
     final p = payment;
     if (p != null) return PaymentMenu(payment: p);
-    return PopupMenuButton<VoidCallback>(
+    return AppMenuButton<VoidCallback>(
       tooltip: 'Date, autre montant…',
-      icon: appMenuIcon,
       onSelected: (action) => action(),
-      itemBuilder: (context) => [
-        PopupMenuItem(
-          enabled: false,
-          child: Text(_sendInfo, style: context.text.bodySmall),
-        ),
+      items: [
+        PopupMenuItem(enabled: false, child: AppHint(_sendInfo)),
         const PopupMenuDivider(),
         AppMenuItem(
           value: onPickDate,
@@ -422,7 +418,7 @@ class _LeaseRentRow extends ConsumerWidget {
         ),
         AppMenuItem(
           value: onValidateWithDetails,
-          icon: AppIcons.edit,
+          icon: AppIcons.options,
           label: 'Autre montant (paiement partiel…)',
         ),
       ],

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
 import '../../../domain/finance/rentability.dart';
 import '../../patrimoine/models/building.dart';
@@ -11,16 +12,54 @@ import '../models/opportunity.dart';
 import '../models/simulation.dart';
 import '../prospection_providers.dart';
 
-/// Couleur d'une étape de piste.
-Color opportunityColor(OpportunityStatus s) => switch (s) {
-  OpportunityStatus.repere => AppTokens.neutral,
-  OpportunityStatus.visite => AppTokens.prospection,
-  OpportunityStatus.analyse => AppTokens.prospection,
-  OpportunityStatus.offre => AppTokens.acquisition,
-  OpportunityStatus.compromis => AppTokens.acquisition,
-  OpportunityStatus.acquis => AppTokens.location,
-  OpportunityStatus.abandonne => const Color(0xFF9E9E9E),
+/// Sens d'une étape de piste.
+AppTone opportunityTone(OpportunityStatus s) => switch (s) {
+  OpportunityStatus.offre || OpportunityStatus.compromis => AppTone.warn,
+  OpportunityStatus.acquis => AppTone.ok,
+  _ => AppTone.neutral,
 };
+
+/// Un cash-flow négatif se signale ; positif, il se lit en vert.
+AppTone cashflowTone(int cents) => cents < 0 ? AppTone.bad : AppTone.ok;
+
+/// Une simulation dans une liste : coût, rendements, cash-flow.
+class SimulationRow extends StatelessWidget {
+  const SimulationRow({
+    super.key,
+    required this.simulation,
+    this.detail,
+    this.first = false,
+  });
+  final Simulation simulation;
+
+  /// Piste de rattachement, si la liste en mélange plusieurs.
+  final String? detail;
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = simulation.result;
+    final cf = r.monthlyCashflowAfterTax;
+    return AppListRow(
+      first: first,
+      title: simulation.name,
+      subtitle: [
+        ?detail,
+        '${moneyShort(simulation.inputs.totalCostCents)} tout compris',
+        'brut ${Pct.ratio(r.grossYield)}',
+        'net ${Pct.ratio(r.netYield)}',
+        'TRI ${Pct.ratio(r.irr)}',
+      ].join(' · '),
+      trailing: AmountText(
+        '${Money.format(cf)}/mois',
+        style: context.text.titleSmall?.copyWith(
+          color: cashflowTone(cf).color(context),
+        ),
+      ),
+      onTap: () => context.go('/prospection/simulations/${simulation.id}'),
+    );
+  }
+}
 
 /// Crée une simulation pré-remplie et l'ouvre : prix de la piste (offre,
 /// sinon prix affiché), loyers actuels, budget des travaux envisagés.

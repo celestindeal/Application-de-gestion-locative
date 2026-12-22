@@ -185,14 +185,13 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
     return PageScaffold(
       title: _isEdit ? (_existing?.name ?? 'Société') : 'Nouvelle société',
       breadcrumbs: const [('Sociétés', '/societes')],
-      maxWidth: AppTokens.formWidth,
       actions: [
         if (_isEdit && _existing != null)
           ReportExportButton.company(_existing!.id),
         if (_isEdit && _existing != null)
           IconButton(
             tooltip: 'Supprimer',
-            icon: const Icon(Icons.delete_outline),
+            icon: const Icon(AppIcons.delete),
             onPressed: () => _delete(owned),
           ),
         FilledButton(
@@ -201,11 +200,12 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
         ),
       ],
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppLoading()
           : Form(
               key: _form,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
+              child: PageContent(
+                top: AppSpace.s,
+                maxWidth: AppTokens.formWidth,
                 children: [
                   FieldRow(
                     children: [
@@ -217,32 +217,19 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
                             : 'Ex. SCI Les Tilleuls',
                         required: true,
                       ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: DropdownButtonFormField<CompanyKind>(
-                          initialValue: _kind,
-                          decoration: const InputDecoration(
-                            labelText: 'Forme',
-                            border: OutlineInputBorder(),
-                          ),
-                          items: [
-                            for (final k in CompanyKind.values)
-                              DropdownMenuItem(value: k, child: Text(k.label)),
-                          ],
-                          onChanged: (v) => setState(() => _kind = v ?? _kind),
-                        ),
+                      AppDropdown<CompanyKind>(
+                        label: 'Forme',
+                        value: _kind,
+                        items: {for (final k in CompanyKind.values) k: k.label},
+                        onChanged: (v) => setState(() => _kind = v ?? _kind),
                       ),
                     ],
                   ),
                   if (personal) ...[
                     const SectionTitle('Propriétaire (bailleur en nom propre)'),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        'Ces coordonnées figurent sur les quittances et les '
-                        'baux des immeubles détenus en nom propre.',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
+                    AppHint(
+                      'Ces coordonnées figurent sur les quittances et les '
+                      'baux des immeubles détenus en nom propre.',
                     ),
                     AppTextField(
                       controller: _manager,
@@ -311,24 +298,15 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
                           keyboardType: TextInputType.emailAddress,
                           validator: emailValidator,
                         ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: DropdownButtonFormField<int>(
-                            initialValue: _fiscalYearEndMonth,
-                            decoration: const InputDecoration(
-                              labelText: "Clôture de l'exercice",
-                              border: OutlineInputBorder(),
-                            ),
-                            items: [
-                              for (var m = 1; m <= 12; m++)
-                                DropdownMenuItem(
-                                  value: m,
-                                  child: Text('Fin ${_months[m - 1]}'),
-                                ),
-                            ],
-                            onChanged: (v) =>
-                                setState(() => _fiscalYearEndMonth = v ?? 12),
-                          ),
+                        AppDropdown<int>(
+                          label: "Clôture de l'exercice",
+                          value: _fiscalYearEndMonth,
+                          items: {
+                            for (var m = 1; m <= 12; m++)
+                              m: 'Fin ${_months[m - 1]}',
+                          },
+                          onChanged: (v) =>
+                              setState(() => _fiscalYearEndMonth = v ?? 12),
                         ),
                       ],
                     ),
@@ -376,55 +354,41 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
                         },
                         onChanged: (v) => setState(() => _family = v),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(
-                          'Familiale seulement si tous les associés sont '
-                          'parents ou alliés jusqu’au 4e degré inclus. '
-                          'Concubins et partenaires de PACS ne sont ni '
-                          'parents ni alliés : une SCI entre eux n’est pas '
-                          'familiale.',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
+                      AppHint(
+                        'Familiale seulement si tous les associés sont '
+                        'parents ou alliés jusqu’au 4e degré inclus. '
+                        'Concubins et partenaires de PACS ne sont ni '
+                        'parents ni alliés : une SCI entre eux n’est pas '
+                        'familiale.',
                       ),
                       if (_family == false)
-                        Card(
-                          color: Theme.of(context).colorScheme.errorContainer,
-                          child: const Padding(
-                            padding: EdgeInsets.all(12),
-                            child: Text(
-                              'SCI non familiale : bail vide de 6 ans '
-                              'minimum, pas de congé pour reprise, et pas de '
-                              'caution personne physique (sauf locataire '
-                              'étudiant non boursier). Visale reste possible.',
-                            ),
-                          ),
+                        AppNotice(
+                          'SCI non familiale : bail vide de 6 ans '
+                          'minimum, pas de congé pour reprise, et pas de '
+                          'caution personne physique (sauf locataire '
+                          'étudiant non boursier). Visale reste possible.',
+                          tone: AppTone.warn,
                         ),
                     ],
                   ],
-                  const SectionTitle('Notes'),
                   AppTextField(controller: _notes, label: 'Notes', maxLines: 3),
                   if (_isEdit) ...[
-                    const SizedBox(height: 16),
-                    SectionCard(
+                    const SizedBox(height: AppSpace.xl),
+                    AppSection(
                       title: 'Immeubles (${owned.length})',
-                      padding: const EdgeInsets.only(bottom: 8),
                       child: owned.isEmpty
-                          ? const Padding(
-                              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-                              child: Text('Aucun immeuble rattaché.'),
-                            )
+                          ? const AppHint('Aucun immeuble rattaché.')
                           : Column(
                               children: [
-                                for (final b in owned)
-                                  ListTile(
-                                    leading: Icon(
-                                      Icons.domain,
-                                      color: b.status.color,
+                                for (final (i, b) in owned.indexed)
+                                  AppListRow(
+                                    first: i == 0,
+                                    icon: AppIcons.building,
+                                    title: b.name,
+                                    trailing: StatusText(
+                                      b.status.label,
+                                      tone: b.status.tone,
                                     ),
-                                    title: Text(b.name),
-                                    subtitle: Text(b.status.label),
-                                    trailing: const Icon(Icons.chevron_right),
                                     onTap: () =>
                                         context.go('/patrimoine/${b.id}'),
                                   ),
@@ -432,12 +396,6 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
                             ),
                     ),
                   ],
-                  const SizedBox(height: 24),
-                  FilledButton.icon(
-                    onPressed: _save,
-                    icon: const Icon(Icons.check),
-                    label: const Text('Enregistrer'),
-                  ),
                 ],
               ),
             ),

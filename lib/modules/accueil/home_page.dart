@@ -49,80 +49,47 @@ class HomePage extends ConsumerWidget {
       hasLeases: leases.isNotEmpty,
     );
 
-    return AppThemeScope(
-      child: AppPage(
-        title: company == null ? 'Accueil' : 'Accueil · ${company.name}',
-        subtitle: Dates.weekday(DateTime.now()),
-        children: [
-          if (checklist.any((s) => !s.done)) _SetupChecklist(checklist),
-          MetricsLine([
-            Metric(
-              'Immeubles',
-              '${buildings.length}',
-              caption: '${stats.lotCount} lot${stats.lotCount > 1 ? 's' : ''}',
-              onTap: () => context.go('/patrimoine'),
-            ),
-            Metric(
-              'Occupation',
-              stats.occupancyLabel,
-              caption: stats.lotCount == 0
-                  ? 'Aucun lot'
-                  : vacant > 0
-                  ? '$vacant lot${vacant > 1 ? 's' : ''} vacant${vacant > 1 ? 's' : ''}'
-                  : 'Tout est loué',
-            ),
-            Metric(
-              'Loyers mensuels',
-              Money.format(stats.monthlyTotalCents),
-              caption: '${Money.format(stats.monthlyRentCents)} hors charges',
-            ),
-            Metric(
-              'Loyers annuels',
-              Money.format(stats.monthlyRentCents * 12),
-              caption: 'hors charges',
-            ),
-          ]),
-          const RentMonthView(),
-          if (letting.isNotEmpty || upcoming.isNotEmpty)
-            _SideBySide([
-              if (letting.isNotEmpty) const LettingPrioritiesSection(),
-              if (upcoming.isNotEmpty) const UpcomingSection(),
-            ]),
-        ],
-      ),
+    return PageScaffold(
+      title: company == null ? 'Accueil' : 'Accueil · ${company.name}',
+      subtitle: Dates.weekday(DateTime.now()),
+      children: [
+        if (checklist.any((s) => !s.done)) _SetupChecklist(checklist),
+        MetricsLine([
+          Metric(
+            'Immeubles',
+            '${buildings.length}',
+            caption: '${stats.lotCount} lot${stats.lotCount > 1 ? 's' : ''}',
+            onTap: () => context.go('/patrimoine'),
+          ),
+          Metric(
+            'Occupation',
+            stats.occupancyLabel,
+            caption: stats.lotCount == 0
+                ? 'Aucun lot'
+                : vacant > 0
+                ? '$vacant lot${vacant > 1 ? 's' : ''} vacant${vacant > 1 ? 's' : ''}'
+                : 'Tout est loué',
+          ),
+          Metric(
+            'Loyers mensuels',
+            Money.format(stats.monthlyTotalCents),
+            caption: '${Money.format(stats.monthlyRentCents)} hors charges',
+          ),
+          Metric(
+            'Loyers annuels',
+            Money.format(stats.monthlyRentCents * 12),
+            caption: 'hors charges',
+          ),
+        ]),
+        const RentMonthView(),
+        if (letting.isNotEmpty || upcoming.isNotEmpty)
+          SideBySide(
+            left: [if (letting.isNotEmpty) const LettingPrioritiesSection()],
+            right: [if (upcoming.isNotEmpty) const UpcomingSection()],
+          ),
+      ],
     );
   }
-}
-
-/// Sections côte à côte sur grand écran, l'une sous l'autre sinon.
-class _SideBySide extends StatelessWidget {
-  const _SideBySide(this.sections);
-  final List<Widget> sections;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      if (box.maxWidth >= AppSize.wideContent && sections.length > 1) {
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: sections.first),
-            const SizedBox(width: AppSpace.section),
-            Expanded(child: sections.last),
-          ],
-        );
-      }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (i, s) in sections.indexed) ...[
-            if (i > 0) const SizedBox(height: AppSpace.xl + AppSpace.s),
-            s,
-          ],
-        ],
-      );
-    },
-  );
 }
 
 /// Propriétaires d'immeubles (sociétés ou nom propre) dont le nom ou

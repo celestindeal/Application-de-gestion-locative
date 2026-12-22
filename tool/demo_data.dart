@@ -1,12 +1,19 @@
 import 'package:gestion_locative/data/entity.dart';
 import 'package:gestion_locative/data/providers.dart';
 import 'package:gestion_locative/modules/acquisition/models/acquisition.dart';
+import 'package:gestion_locative/modules/annuaire/models/contact.dart';
+import 'package:gestion_locative/modules/charges/models/charge.dart';
+import 'package:gestion_locative/modules/financement/models/loan.dart';
+import 'package:gestion_locative/domain/finance/rentability.dart';
 import 'package:gestion_locative/modules/location/models/lease.dart';
 import 'package:gestion_locative/modules/location/models/rent_payment.dart';
 import 'package:gestion_locative/modules/location/models/tenant.dart';
 import 'package:gestion_locative/modules/entities.dart';
 import 'package:gestion_locative/modules/patrimoine/models/building.dart';
 import 'package:gestion_locative/modules/patrimoine/models/property.dart';
+import 'package:gestion_locative/modules/prospection/models/opportunity.dart';
+import 'package:gestion_locative/modules/prospection/models/search_mandate.dart';
+import 'package:gestion_locative/modules/prospection/models/simulation.dart';
 import 'package:gestion_locative/modules/societes/models/company.dart';
 import 'package:gestion_locative/modules/travaux/models/work_expense.dart';
 import 'package:gestion_locative/modules/travaux/models/work_project.dart';
@@ -38,16 +45,71 @@ Future<void> seedDemoData(ProviderContainer container, {DateTime? now}) async {
     managerName: 'Alex Morel',
   );
   final buildings = [
-    Building(id: 'lilas', name: '12 rue des Lilas', companyId: 'sci'),
-    Building(id: 'clos', name: 'Le Clos', companyId: 'sci'),
+    Building(
+      id: 'lilas',
+      name: '12 rue des Lilas',
+      companyId: 'sci',
+      status: BuildingStatus.travaux,
+      address: '12 rue des Lilas',
+      postalCode: '69000',
+      city: 'Lyon',
+      constructionYear: 1932,
+      purchaseDate: DateTime(y - 4, 5, 12),
+      purchasePriceCents: 42000000,
+      acquisitionCostsCents: 3300000,
+    ),
+    Building(
+      id: 'clos',
+      name: 'Le Clos',
+      companyId: 'sci',
+      address: '3 chemin du Clos',
+      postalCode: '42000',
+      city: 'Saint-Étienne',
+      coOwnership: true,
+    ),
     Building(
       id: 'bellevue',
       name: 'Maison Bellevue',
       companyId: Company.personalId,
+      address: '8 route de Bellevue',
+      postalCode: '42000',
+      city: 'Saint-Étienne',
     ),
+    // Projets : hors patrimoine.
+    Building(
+      id: 'projet-gare',
+      name: 'Immeuble 5 lots, rue de la Gare',
+      companyId: 'sci',
+      status: BuildingStatus.acquisition,
+      address: '27 rue de la Gare',
+      postalCode: '42000',
+      city: 'Saint-Étienne',
+    ),
+    for (final (id, name) in const [
+      ('projet-halles', 'T3 près des Halles'),
+      ('projet-mairie', 'Deux studios, place de la Mairie'),
+      ('projet-verger', 'Maison à diviser, le Verger'),
+    ])
+      Building(
+        id: id,
+        name: name,
+        companyId: '',
+        status: BuildingStatus.prospection,
+        city: 'Saint-Étienne',
+      ),
   ];
-  Property lot(String id, String name, String b) =>
-      Property(id: id, name: name, buildingId: b);
+  Property lot(String id, String name, String b) => Property(
+    id: id,
+    name: name,
+    buildingId: b,
+    type: switch (id) {
+      'p4' => PropertyType.parking,
+      'mb' => PropertyType.maison,
+      's3' => PropertyType.studio,
+      _ => PropertyType.appartement,
+    },
+    surface: id == 'p4' ? null : 48,
+  );
   final lots = [
     lot('1a', 'Appartement 1A', 'lilas'),
     lot('1b', 'Appartement 1B', 'lilas'),
@@ -58,6 +120,8 @@ Future<void> seedDemoData(ProviderContainer container, {DateTime? now}) async {
     lot('t3', 'T3 rez-de-jardin', 'clos'),
     lot('p4', 'Parking 4', 'clos'),
     lot('mb', 'Maison Bellevue', 'bellevue'),
+    for (var i = 1; i <= 5; i++) lot('g$i', 'Lot $i', 'projet-gare'),
+    lot('h1', 'T3', 'projet-halles'),
   ];
   final people = {
     '1a': [('Sofia', 'Lopes')],
@@ -160,6 +224,154 @@ Future<void> seedDemoData(ProviderContainer container, {DateTime? now}) async {
       amountCents: 124000,
       dueDate: day(6),
     ),
+    WorkTask(
+      id: 'facade',
+      projectId: 'chantier',
+      name: 'Façade sur rue',
+      trade: 'Maçonnerie',
+      contactId: 'macon',
+      startDate: day(-10),
+      endDate: day(25),
+      progress: 30,
+      budgetCents: 1450000,
+    ),
+    WorkTask(id: 'reception', projectId: 'chantier', name: 'Réception'),
+    WorkExpense(
+      id: 'devis',
+      projectId: 'chantier',
+      taskId: 'facade',
+      contactId: 'macon',
+      label: 'Ravalement de la façade sur rue',
+      status: ExpenseStatus.accepte,
+      amountCents: 1540000,
+    ),
+    WorkProject(
+      id: 'toiture',
+      buildingId: 'bellevue',
+      name: 'Réfection de la toiture',
+      status: WorkProjectStatus.termine,
+      budgetCents: 1200000,
+    ),
+    Contact(
+      id: 'macon',
+      name: 'Inès Garnier',
+      company: 'Façades du Forez',
+      trades: 'maçonnerie, façade',
+      phone: '04 00 00 00 01',
+      email: 'contact@exemple.fr',
+      rating: 4,
+    ),
+    Contact(
+      id: 'notaire',
+      name: 'Maître Lambert',
+      role: ContactRole.notaire,
+      phone: '04 00 00 00 02',
+    ),
+    Loan(
+      id: 'pret',
+      label: 'Prêt 12 rue des Lilas',
+      bank: 'Banque du Forez',
+      companyId: 'sci',
+      buildingId: 'lilas',
+      principalCents: 38000000,
+      annualRatePct: 1.65,
+      insuranceRatePct: 0.2,
+      startDate: DateTime(y - 4, 6, 5),
+    ),
+    Charge(
+      id: 'taxe',
+      buildingId: 'lilas',
+      category: ChargeCategory.taxeFonciere,
+      amountCents: 312000,
+      date: DateTime(y, 1, 15),
+    ),
+    Charge(
+      id: 'assurance',
+      buildingId: 'lilas',
+      category: ChargeCategory.assurance,
+      amountCents: 68400,
+      date: DateTime(y - 1, 2, 1),
+    ),
+    SearchMandate(
+      id: 'recherche',
+      name: 'Immeuble de rapport',
+      objective: '4 à 6 lots, cash-flow positif',
+      cities: 'Saint-Étienne, Roanne',
+      budgetMaxCents: 35000000,
+      minYieldPct: 9,
+    ),
+    Opportunity(
+      id: 'gare',
+      buildingId: 'projet-gare',
+      title: 'Immeuble 5 lots, rue de la Gare',
+      searchId: 'recherche',
+      status: OpportunityStatus.offre,
+      city: 'Saint-Étienne',
+      askingPriceCents: 29500000,
+      offerPriceCents: 27000000,
+      surface: 260,
+      lotCount: 5,
+      currentRentCents: 225000,
+      dpe: 'D',
+      rating: 4,
+      contactName: 'Agence du Forez',
+      visits: [Visit(date: day(-12), notes: 'Toiture saine, cage à refaire.')],
+    ),
+    Opportunity(
+      id: 'halles',
+      buildingId: 'projet-halles',
+      title: 'T3 près des Halles',
+      status: OpportunityStatus.visite,
+      city: 'Saint-Étienne',
+      askingPriceCents: 9800000,
+      surface: 64,
+      lotCount: 1,
+      rating: 3,
+    ),
+    Opportunity(
+      id: 'mairie',
+      buildingId: 'projet-mairie',
+      title: 'Deux studios, place de la Mairie',
+      searchId: 'recherche',
+      city: 'Roanne',
+      askingPriceCents: 7600000,
+      lotCount: 2,
+    ),
+    Opportunity(
+      id: 'verger',
+      buildingId: 'projet-verger',
+      title: 'Maison à diviser, le Verger',
+      status: OpportunityStatus.visite,
+      city: 'Montbrison',
+      askingPriceCents: 21000000,
+      surface: 180,
+    ),
+    Simulation(
+      id: 'simulation',
+      name: 'Scénario de base',
+      opportunityId: 'gare',
+      buildingId: 'projet-gare',
+      inputs: const RentabilityInputs(
+        priceCents: 27000000,
+        worksCents: 4500000,
+        downPaymentCents: 4000000,
+        monthlyRentCents: 265000,
+        propertyTaxCents: 280000,
+        insuranceCents: 60000,
+      ),
+    ),
+    Acquisition(
+      id: 'achat-gare',
+      buildingId: 'projet-gare',
+      priceCents: 27000000,
+      notary: 'Maître Lambert',
+      steps: [
+        AcquisitionStep(
+          kind: AcquisitionStepKind.compromis,
+          plannedDate: day(20),
+        ),
+      ],
+    ),
     Acquisition(
       id: 'achat',
       buildingId: 'clos',
@@ -185,5 +397,11 @@ String _store(Entity e) => switch (e) {
   WorkTask() => workTaskType.store,
   WorkExpense() => workExpenseType.store,
   Acquisition() => acquisitionType.store,
+  Contact() => contactType.store,
+  Loan() => loanType.store,
+  Charge() => chargeType.store,
+  SearchMandate() => searchMandateType.store,
+  Opportunity() => opportunityType.store,
+  Simulation() => simulationType.store,
   _ => throw ArgumentError('$e'),
 };

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/modules.dart';
@@ -45,7 +44,6 @@ final locationModule = AppModule(
   buildingTabs: [
     BuildingTab(
       label: 'Location',
-      icon: Icons.key_outlined,
       builder: (_, b) => BuildingLocationTab(building: b),
     ),
   ],

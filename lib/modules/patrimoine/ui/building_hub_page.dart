@@ -59,11 +59,11 @@ class BuildingHubPage extends ConsumerWidget {
     if (b == null) {
       return PageScaffold(
         title: 'Immeuble',
-        breadcrumbs: const [('Patrimoine', '/patrimoine')],
+        breadcrumbs: const [('Immeubles & lots', '/patrimoine')],
         body: loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const AppLoading()
             : const EmptyState(
-                icon: Icons.search_off,
+                icon: AppIcons.notFound,
                 title: 'Immeuble introuvable',
               ),
       );
@@ -71,84 +71,90 @@ class BuildingHubPage extends ConsumerWidget {
     if (b.isProject) {
       // Projet en cours : sa page est dans Prospection.
       redirectIfOnTop(context, buildingPath(b, tab: tab));
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: AppLoading());
     }
     final lots = ref.watch(lotsOfBuildingProvider(b.id));
     final companies = ref.watch(companiesProvider).value ?? const <Company>[];
     final company = companies.where((c) => c.id == b.companyId).firstOrNull;
     final tabs = buildingTabsFor(ref, b);
-    final theme = Theme.of(context);
 
     return BuildingTabController(
       tabs: tabs,
       initialTab: tab,
       child: PageScaffold(
         title: b.name,
-        breadcrumbs: const [('Patrimoine', '/patrimoine')],
-        maxWidth: double.infinity,
+        breadcrumbs: const [('Immeubles & lots', '/patrimoine')],
         actions: [
           ReportExportButton.building(b.id),
           IconButton(
             tooltip: 'Modifier',
-            icon: const Icon(Icons.edit_outlined),
+            icon: const Icon(AppIcons.edit),
             onPressed: () => context.go('/patrimoine/${b.id}/modifier'),
           ),
-          PopupMenuButton<String>(
+          AppMenuButton<String>(
             onSelected: (v) {
               if (v == 'delete') _delete(context, ref, b, lots.length);
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'delete', child: Text('Supprimer')),
+            items: [
+              AppMenuItem(
+                value: 'delete',
+                icon: AppIcons.delete,
+                label: 'Supprimer',
+              ),
             ],
           ),
         ],
-        body: Column(
-          children: [
-            Material(
-              color: theme.colorScheme.surfaceContainerLowest,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        if (company != null)
-                          ActionChip(
-                            avatar: const Icon(Icons.business_outlined),
-                            label: Text(company.name),
-                            onPressed: () =>
-                                context.go('/societes/${company.id}'),
-                          ),
-                        if (b.fullAddress.isNotEmpty)
-                          Text(
-                            b.fullAddress,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    LifecycleStepper(
-                      steps: lifecycleSteps,
-                      current: lifecycleIndex(b.status),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Expanded(
-              child: BuildingTabsView(building: b, tabs: tabs),
-            ),
-          ],
+        header: BuildingMeta(
+          status: StatusText(b.status.label, tone: b.status.tone),
+          address: b.fullAddress,
+          owner: company?.name,
+          onOwner: company == null
+              ? null
+              : () => context.go('/societes/${company.id}'),
         ),
+        tabs: [for (final t in tabs) t.label],
+        body: BuildingTabsView(building: b, tabs: tabs),
       ),
     );
   }
+}
+
+/// Étape, propriétaire et adresse, sous le titre d'une fiche.
+class BuildingMeta extends StatelessWidget {
+  const BuildingMeta({
+    super.key,
+    this.status,
+    this.address = '',
+    this.owner,
+    this.onOwner,
+  });
+  final Widget? status;
+  final String address;
+  final String? owner;
+  final VoidCallback? onOwner;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: AppSpace.l,
+    runSpacing: AppSpace.xs,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      ?status,
+      if (owner != null)
+        InkWell(
+          onTap: onOwner,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(AppIcons.company),
+              const SizedBox(width: AppSpace.xs + 2),
+              Flexible(child: Text(owner!, style: context.text.bodyMedium)),
+            ],
+          ),
+        ),
+      if (address.isNotEmpty) Text(address, style: context.text.bodySmall),
+    ],
+  );
 }
 
 /// Contrôleur des onglets d'une fiche immeuble (projet ou patrimoine).
@@ -177,7 +183,7 @@ class BuildingTabController extends StatelessWidget {
   }
 }
 
-/// Barre d'onglets et contenu d'une fiche immeuble.
+/// Contenu des onglets d'une fiche immeuble.
 class BuildingTabsView extends StatelessWidget {
   const BuildingTabsView({
     super.key,
@@ -188,37 +194,7 @@ class BuildingTabsView extends StatelessWidget {
   final List<BuildingTab> tabs;
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            tabs: [
-              for (final t in tabs) Tab(icon: Icon(t.icon), text: t.label),
-            ],
-          ),
-        ),
-        const Divider(height: 1),
-        Expanded(
-          child: TabBarView(
-            children: [
-              for (final t in tabs)
-                Align(
-                  alignment: Alignment.topCenter,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: AppTokens.pageWidth,
-                    ),
-                    child: t.builder(context, building),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => TabBarView(
+    children: [for (final t in tabs) t.builder(context, building)],
+  );
 }

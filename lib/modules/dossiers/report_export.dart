@@ -209,7 +209,7 @@ class ReportExportButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sources = ref.watch(reportSourcesProvider);
     final onPressed = sources == null ? null : () => _export(context, sources);
-    const icon = Icon(Icons.picture_as_pdf_outlined);
+    const icon = Icon(AppIcons.pdf);
     return context.isWide
         ? TextButton.icon(
             onPressed: onPressed,

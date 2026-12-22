@@ -128,7 +128,7 @@ class _AcquisitionFormPageState extends ConsumerState<AcquisitionFormPage> {
         if (_project)
           ('Prospection', '/prospection')
         else
-          ('Patrimoine', '/patrimoine'),
+          ('Immeubles & lots', '/patrimoine'),
         if (_existing != null)
           (
             _buildingName ?? 'Immeuble',
@@ -139,7 +139,6 @@ class _AcquisitionFormPageState extends ConsumerState<AcquisitionFormPage> {
             ),
           ),
       ],
-      maxWidth: AppTokens.formWidth,
       actions: [
         FilledButton(
           onPressed: _existing == null ? null : _save,
@@ -147,15 +146,19 @@ class _AcquisitionFormPageState extends ConsumerState<AcquisitionFormPage> {
         ),
       ],
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppLoading()
           : _existing == null
-          ? const EmptyState(icon: Icons.search_off, title: 'Achat introuvable')
+          ? const EmptyState(
+              icon: AppIcons.notFound,
+              title: 'Achat introuvable',
+            )
           : Form(
               key: _form,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
+              child: PageContent(
+                top: AppSpace.s,
+                maxWidth: AppTokens.formWidth,
                 children: [
-                  const SectionTitle('Prix et frais'),
+                  const SectionTitle('Prix et frais', first: true),
                   FieldRow(
                     children: [
                       MoneyField(controller: _price, label: 'Prix net vendeur'),
@@ -168,11 +171,10 @@ class _AcquisitionFormPageState extends ConsumerState<AcquisitionFormPage> {
                         controller: _notary,
                         label: 'Frais de notaire',
                       ),
-                      Align(
-                        alignment: Alignment.centerLeft,
+                      FieldAligned(
                         child: TextButton.icon(
                           onPressed: _estimateNotary,
-                          icon: const Icon(Icons.auto_fix_high),
+                          icon: const Icon(AppIcons.estimate),
                           label: const Text('Estimer (7,5 % dans l\'ancien)'),
                         ),
                       ),

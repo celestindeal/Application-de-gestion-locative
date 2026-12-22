@@ -23,27 +23,10 @@ class LocationPage extends StatelessWidget {
       initialIndex: index < 0 ? 0 : index,
       child: PageScaffold(
         title: 'Location',
-        maxWidth: double.infinity,
-        bottom: const TabBar(
-          isScrollable: true,
-          tabAlignment: TabAlignment.start,
-          tabs: [
-            Tab(icon: Icon(Icons.payments_outlined), text: 'Loyers'),
-            Tab(icon: Icon(Icons.people_outline), text: 'Locataires'),
-            Tab(icon: Icon(Icons.receipt_long_outlined), text: 'Quittances'),
-          ],
-        ),
+        tabs: const ['Loyers', 'Locataires', 'Quittances'],
         body: const TabBarView(
           children: [
-            SingleChildScrollView(
-              padding: EdgeInsets.only(bottom: 48),
-              child: PageBody(
-                child: Padding(
-                  padding: EdgeInsets.all(AppSpace.l),
-                  child: AppThemeScope(child: RentMonthView()),
-                ),
-              ),
-            ),
+            PageContent(children: [RentMonthView()]),
             TenantsView(),
             ReceiptsView(),
           ],

@@ -138,13 +138,12 @@ class _ChargeFormPageState extends ConsumerState<ChargeFormPage> {
     return PageScaffold(
       title: _isEdit ? 'Charge' : 'Nouvelle charge',
       breadcrumbs: const [('Charges', '/charges')],
-      maxWidth: AppTokens.formWidth,
       actions: [
         if (_isEdit)
           IconButton(
             tooltip: 'Supprimer',
             onPressed: _delete,
-            icon: const Icon(Icons.delete_outline),
+            icon: const Icon(AppIcons.delete),
           ),
         FilledButton(
           onPressed: _loading ? null : _save,
@@ -152,16 +151,18 @@ class _ChargeFormPageState extends ConsumerState<ChargeFormPage> {
         ),
       ],
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppLoading()
           : Form(
               key: _form,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
+              child: PageContent(
+                top: AppSpace.s,
+                maxWidth: AppTokens.formWidth,
                 children: [
                   FieldRow(
                     children: [
                       AppDropdown<String?>(
-                        label: 'Immeuble *',
+                        label: 'Immeuble',
+                        required: true,
                         value: _buildingId,
                         items: {
                           if (_buildingId == null) null: '—',
@@ -216,14 +217,10 @@ class _ChargeFormPageState extends ConsumerState<ChargeFormPage> {
                     ],
                   ),
                   AppTextField(controller: _notes, label: 'Notes', maxLines: 3),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      "Une charge de tout l'immeuble est répartie entre les "
-                      'lots au prorata des surfaces. Les travaux se saisissent '
-                      'dans les chantiers (factures).',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
+                  AppHint(
+                    "Une charge de tout l'immeuble est répartie entre les "
+                    'lots au prorata des surfaces. Les travaux se saisissent '
+                    'dans les chantiers (factures).',
                   ),
                 ],
               ),

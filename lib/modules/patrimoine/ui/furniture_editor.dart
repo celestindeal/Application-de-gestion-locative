@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/ui/form_fields.dart';
+import '../../../core/ui/ui.dart';
 import '../models/lease_info.dart';
 
 /// Saisie de l'inventaire du mobilier d'un logement meublé : les éléments
@@ -93,7 +93,7 @@ class _FurnitureEditorState extends State<FurnitureEditor> {
   }
 
   Widget _row(_Row r, {VoidCallback? onDelete}) => Padding(
-    padding: const EdgeInsets.only(bottom: 4),
+    padding: const EdgeInsets.only(bottom: AppSpace.xs),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -114,7 +114,7 @@ class _FurnitureEditorState extends State<FurnitureEditor> {
             onChanged: (_) => _emit(),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpace.s),
         SizedBox(
           width: 64,
           child: AppTextField(
@@ -124,7 +124,7 @@ class _FurnitureEditorState extends State<FurnitureEditor> {
             onChanged: (_) => _emit(),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpace.s),
         Expanded(
           flex: 3,
           child: AppTextField(
@@ -136,7 +136,7 @@ class _FurnitureEditorState extends State<FurnitureEditor> {
         if (onDelete != null)
           IconButton(
             tooltip: 'Retirer',
-            icon: const Icon(Icons.close),
+            icon: const Icon(AppIcons.close),
             onPressed: onDelete,
           ),
       ],
@@ -147,16 +147,15 @@ class _FurnitureEditorState extends State<FurnitureEditor> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
+      AppHint(
         'Mobilier minimal obligatoire : cochez chaque élément présent. Tous '
         'doivent l’être pour que le logement soit juridiquement meublé.',
-        style: Theme.of(context).textTheme.bodySmall,
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: AppSpace.s),
       for (final r in _minimal) _row(r),
-      const SizedBox(height: 8),
-      Text('Autres meubles', style: Theme.of(context).textTheme.titleSmall),
-      const SizedBox(height: 4),
+      const SizedBox(height: AppSpace.s),
+      Text('Autres meubles', style: context.text.titleSmall),
+      const SizedBox(height: AppSpace.xs),
       for (final r in _others)
         _row(
           r,
@@ -167,7 +166,7 @@ class _FurnitureEditorState extends State<FurnitureEditor> {
         ),
       TextButton.icon(
         onPressed: () => setState(() => _others.add(_Row())),
-        icon: const Icon(Icons.add),
+        icon: const Icon(AppIcons.add),
         label: const Text('Ajouter un meuble'),
       ),
     ],

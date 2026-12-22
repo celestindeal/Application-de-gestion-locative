@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/ui/form_fields.dart';
 import '../../../core/format.dart';
 import '../../../core/platform/file_io.dart';
-import '../../../core/ui/widgets.dart';
+import '../../../core/ui/ui.dart';
 import '../../../data/providers.dart';
 import '../../parametres/models/landlord_settings.dart';
 import '../models/lease.dart';
@@ -106,17 +105,16 @@ abstract final class PaymentActions {
               key: form,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text('Montant dû : ${Money.format(due)}'),
                   if (lease.isProrated(year, month))
-                    Text(
+                    AppHint(
                       'Prorata : ${lease.occupiedDays(year, month)} jours '
                       'sur ${Dates.lastDayOfMonth(year, month).day} '
                       '(loyer mensuel ${Money.format(lease.totalCents)})',
-                      style: const TextStyle(fontSize: 12),
                     ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.s),
                   MoneyField(
                     controller: amount,
                     label: 'Montant reçu',
@@ -127,16 +125,14 @@ abstract final class PaymentActions {
                     value: date,
                     onChanged: (d) => setState(() => date = d ?? date),
                   ),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
+                  AppCheck(
                     value: send,
-                    onChanged: (v) => setState(() => send = v ?? true),
-                    title: const Text('Envoyer la quittance par e-mail'),
+                    onChanged: (v) => setState(() => send = v),
+                    title: 'Envoyer la quittance par e-mail',
                   ),
-                  const Text(
+                  const AppHint(
                     'Si le montant est inférieur au dû, un reçu de paiement '
                     'partiel est émis à la place de la quittance.',
-                    style: TextStyle(fontSize: 12),
                   ),
                 ],
               ),

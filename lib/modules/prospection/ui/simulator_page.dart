@@ -97,6 +97,9 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
   bool _loading = true;
   bool _dirty = false;
 
+  /// Hypothèses, à gauche des résultats.
+  static const _formWidth = 400.0;
+
   @override
   void initState() {
     super.initState();
@@ -217,8 +220,8 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
     onChanged: (_) => _recompute(),
   );
 
-  Widget _form() => ListView(
-    padding: const EdgeInsets.all(16),
+  Widget _form() => PageContent(
+    top: AppSpace.s,
     children: [
       AppTextField(
         controller: _name,
@@ -228,23 +231,14 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
       for (final (title, fields) in _sections) ...[
         SectionTitle(title),
         if (title.startsWith('Fiscalité'))
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: DropdownButtonFormField<TaxRegime>(
-              initialValue: _regime,
-              decoration: const InputDecoration(
-                labelText: 'Régime fiscal',
-                border: OutlineInputBorder(),
-              ),
-              items: [
-                for (final r in TaxRegime.values)
-                  DropdownMenuItem(value: r, child: Text(r.label)),
-              ],
-              onChanged: (v) {
-                _regime = v ?? _regime;
-                _recompute();
-              },
-            ),
+          AppDropdown<TaxRegime>(
+            label: 'Régime fiscal',
+            value: _regime,
+            items: {for (final r in TaxRegime.values) r: r.label},
+            onChanged: (v) {
+              _regime = v ?? _regime;
+              _recompute();
+            },
           ),
         for (var k = 0; k < fields.length; k += 2)
           FieldRow(
@@ -254,21 +248,20 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
             ],
           ),
       ],
-      const SizedBox(height: 80),
     ],
   );
 
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: AppLoading());
     }
     if (_sim == null) {
       return const PageScaffold(
         title: 'Simulation',
         breadcrumbs: [('Prospection', '/prospection')],
         body: EmptyState(
-          icon: Icons.search_off,
+          icon: AppIcons.notFound,
           title: 'Simulation introuvable',
         ),
       );
@@ -280,18 +273,17 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
     final actions = [
       IconButton(
         tooltip: 'Dupliquer',
-        icon: const Icon(Icons.copy_all_outlined),
+        icon: const Icon(AppIcons.copy),
         onPressed: _duplicate,
       ),
       IconButton(
         tooltip: 'Supprimer',
-        icon: const Icon(Icons.delete_outline),
+        icon: const Icon(AppIcons.delete),
         onPressed: _delete,
       ),
-      FilledButton.icon(
+      FilledButton(
         onPressed: _dirty ? _save : null,
-        icon: const Icon(Icons.save_outlined),
-        label: const Text('Enregistrer'),
+        child: const Text('Enregistrer'),
       ),
     ];
     final crumbs = <Crumb>[
@@ -306,16 +298,15 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
     ];
 
     // Côte à côte seulement si la place suffit (barre latérale comprise).
-    if (MediaQuery.sizeOf(context).width >= 1200) {
+    if (context.hasColumns) {
       return PageScaffold(
         title: _name.text.isEmpty ? 'Simulation' : _name.text,
         breadcrumbs: crumbs,
-        maxWidth: double.infinity,
         actions: actions,
         body: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(width: 460, child: _form()),
+            SizedBox(width: _formWidth, child: _form()),
             const VerticalDivider(width: 1),
             Expanded(child: SimulationResultView(result: result)),
           ],
@@ -328,12 +319,7 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
         title: _name.text.isEmpty ? 'Simulation' : _name.text,
         breadcrumbs: crumbs,
         actions: actions,
-        bottom: const TabBar(
-          tabs: [
-            Tab(text: 'Hypothèses'),
-            Tab(text: 'Résultats'),
-          ],
-        ),
+        tabs: const ['Hypothèses', 'Résultats'],
         body: TabBarView(
           children: [
             _form(),
@@ -354,132 +340,105 @@ class SimulationResultView extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = result;
     final i = r.inputs;
-    final theme = Theme.of(context);
-    Color cfColor(int v) =>
-        v >= 0 ? AppTokens.location : theme.colorScheme.error;
     final breakEven = r.breakEvenPriceCents;
+    AppTone alert(int v) => v < 0 ? AppTone.bad : AppTone.neutral;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 48),
+    return PageContent(
+      top: AppSpace.l,
+      spacing: context.sectionGap,
       children: [
-        StatGrid(
-          children: [
-            StatCard(
-              label: 'Coût total',
-              value: moneyShort(i.totalCostCents),
-              icon: Icons.account_balance_wallet_outlined,
-              caption: 'Emprunt ${moneyShort(i.loanCents)}',
-            ),
-            StatCard(
-              label: 'Mensualité',
-              value: Money.format(i.loan.monthlyTotalCents),
-              icon: Icons.account_balance_outlined,
-              color: AppTokens.acquisition,
-              caption:
-                  '${i.loanYears} ans · coût du crédit ${moneyShort(i.loan.totalCostCents)}',
-            ),
-            StatCard(
-              label: 'Rendement brut',
-              value: Pct.ratio(r.grossYield),
-              icon: Icons.trending_up,
-              caption:
-                  'Net ${Pct.ratio(r.netYield)} · net-net ${Pct.ratio(r.netNetYield)}',
-            ),
-            StatCard(
-              label: 'Cash-flow mensuel',
-              value: Money.format(r.monthlyCashflowAfterTax),
-              icon: Icons.savings_outlined,
-              color: cfColor(r.monthlyCashflowAfterTax),
-              caption:
-                  'Après impôt · avant : ${Money.format(r.monthlyCashflowBeforeTax)}',
-            ),
-            StatCard(
-              label: 'Impôt année 1',
-              value: Money.format(r.firstYear.tax),
-              icon: Icons.receipt_outlined,
-              color: AppTokens.travaux,
-              caption: i.regime.label,
-            ),
-            StatCard(
-              label: 'TRI sur l\'apport',
-              value: Pct.ratio(r.irr),
-              icon: Icons.show_chart,
-              color: AppTokens.prospection,
-              caption: r.irr == null && i.downPaymentCents == 0
-                  ? 'Sans apport : non calculable'
-                  : 'Sur ${i.holdYears} ans, revente incluse',
-            ),
-            StatCard(
-              label: 'Enrichissement',
-              value: moneyShort(r.netGainCents),
-              icon: Icons.emoji_events_outlined,
-              color: cfColor(r.netGainCents),
-              caption: 'Revente estimée ${moneyShort(r.resaleCents)}',
-            ),
-            StatCard(
-              label: "Prix d'équilibre",
-              value: breakEven == null ? '—' : moneyShort(breakEven),
-              icon: Icons.balance_outlined,
-              caption: 'Prix max. pour un cash-flow ≥ 0',
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        SectionCard(
-          title: 'Projection annuelle',
-          padding: EdgeInsets.zero,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: DataTable(
-              headingTextStyle: theme.textTheme.labelMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-              dataTextStyle: theme.textTheme.bodySmall,
-              columnSpacing: 18,
-              columns: const [
-                DataColumn(label: Text('Année')),
-                DataColumn(label: Text('Loyers'), numeric: true),
-                DataColumn(label: Text('Charges'), numeric: true),
-                DataColumn(label: Text('Crédit'), numeric: true),
-                DataColumn(label: Text('Dont intérêts'), numeric: true),
-                DataColumn(label: Text('Amortiss.'), numeric: true),
-                DataColumn(label: Text('Impôt'), numeric: true),
-                DataColumn(label: Text('Cash-flow'), numeric: true),
-                DataColumn(label: Text('Capital dû'), numeric: true),
-              ],
-              rows: [
-                for (final y in r.years)
-                  DataRow(
-                    cells: [
-                      DataCell(Text('${y.year}')),
-                      DataCell(Text(moneyShort(y.rents))),
-                      DataCell(Text(moneyShort(y.charges))),
-                      DataCell(Text(moneyShort(y.loanPayments))),
-                      DataCell(Text(moneyShort(y.interest))),
-                      DataCell(Text(moneyShort(y.amortization))),
-                      DataCell(Text(moneyShort(y.tax))),
-                      DataCell(
-                        Text(
-                          moneyShort(y.cashflowAfterTax),
-                          style: TextStyle(color: cfColor(y.cashflowAfterTax)),
-                        ),
-                      ),
-                      DataCell(Text(moneyShort(y.remainingLoan))),
-                    ],
-                  ),
-              ],
-            ),
+        MetricsLine([
+          Metric(
+            'Cash-flow mensuel',
+            Money.format(r.monthlyCashflowAfterTax),
+            tone: alert(r.monthlyCashflowAfterTax),
+            caption:
+                'Après impôt · avant : ${Money.format(r.monthlyCashflowBeforeTax)}',
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: Text(
-            'Estimation simplifiée : fiscalité sans report de déficit, '
-            'prélèvements sociaux 17,2 %, IS 15 % jusqu\'à 42 500 € puis 25 %, '
-            'amortissements bâti 30 ans, travaux 15 ans, mobilier 7 ans.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+          Metric(
+            'Rendement brut',
+            Pct.ratio(r.grossYield),
+            caption:
+                'Net ${Pct.ratio(r.netYield)} · net-net ${Pct.ratio(r.netNetYield)}',
+          ),
+          Metric(
+            'TRI sur l\'apport',
+            Pct.ratio(r.irr),
+            caption: r.irr == null && i.downPaymentCents == 0
+                ? 'Sans apport : non calculable'
+                : 'Sur ${i.holdYears} ans, revente incluse',
+          ),
+          Metric(
+            'Enrichissement',
+            moneyShort(r.netGainCents),
+            tone: alert(r.netGainCents),
+            caption: 'Revente estimée ${moneyShort(r.resaleCents)}',
+          ),
+          Metric(
+            'Coût total',
+            moneyShort(i.totalCostCents),
+            caption: 'Emprunt ${moneyShort(i.loanCents)}',
+          ),
+          Metric(
+            'Mensualité',
+            Money.format(i.loan.monthlyTotalCents),
+            caption:
+                '${i.loanYears} ans · coût du crédit ${moneyShort(i.loan.totalCostCents)}',
+          ),
+          Metric(
+            'Impôt année 1',
+            Money.format(r.firstYear.tax),
+            caption: i.regime.label,
+          ),
+          Metric(
+            "Prix d'équilibre",
+            breakEven == null ? '—' : moneyShort(breakEven),
+            caption: 'Prix max. pour un cash-flow ≥ 0',
+          ),
+        ]),
+        AppSection(
+          title: 'Projection annuelle',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppDataTable(
+                columns: const [
+                  'Année',
+                  'Loyers',
+                  'Charges',
+                  'Crédit',
+                  'Dont intérêts',
+                  'Amortiss.',
+                  'Impôt',
+                  'Cash-flow',
+                  'Capital dû',
+                ],
+                rows: [
+                  for (final y in r.years)
+                    [
+                      AppCell('${y.year}'),
+                      AppCell(moneyShort(y.rents)),
+                      AppCell(moneyShort(y.charges)),
+                      AppCell(moneyShort(y.loanPayments)),
+                      AppCell(moneyShort(y.interest)),
+                      AppCell(moneyShort(y.amortization)),
+                      AppCell(moneyShort(y.tax)),
+                      AppCell(
+                        moneyShort(y.cashflowAfterTax),
+                        tone: alert(y.cashflowAfterTax),
+                      ),
+                      AppCell(moneyShort(y.remainingLoan)),
+                    ],
+                ],
+              ),
+              const SizedBox(height: AppSpace.m),
+              const AppHint(
+                'Estimation simplifiée : fiscalité sans report de déficit, '
+                'prélèvements sociaux 17,2 %, IS 15 % jusqu\'à 42 500 € puis '
+                '25 %, amortissements bâti 30 ans, travaux 15 ans, mobilier '
+                '7 ans.',
+              ),
+            ],
           ),
         ),
       ],

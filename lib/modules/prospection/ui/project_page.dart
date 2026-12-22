@@ -43,9 +43,9 @@ class ProjectPage extends ConsumerWidget {
         title: 'Projet',
         breadcrumbs: const [('Prospection', '/prospection')],
         body: loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const AppLoading()
             : const EmptyState(
-                icon: Icons.search_off,
+                icon: AppIcons.notFound,
                 title: 'Projet introuvable',
                 message: 'Il a peut-être été supprimé.',
               ),
@@ -54,13 +54,12 @@ class ProjectPage extends ConsumerWidget {
     if (!b.isProject) {
       // Acquis : l'immeuble est au patrimoine.
       redirectIfOnTop(context, buildingPath(b, tab: tab));
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: AppLoading());
     }
     final o = ref.watch(opportunityOfBuildingProvider(b.id));
     final companies = ref.watch(companiesProvider).value ?? const <Company>[];
     final company = companies.where((c) => c.id == b.companyId).firstOrNull;
     final tabs = buildingTabsFor(ref, b);
-    final theme = Theme.of(context);
     final abandoned = o?.status == OpportunityStatus.abandonne;
 
     return BuildingTabController(
@@ -69,17 +68,16 @@ class ProjectPage extends ConsumerWidget {
       child: PageScaffold(
         title: b.name,
         breadcrumbs: const [('Prospection', '/prospection')],
-        maxWidth: double.infinity,
         actions: [
           ReportExportButton.building(b.id),
           if (o != null)
             IconButton(
               tooltip: 'Modifier la piste',
-              icon: const Icon(Icons.edit_outlined),
+              icon: const Icon(AppIcons.edit),
               onPressed: () =>
                   context.go('/prospection/pistes/${o.id}/modifier'),
             ),
-          PopupMenuButton<String>(
+          AppMenuButton<String>(
             onSelected: (v) => switch (v) {
               'immeuble' => context.go('/prospection/projets/${b.id}/immeuble'),
               'offre' => context.go('/prospection/projets/${b.id}/offre'),
@@ -99,85 +97,53 @@ class ProjectPage extends ConsumerWidget {
               'supprimer' => deleteProject(context, ref, b),
               _ => null,
             },
-            itemBuilder: (_) => [
-              const PopupMenuItem(
+            items: [
+              AppMenuItem(
                 value: 'immeuble',
-                child: Text("Caractéristiques de l'immeuble"),
+                icon: AppIcons.building,
+                label: "Caractéristiques de l'immeuble",
               ),
               if (!abandoned)
-                const PopupMenuItem(
+                AppMenuItem(
                   value: 'offre',
-                  child: Text("Rédiger une offre d'achat"),
+                  icon: AppIcons.quote,
+                  label: "Rédiger une offre d'achat",
                 ),
               if (!abandoned)
-                const PopupMenuItem(
+                AppMenuItem(
                   value: 'acquis',
-                  child: Text('Passer en acquis…'),
+                  icon: AppIcons.purchase,
+                  label: 'Passer en acquis…',
                 ),
               if (o != null && !abandoned)
-                const PopupMenuItem(value: 'abandon', child: Text('Abandonner'))
+                AppMenuItem(
+                  value: 'abandon',
+                  icon: AppIcons.close,
+                  label: 'Abandonner',
+                )
               else if (o != null)
-                const PopupMenuItem(
+                AppMenuItem(
                   value: 'reprendre',
-                  child: Text('Reprendre le projet'),
+                  icon: AppIcons.undo,
+                  label: 'Reprendre le projet',
                 ),
-              const PopupMenuItem(
+              AppMenuItem(
                 value: 'supprimer',
-                child: Text('Supprimer le projet'),
+                icon: AppIcons.delete,
+                label: 'Supprimer le projet',
               ),
             ],
           ),
         ],
-        body: Column(
-          children: [
-            Material(
-              color: theme.colorScheme.surfaceContainerLowest,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        if (o != null)
-                          StatusChip(
-                            o.status.label,
-                            color: opportunityColor(o.status),
-                          ),
-                        Chip(
-                          avatar: const Icon(Icons.business_outlined),
-                          label: Text(
-                            company == null
-                                ? 'Société à définir'
-                                : 'Pour ${company.name}',
-                          ),
-                        ),
-                        if (b.fullAddress.isNotEmpty)
-                          Text(
-                            b.fullAddress,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    LifecycleStepper(
-                      steps: lifecycleSteps,
-                      current: lifecycleIndex(b.status),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Expanded(
-              child: BuildingTabsView(building: b, tabs: tabs),
-            ),
-          ],
+        header: BuildingMeta(
+          status: o == null
+              ? null
+              : StatusText(o.status.label, tone: opportunityTone(o.status)),
+          owner: company == null ? 'Société à définir' : 'Pour ${company.name}',
+          address: b.fullAddress,
         ),
+        tabs: [for (final t in tabs) t.label],
+        body: BuildingTabsView(building: b, tabs: tabs),
       ),
     );
   }
@@ -202,11 +168,11 @@ class OpportunityRedirectPage extends ConsumerWidget {
       breadcrumbs: const [('Prospection', '/prospection')],
       body: o == null && !loading
           ? const EmptyState(
-              icon: Icons.search_off,
+              icon: AppIcons.notFound,
               title: 'Piste introuvable',
               message: 'Elle a peut-être été supprimée.',
             )
-          : const Center(child: CircularProgressIndicator()),
+          : const AppLoading(),
     );
   }
 }

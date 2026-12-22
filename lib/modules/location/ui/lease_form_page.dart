@@ -3,9 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../core/ui/form_fields.dart';
 import '../../../core/format.dart';
-import '../../../core/ui/widgets.dart';
+import '../../../core/ui/ui.dart';
+import '../../patrimoine/models/property.dart';
+import '../../patrimoine/patrimoine_providers.dart';
 import '../models/lease.dart';
 import '../models/lease_contract.dart';
 import '../models/tenant.dart';
@@ -153,166 +154,148 @@ class _LeaseFormPageState extends ConsumerState<LeaseFormPage> {
 
   @override
   Widget build(BuildContext context) {
+    final lot = (ref.watch(propertiesProvider).value ?? const <Property>[])
+        .where((p) => p.id == widget.propertyId)
+        .firstOrNull;
     final tenants = ref.watch(tenantsProvider).value ?? const <Tenant>[];
     final total =
         (Money.parse(_rent.text) ?? 0) + (Money.parse(_charges.text) ?? 0);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEdit ? 'Modifier le bail' : 'Nouveau bail'),
-        actions: [
-          if (_isEdit)
-            IconButton(
-              tooltip: 'Supprimer',
-              icon: const Icon(Icons.delete_outline),
-              onPressed: _delete,
-            ),
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: FilledButton(
-              onPressed: _loading ? null : _save,
-              child: const Text('Enregistrer'),
-            ),
+    return PageScaffold(
+      title: _isEdit ? 'Modifier le bail' : 'Nouveau bail',
+      breadcrumbs: [
+        ('Immeubles & lots', '/patrimoine'),
+        (lot?.name ?? 'Lot', '/lots/${widget.propertyId}'),
+      ],
+      actions: [
+        if (_isEdit)
+          IconButton(
+            tooltip: 'Supprimer',
+            icon: const Icon(AppIcons.delete),
+            onPressed: _delete,
           ),
-        ],
-      ),
+        FilledButton(
+          onPressed: _loading ? null : _save,
+          child: const Text('Enregistrer'),
+        ),
+      ],
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : PageBody(
-              child: Form(
-                key: _form,
-                onChanged: () => setState(() {}),
-                child: ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    const SectionTitle('Locataire(s)'),
-                    if (tenants.isEmpty)
-                      const Text("Aucun locataire enregistré pour l'instant."),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final t in tenants)
-                          FilterChip(
-                            label: Text(t.displayName),
-                            selected: _tenantIds.contains(t.id),
-                            onSelected: (s) => setState(
-                              () => s
-                                  ? _tenantIds.add(t.id)
-                                  : _tenantIds.remove(t.id),
-                            ),
+          ? const AppLoading()
+          : Form(
+              key: _form,
+              onChanged: () => setState(() {}),
+              child: PageContent(
+                top: AppSpace.s,
+                maxWidth: AppTokens.formWidth,
+                children: [
+                  const SectionTitle('Locataire(s)', first: true),
+                  if (tenants.isEmpty)
+                    const AppHint("Aucun locataire enregistré pour l'instant."),
+                  Wrap(
+                    spacing: AppSpace.s,
+                    runSpacing: AppSpace.s,
+                    children: [
+                      for (final t in tenants)
+                        FilterChip(
+                          label: Text(t.displayName),
+                          selected: _tenantIds.contains(t.id),
+                          onSelected: (s) => setState(
+                            () => s
+                                ? _tenantIds.add(t.id)
+                                : _tenantIds.remove(t.id),
                           ),
-                        ActionChip(
-                          avatar: const Icon(Icons.person_add_alt, size: 18),
-                          label: const Text('Nouveau locataire'),
-                          onPressed: () async {
-                            final t = await showQuickTenantDialog(context, ref);
-                            if (t != null) setState(() => _tenantIds.add(t.id));
-                          },
                         ),
-                      ],
-                    ),
-                    const SectionTitle('Loyer'),
-                    FieldRow(
-                      children: [
-                        MoneyField(
-                          controller: _rent,
-                          label: 'Loyer hors charges',
-                          required: true,
-                        ),
-                        MoneyField(
-                          controller: _charges,
-                          label: 'Provision pour charges',
-                        ),
-                      ],
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Text(
-                        'Total mensuel : ${Money.format(total)}',
-                        style: Theme.of(context).textTheme.titleMedium,
+                      ActionChip(
+                        avatar: const Icon(AppIcons.addPerson),
+                        label: const Text('Nouveau locataire'),
+                        onPressed: () async {
+                          final t = await showQuickTenantDialog(context, ref);
+                          if (t != null) setState(() => _tenantIds.add(t.id));
+                        },
                       ),
+                    ],
+                  ),
+                  const SectionTitle('Loyer'),
+                  FieldRow(
+                    children: [
+                      MoneyField(
+                        controller: _rent,
+                        label: 'Loyer hors charges',
+                        required: true,
+                      ),
+                      MoneyField(
+                        controller: _charges,
+                        label: 'Provision pour charges',
+                      ),
+                    ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
+                    child: Text(
+                      'Total mensuel : ${Money.format(total)}',
+                      style: context.text.titleSmall,
                     ),
-                    FieldRow(
-                      children: [
-                        AppTextField(
-                          controller: _dueDay,
-                          label: "Jour d'échéance",
-                          keyboardType: TextInputType.number,
-                          validator: (v) {
-                            final n = int.tryParse(v ?? '');
-                            return n == null || n < 1 || n > 31
-                                ? 'Entre 1 et 31'
-                                : null;
-                          },
-                        ),
-                        AppTextField(
-                          controller: _paymentDay,
-                          label: 'Jour de paiement habituel',
-                          hint: 'Date proposée par défaut',
-                          keyboardType: TextInputType.number,
-                          validator: (v) {
-                            final n = int.tryParse(v ?? '');
-                            return n == null || n < 1 || n > 31
-                                ? 'Entre 1 et 31'
-                                : null;
-                          },
-                        ),
-                      ],
-                    ),
-                    MoneyField(
-                      controller: _deposit,
-                      label: 'Dépôt de garantie',
-                    ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Envoyer les quittances par e-mail'),
-                      subtitle: const Text(
+                  ),
+                  FieldRow(
+                    children: [
+                      AppTextField(
+                        controller: _dueDay,
+                        label: "Jour d'échéance",
+                        keyboardType: TextInputType.number,
+                        validator: (v) {
+                          final n = int.tryParse(v ?? '');
+                          return n == null || n < 1 || n > 31
+                              ? 'Entre 1 et 31'
+                              : null;
+                        },
+                      ),
+                      AppTextField(
+                        controller: _paymentDay,
+                        label: 'Jour de paiement habituel',
+                        hint: 'Date proposée par défaut',
+                        keyboardType: TextInputType.number,
+                        validator: (v) {
+                          final n = int.tryParse(v ?? '');
+                          return n == null || n < 1 || n > 31
+                              ? 'Entre 1 et 31'
+                              : null;
+                        },
+                      ),
+                    ],
+                  ),
+                  MoneyField(controller: _deposit, label: 'Dépôt de garantie'),
+                  AppSwitch(
+                    title: 'Envoyer les quittances par e-mail',
+                    subtitle:
                         'Désactivez si ce locataire n\'en a pas besoin : '
                         'le paiement sera simplement enregistré.',
+                    value: _sendReceipts,
+                    onChanged: (v) => setState(() => _sendReceipts = v),
+                  ),
+                  const SectionTitle('Durée'),
+                  FieldRow(
+                    children: [
+                      DateField(
+                        label: 'Début du bail',
+                        value: _start,
+                        required: true,
+                        onChanged: (d) => setState(() => _start = d),
                       ),
-                      value: _sendReceipts,
-                      onChanged: (v) => setState(() => _sendReceipts = v),
-                    ),
-                    const SectionTitle('Durée'),
-                    FieldRow(
-                      children: [
-                        DateField(
-                          label: 'Début du bail',
-                          value: _start,
-                          required: true,
-                          onChanged: (d) => setState(() => _start = d),
-                        ),
-                        DateField(
-                          label: 'Fin du bail (départ)',
-                          value: _end,
-                          clearable: true,
-                          onChanged: (d) => setState(() => _end = d),
-                        ),
-                      ],
-                    ),
-                    AppTextField(
-                      controller: _notes,
-                      label: 'Notes',
-                      maxLines: 3,
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Text(
-                        'Les clauses du contrat (durée, révision, garanties, '
-                        'signature…) se saisissent sur la page « Contrat de '
-                        'bail », accessible depuis la fiche du lot.',
-                        style: Theme.of(context).textTheme.bodySmall,
+                      DateField(
+                        label: 'Fin du bail (départ)',
+                        value: _end,
+                        clearable: true,
+                        onChanged: (d) => setState(() => _end = d),
                       ),
-                    ),
-                    const SizedBox(height: 24),
-                    FilledButton.icon(
-                      onPressed: _save,
-                      icon: const Icon(Icons.check),
-                      label: const Text('Enregistrer'),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                  AppTextField(controller: _notes, label: 'Notes', maxLines: 3),
+                  AppHint(
+                    'Les clauses du contrat (durée, révision, garanties, '
+                    'signature…) se saisissent sur la page « Contrat de '
+                    'bail », accessible depuis la fiche du lot.',
+                  ),
+                ],
               ),
             ),
     );

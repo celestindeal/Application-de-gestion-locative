@@ -308,7 +308,6 @@ class _PurchaseOfferPageState extends ConsumerState<PurchaseOfferPage> {
         ('Prospection', '/prospection'),
         if (b != null) (b.name, '/prospection/projets/${b.id}'),
       ],
-      maxWidth: AppTokens.formWidth,
       actions: [
         if (o != null)
           TextButton(
@@ -321,10 +320,10 @@ class _PurchaseOfferPageState extends ConsumerState<PurchaseOfferPage> {
           ),
       ],
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppLoading()
           : b == null || o == null
           ? const EmptyState(
-              icon: Icons.search_off,
+              icon: AppIcons.notFound,
               title: 'Projet introuvable',
               message: 'Il a peut-être été supprimé.',
             )
@@ -333,30 +332,30 @@ class _PurchaseOfferPageState extends ConsumerState<PurchaseOfferPage> {
   }
 
   Widget _body(BuildContext context, Building b, Opportunity o) {
-    final theme = Theme.of(context);
     final d = _data()!;
     final blockers = offerBlockers(d);
     final warnings = offerWarnings(d);
     final price = Money.parse(_price.text);
     final asking = o.askingPriceCents;
     final intField = [FilteringTextInputFormatter.digitsOnly];
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+    return PageContent(
+      top: AppSpace.s,
+      maxWidth: AppTokens.formWidth,
       children: [
         Text(
           d.address.isEmpty ? b.name : d.address,
-          style: theme.textTheme.titleMedium,
+          style: context.text.titleSmall,
         ),
         if (o.offer != null)
-          Text(
+          AppHint(
             'Dernière offre enregistrée : ${Money.format(o.offer!.priceCents)}'
             ' le ${Dates.day(o.offer!.date)}',
-            style: theme.textTheme.bodySmall,
           ),
 
         const SectionTitle('Acquéreur'),
         AppDropdown<String?>(
-          label: 'Acquéreur *',
+          label: 'Acquéreur',
+          required: true,
           value: _buyerId,
           items: {
             null: 'À choisir',
@@ -376,7 +375,7 @@ class _PurchaseOfferPageState extends ConsumerState<PurchaseOfferPage> {
           child: _companies.isEmpty
               ? TextButton.icon(
                   onPressed: () => _openCompany('/societes/nouvelle'),
-                  icon: const Icon(Icons.add_business_outlined),
+                  icon: const Icon(AppIcons.add),
                   label: const Text(
                     'Aucune société enregistrée : en créer une',
                   ),
@@ -384,20 +383,18 @@ class _PurchaseOfferPageState extends ConsumerState<PurchaseOfferPage> {
               : _buyer != null && warnings.any(_isBuyerIssue)
               ? TextButton.icon(
                   onPressed: () => _openCompany('/societes/${_buyer!.id}'),
-                  icon: const Icon(Icons.edit_outlined),
+                  icon: const Icon(AppIcons.edit),
                   label: const Text('Compléter la fiche de l’acquéreur'),
                 )
               : const SizedBox.shrink(),
         ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
+        AppSwitch(
           value: _substitution,
           onChanged: (v) => setState(() => _substitution = v),
-          title: const Text('Faculté de substitution'),
-          subtitle: const Text(
-            'Permet de faire signer le compromis par une autre structure '
-            '(SCI à créer…).',
-          ),
+          title: 'Faculté de substitution',
+          subtitle:
+              'Permet de faire signer le compromis par une autre structure '
+              '(SCI à créer…).',
         ),
         AppTextField(
           controller: _recipient,
@@ -409,13 +406,9 @@ class _PurchaseOfferPageState extends ConsumerState<PurchaseOfferPage> {
         const SectionTitle('Prix'),
         MoneyField(controller: _price, label: 'Prix proposé', required: true),
         if (asking != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Text(
-              'Prix affiché : ${Money.format(asking)}'
-              '${price == null || asking == 0 ? '' : ' · négociation ${Pct.ratio(price / asking - 1)}'}',
-              style: theme.textTheme.bodySmall,
-            ),
+          AppHint(
+            'Prix affiché : ${Money.format(asking)}'
+            '${price == null || asking == 0 ? '' : ' · négociation ${Pct.ratio(price / asking - 1)}'}',
           ),
         FieldRow(
           children: [
@@ -473,22 +466,19 @@ class _PurchaseOfferPageState extends ConsumerState<PurchaseOfferPage> {
         ],
 
         const SectionTitle('Conditions suspensives'),
-        Text(
+        AppHint(
           '${_financing == OfferFinancing.loan ? 'L’obtention du prêt et l' : 'L'}'
           'es conditions d’usage (préemption, hypothèques, urbanisme) sont '
           'toujours incluses.',
-          style: theme.textTheme.bodySmall,
         ),
         for (final c in {...offerConditionSuggestions, ..._conditions})
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            dense: true,
+          AppCheck(
             value: _conditions.contains(c),
-            onChanged: (v) => _toggleCondition(c, v ?? false),
-            title: Text(c),
+            onChanged: (v) => _toggleCondition(c, v),
+            title: c,
           ),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Expanded(
               child: AppTextField(
@@ -496,21 +486,24 @@ class _PurchaseOfferPageState extends ConsumerState<PurchaseOfferPage> {
                 label: 'Autre condition suspensive',
               ),
             ),
-            const SizedBox(width: 8),
-            IconButton.filledTonal(
-              tooltip: 'Ajouter',
-              onPressed: _newCondition.text.trim().isEmpty
-                  ? null
-                  : _addCondition,
-              icon: const Icon(Icons.add),
+            const SizedBox(width: AppSpace.s),
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpace.s),
+              child: IconButton(
+                tooltip: 'Ajouter',
+                onPressed: _newCondition.text.trim().isEmpty
+                    ? null
+                    : _addCondition,
+                icon: const Icon(AppIcons.add),
+              ),
             ),
           ],
         ),
 
         const SectionTitle('Clauses particulières'),
         Wrap(
-          spacing: 8,
-          runSpacing: 4,
+          spacing: AppSpace.s,
+          runSpacing: AppSpace.xs,
           children: [
             for (final (label, text) in [
               ('Vendu libre', offerTermSuggestions[0]),
@@ -518,7 +511,7 @@ class _PurchaseOfferPageState extends ConsumerState<PurchaseOfferPage> {
               ('Mobilier inclus', offerTermSuggestions[2]),
             ])
               ActionChip(
-                avatar: const Icon(Icons.add, size: 16),
+                avatar: const Icon(AppIcons.add),
                 label: Text(label),
                 onPressed: () => _addTerm(text),
               ),
@@ -539,18 +532,20 @@ class _PurchaseOfferPageState extends ConsumerState<PurchaseOfferPage> {
               required: true,
               onChanged: (v) => setState(() => _validUntil = v),
             ),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final days in [3, 7, 10])
-                  ChoiceChip(
-                    label: Text('$days jours'),
-                    selected:
-                        _validUntil ==
-                        DateTime(_date.year, _date.month, _date.day + days),
-                    onSelected: (_) => _setValidity(days),
-                  ),
-              ],
+            FieldAligned(
+              child: Wrap(
+                spacing: AppSpace.s,
+                children: [
+                  for (final days in [3, 7, 10])
+                    ChoiceChip(
+                      label: Text('$days jours'),
+                      selected:
+                          _validUntil ==
+                          DateTime(_date.year, _date.month, _date.day + days),
+                      onSelected: (_) => _setValidity(days),
+                    ),
+                ],
+              ),
             ),
           ],
         ),
@@ -588,37 +583,35 @@ class _PurchaseOfferPageState extends ConsumerState<PurchaseOfferPage> {
           ],
         ),
         if (o.status.index < OpportunityStatus.offre.index)
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
+          AppCheck(
             value: _advance,
-            onChanged: (v) => setState(() => _advance = v ?? false),
-            title: const Text('Passer la piste à l’étape « Offre »'),
+            onChanged: (v) => setState(() => _advance = v),
+            title: 'Passer la piste à l’étape « Offre »',
           ),
 
-        const SizedBox(height: 12),
-        for (final t in blockers) _Issue(t, blocking: true),
-        for (final t in warnings) _Issue(t),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.m),
+        for (final t in blockers) AppIssue(t, blocking: true),
+        for (final t in warnings) AppIssue(t),
+        const SizedBox(height: AppSpace.m),
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: AppSpace.s,
+          runSpacing: AppSpace.s,
           children: [
             FilledButton.icon(
               onPressed: blockers.isEmpty
                   ? () => _generate(_Output.view)
                   : null,
-              icon: const Icon(Icons.picture_as_pdf_outlined),
+              icon: const Icon(AppIcons.pdf),
               label: const Text('Générer l’offre (PDF)'),
             ),
             OutlinedButton.icon(
               onPressed: blockers.isEmpty ? () => _generate(_Output.pdf) : null,
-              icon: const Icon(Icons.download_outlined),
+              icon: const Icon(AppIcons.download),
               label: const Text('Télécharger'),
             ),
             OutlinedButton.icon(
               onPressed: blockers.isEmpty ? () => _generate(_Output.rtf) : null,
-              icon: const Icon(Icons.edit_document),
+              icon: const Icon(AppIcons.wordFile),
               label: const Text('Version modifiable (Word)'),
             ),
           ],
@@ -631,29 +624,3 @@ class _PurchaseOfferPageState extends ConsumerState<PurchaseOfferPage> {
 /// Avertissement portant sur la fiche de l'acquéreur.
 bool _isBuyerIssue(String w) =>
     w.contains('adresse') || w.contains('siège') || w.contains('gérant');
-
-class _Issue extends StatelessWidget {
-  const _Issue(this.text, {this.blocking = false});
-  final String text;
-  final bool blocking;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            blocking ? Icons.block : Icons.warning_amber_rounded,
-            size: 18,
-            color: blocking ? scheme.error : Colors.orange.shade800,
-          ),
-          const SizedBox(width: 6),
-          Expanded(child: Text(text)),
-        ],
-      ),
-    );
-  }
-}

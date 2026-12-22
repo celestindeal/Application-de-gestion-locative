@@ -3,7 +3,8 @@
 Application Flutter **web uniquement** (PWA) de gestion de patrimoine immobilier
 (SCI, immeubles, lots, location…), en français. Utilisateur : propriétaire
 bailleur, usage personnel sur PC et iPhone (Safari).
-Voir README.md, **docs/REFONTE.md** pour l'architecture cible et la feuille de
+Voir README.md, **DESIGN.md** (règles visuelles, à respecter pour tout écran),
+**docs/REFONTE.md** pour l'architecture cible et la feuille de
 route par phases (phase 0 « fondations » faite), et **docs/CYCLE_DE_VIE.md**
 pour le parcours piste → projet → patrimoine et le modèle de données visé
 (agenda, fiscalité, compta).
@@ -28,7 +29,7 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
 - Un push sur l'une ou l'autre branche republie les deux (workflow
   `.github/workflows/deploy.yml`) ; suivre le run avec `gh run list`.
 - `--dart-define=APP_ENV=test` : base IndexedDB séparée (`gestion_locative_test`)
-  et bandeau « TEST » (`lib/core/env.dart`). Les deux environnements partagent le
+  et mention « TEST » (`lib/core/env.dart`). Les deux environnements partagent le
   domaine github.io, donc la même origine OAuth Google.
 
 ## Serveur de données (Raspberry Pi) — voir docs/SERVEUR.md
@@ -96,9 +97,11 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   déclaré par la prospection.
 - Périmètre : `scopeProvider` (société choisie dans la navigation) ; utiliser les
   providers `scoped…` pour les listes et chiffres.
-- UI : composants communs dans `lib/core/ui/` (`import '…/core/ui/ui.dart'`) :
-  `PageScaffold` (titre, fil d'Ariane), `SectionCard`, `StatCard`/`StatGrid`,
-  `StatusChip`, `LifecycleStepper`, `AppTokens` (couleurs par phase, largeurs).
+- **UI : suivre DESIGN.md** (règles visuelles, composants, interdits), à lire
+  avant de créer ou modifier un écran. Composants dans `lib/core/ui/`
+  (`import '…/core/ui/ui.dart'`), thème unique `theme.dart`, aucune valeur en dur
+  dans un écran. Toute nouvelle page s'ajoute à `_routes` de
+  `test/ecrans_test.dart`. Aperçu avec données fictives : `tool/apercu_design.dart`.
 - État : Riverpod 3 (`Provider`, `StreamProvider`, `Notifier`, `ConsumerWidget`). Pas de codegen.
 - Navigation : go_router, `StatefulShellRoute` (une branche par module). Barre
   latérale à rubriques ≥ 900 px, barre du bas + « Plus » sur iPhone. Les

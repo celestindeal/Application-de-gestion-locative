@@ -44,79 +44,63 @@ class _AnnualAnalysisCardState extends ConsumerState<AnnualAnalysisCard> {
         ? ref.watch(lotAnalysisProvider(key))
         : ref.watch(buildingAnalysisProvider(key));
     if (a == null) return const SizedBox.shrink();
-    final theme = Theme.of(context);
-    final small = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-
-    return SectionCard(
+    return AppSection(
       title: 'Bilan annuel réel',
-      padding: const EdgeInsets.only(bottom: 12),
-      trailing: Row(
+      action: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
             tooltip: 'Année précédente',
             onPressed: () => setState(() => _year--),
-            icon: const Icon(Icons.chevron_left),
+            icon: const Icon(AppIcons.previous),
           ),
-          Text('$_year', style: theme.textTheme.titleSmall),
+          Text('$_year', style: context.text.titleSmall),
           IconButton(
             tooltip: 'Année suivante',
             onPressed: _year >= _thisYear
                 ? null
                 : () => setState(() => _year++),
-            icon: const Icon(Icons.chevron_right),
+            icon: const Icon(AppIcons.next),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: _Kpis(a: a),
-          ),
-          const SizedBox(height: 8),
+          _Kpis(a: a),
+          const SizedBox(height: AppSpace.m),
           if (a.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                'Rien pour $_year : ajoutez les charges payées (copropriété, '
-                'taxe foncière, assurance, impôts…) et enregistrez les loyers '
-                'reçus pour obtenir le cash-flow réel.',
-              ),
+            AppHint(
+              'Rien pour $_year : ajoutez les charges payées (copropriété, '
+              'taxe foncière, assurance, impôts…) et enregistrez les loyers '
+              'reçus pour obtenir le cash-flow réel.',
             )
           else
             _Statement(a: a),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Text(
-              [
-                'Loyers : paiements enregistrés pour les mois de $_year. '
-                    'Charges : dépenses payées en $_year. '
-                    'Hors travaux (comptés dans le coût de revient).',
-                if (_year == _thisYear)
-                  'Année en cours : chiffres au ${Dates.day(DateTime.now())}.',
-                if (widget.isLot)
-                  "Charges communes et emprunts de l'immeuble : quote-part "
-                      'du lot.',
-              ].join(' '),
-              style: small,
-            ),
+          const SizedBox(height: AppSpace.s),
+          AppHint(
+            [
+              'Loyers : paiements enregistrés pour les mois de $_year. '
+                  'Charges : dépenses payées en $_year. '
+                  'Hors travaux (comptés dans le coût de revient).',
+              if (_year == _thisYear)
+                'Année en cours : chiffres au ${Dates.day(DateTime.now())}.',
+              if (widget.isLot)
+                "Charges communes et emprunts de l'immeuble : quote-part "
+                    'du lot.',
+            ].join(' '),
           ),
-          if (widget.addChargeUrl != null)
+          if (widget.addChargeUrl != null) ...[
+            const SizedBox(height: AppSpace.s),
             Align(
-              alignment: Alignment.centerRight,
-              child: Padding(
-                padding: const EdgeInsets.only(right: 8, top: 4),
-                child: TextButton.icon(
-                  onPressed: () => context.go(widget.addChargeUrl!),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Ajouter une charge'),
-                ),
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: () => context.go(widget.addChargeUrl!),
+                icon: const Icon(AppIcons.add),
+                label: const Text('Ajouter une charge'),
               ),
             ),
+          ],
         ],
       ),
     );
@@ -130,39 +114,31 @@ class _Kpis extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cf = a.cashflowCents;
-    final error = Theme.of(context).colorScheme.error;
-    return StatGrid(
-      children: [
-        StatCard(
-          label: 'Cash-flow',
-          value: a.isEmpty ? '—' : moneyShort(cf),
-          icon: Icons.savings_outlined,
-          color: cf < 0 ? error : AppTokens.location,
-          caption: a.isEmpty
-              ? 'Après charges, emprunt et impôts'
-              : '${moneyShort((cf / 12).round())}/mois, après impôts',
-        ),
-        StatCard(
-          label: 'Rendement net',
-          value: Pct.ratio(a.netYield),
-          icon: Icons.percent,
-          color: AppTokens.acquisition,
-          caption: a.grossYield == null
-              ? 'Loyers - charges, sur le coût de revient'
-              : 'Brut ${Pct.ratio(a.grossYield)} sur loyers encaissés',
-        ),
-        StatCard(
-          label: 'Charges',
-          value: a.chargesCents == 0 ? '—' : moneyShort(a.chargesCents),
-          icon: Icons.receipt_long_outlined,
-          color: AppTokens.travaux,
-          caption: a.rentsCents == 0 || a.chargesCents == 0
-              ? 'Impôts compris'
-              : '${Pct.ratio(a.chargesCents / a.rentsCents, digits: 0)} '
-                    'des loyers, impôts compris',
-        ),
-      ],
-    );
+    return MetricsLine([
+      Metric(
+        'Cash-flow',
+        a.isEmpty ? '—' : moneyShort(cf),
+        tone: cf < 0 ? AppTone.bad : AppTone.neutral,
+        caption: a.isEmpty
+            ? 'Après charges, emprunt et impôts'
+            : '${moneyShort((cf / 12).round())}/mois, après impôts',
+      ),
+      Metric(
+        'Rendement net',
+        Pct.ratio(a.netYield),
+        caption: a.grossYield == null
+            ? 'Loyers - charges, sur le coût de revient'
+            : 'Brut ${Pct.ratio(a.grossYield)} sur loyers encaissés',
+      ),
+      Metric(
+        'Charges',
+        a.chargesCents == 0 ? '—' : moneyShort(a.chargesCents),
+        caption: a.rentsCents == 0 || a.chargesCents == 0
+            ? 'Impôts compris'
+            : '${Pct.ratio(a.chargesCents / a.rentsCents, digits: 0)} '
+                  'des loyers, impôts compris',
+      ),
+    ]);
   }
 }
 
@@ -222,18 +198,10 @@ class _Header extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
-      child: Text(
-        text,
-        style: theme.textTheme.labelMedium?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: AppSpace.s, bottom: AppSpace.xs / 2),
+    child: Text(text, style: context.text.bodySmall),
+  );
 }
 
 class _Hint extends StatelessWidget {
@@ -241,18 +209,10 @@ class _Hint extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(28, 0, 16, 4),
-      child: Text(
-        text,
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: AppSpace.m, bottom: AppSpace.xs),
+    child: Text(text, style: context.text.bodySmall),
+  );
 }
 
 class _Line extends StatelessWidget {
@@ -271,30 +231,32 @@ class _Line extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final base = strong
-        ? theme.textTheme.titleSmall
-        : theme.textTheme.bodyMedium;
-    final style = base?.copyWith(
-      fontWeight: total ? FontWeight.w600 : null,
-      color: total && cents < 0 ? theme.colorScheme.error : null,
+    final style = context.text.bodyMedium?.copyWith(
+      fontWeight: strong
+          ? FontWeight.w600
+          : total
+          ? FontWeight.w500
+          : null,
+      color: total && cents < 0 ? context.colors.bad : null,
     );
-    final amount = cents < 0
-        ? '− ${Money.format(-cents)}'
-        : Money.format(cents);
     return Container(
       decoration: total
           ? BoxDecoration(
-              border: Border(
-                top: BorderSide(color: theme.colorScheme.outlineVariant),
-              ),
+              border: Border(top: BorderSide(color: context.colors.line)),
             )
           : null,
-      padding: EdgeInsets.fromLTRB(indent ? 28 : 16, 6, 16, 6),
+      padding: EdgeInsets.only(
+        left: indent ? AppSpace.m : 0,
+        top: AppSpace.xs,
+        bottom: AppSpace.xs,
+      ),
       child: Row(
         children: [
           Expanded(child: Text(label, style: style)),
-          Text(amount, style: style),
+          AmountText(
+            cents < 0 ? '− ${Money.format(-cents)}' : Money.format(cents),
+            style: style,
+          ),
         ],
       ),
     );

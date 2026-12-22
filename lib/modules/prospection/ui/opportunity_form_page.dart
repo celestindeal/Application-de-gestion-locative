@@ -213,7 +213,6 @@ class _OpportunityFormPageState extends ConsumerState<OpportunityFormPage> {
     return PageScaffold(
       title: _isEdit ? 'Modifier la piste' : 'Nouvelle piste',
       breadcrumbs: const [('Prospection', '/prospection')],
-      maxWidth: AppTokens.formWidth,
       actions: [
         FilledButton(
           onPressed: _loading ? null : _save,
@@ -221,11 +220,12 @@ class _OpportunityFormPageState extends ConsumerState<OpportunityFormPage> {
         ),
       ],
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppLoading()
           : Form(
               key: _form,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
+              child: PageContent(
+                top: AppSpace.s,
+                maxWidth: AppTokens.formWidth,
                 children: [
                   AppTextField(
                     controller: _title,
@@ -317,25 +317,21 @@ class _OpportunityFormPageState extends ConsumerState<OpportunityFormPage> {
                     label: 'Loyers actuels (par mois, HC)',
                   ),
                   if (!_isEdit)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        'La piste devient un projet : un immeuble et ses lots '
-                        'sont créés (hors patrimoine), à compléter dans '
-                        'l’onglet Lots.',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
+                    AppHint(
+                      'La piste devient un projet : un immeuble et ses lots '
+                      'sont créés (hors patrimoine), à compléter dans '
+                      'l’onglet Lots.',
                     ),
                   const SectionTitle('Contact'),
                   Align(
                     alignment: Alignment.centerLeft,
                     child: OutlinedButton.icon(
                       onPressed: _pickContact,
-                      icon: const Icon(Icons.contacts_outlined),
+                      icon: const Icon(AppIcons.contacts),
                       label: const Text('Choisir dans l’annuaire'),
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpace.xs),
                   FieldRow(
                     children: [
                       AppTextField(
@@ -373,41 +369,21 @@ class _OpportunityFormPageState extends ConsumerState<OpportunityFormPage> {
                         onChanged: (v) =>
                             setState(() => _contactRole = v ?? _contactRole),
                       ),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        _contactId != null
-                            ? 'Relié à la fiche « $_linkedName » de '
-                                  'l’annuaire.'
-                            : 'Ce contact sera ajouté à l’annuaire à '
-                                  'l’enregistrement (ou relié à la fiche du '
-                                  'même nom).',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
+                    AppHint(
+                      _contactId != null
+                          ? 'Relié à la fiche « $_linkedName » de '
+                                'l’annuaire.'
+                          : 'Ce contact sera ajouté à l’annuaire à '
+                                'l’enregistrement (ou relié à la fiche du '
+                                'même nom).',
                     ),
                   ],
                   const SectionTitle('Appréciation'),
-                  Row(
-                    children: [
-                      for (var k = 1; k <= 5; k++)
-                        IconButton(
-                          tooltip: '$k / 5',
-                          onPressed: () =>
-                              setState(() => _rating = _rating == k ? 0 : k),
-                          icon: Icon(
-                            k <= _rating ? Icons.star : Icons.star_border,
-                            color: Colors.amber.shade700,
-                          ),
-                        ),
-                    ],
+                  AppRating(
+                    _rating,
+                    onChanged: (v) => setState(() => _rating = v),
                   ),
                   AppTextField(controller: _notes, label: 'Notes', maxLines: 5),
-                  const SizedBox(height: 24),
-                  FilledButton.icon(
-                    onPressed: _save,
-                    icon: const Icon(Icons.check),
-                    label: const Text('Enregistrer'),
-                  ),
                 ],
               ),
             ),

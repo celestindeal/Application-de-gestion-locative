@@ -69,12 +69,10 @@ class LotDetailPage extends ConsumerWidget {
       builder: (list) {
         final p = list.where((e) => e.id == propertyId).firstOrNull;
         if (p == null) {
-          return Scaffold(
-            appBar: AppBar(),
-            body: const EmptyState(
-              icon: Icons.search_off,
-              title: 'Lot introuvable',
-            ),
+          return const PageScaffold(
+            title: 'Lot',
+            breadcrumbs: [('Immeubles & lots', '/patrimoine')],
+            body: EmptyState(icon: AppIcons.notFound, title: 'Lot introuvable'),
           );
         }
         final leases = allLeases.where((l) => l.propertyId == p.id).toList();
@@ -94,37 +92,98 @@ class LotDetailPage extends ConsumerWidget {
             : ref.watch(buildingProvider(p.buildingId!));
         return PageScaffold(
           title: p.name,
-          maxWidth: AppTokens.formWidth,
           breadcrumbs: [
-            ('Patrimoine', '/patrimoine'),
+            ('Immeubles & lots', '/patrimoine'),
             if (building != null)
               (building.name, '/patrimoine/${building.id}?onglet=lots'),
           ],
           actions: [
             IconButton(
               tooltip: 'Modifier',
-              icon: const Icon(Icons.edit_outlined),
+              icon: const Icon(AppIcons.edit),
               onPressed: () => context.go('/lots/${p.id}/modifier'),
             ),
-            PopupMenuButton<String>(
+            AppMenuButton<String>(
               onSelected: (v) {
                 if (v == 'delete') {
                   _delete(context, ref, p, leases, payments);
                 }
               },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'delete', child: Text('Supprimer')),
+              items: [
+                AppMenuItem(
+                  value: 'delete',
+                  icon: AppIcons.delete,
+                  label: 'Supprimer',
+                ),
               ],
             ),
           ],
-          body: ListView(
-            padding: const EdgeInsets.only(bottom: 48),
-            children: [
-              const SectionTitle('Informations'),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+          children: [
+            SideBySide(
+              leftFlex: 3,
+              rightFlex: 2,
+              left: [
+                AppSection(
+                  title: 'Baux',
+                  action: OutlinedButton.icon(
+                    onPressed: () => context.go('/lots/${p.id}/bail/nouveau'),
+                    icon: const Icon(AppIcons.add),
+                    label: const Text('Nouveau bail'),
+                  ),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (leases.isEmpty)
+                        const AppHint(
+                          'Aucun bail. Créez-en un pour suivre les loyers et '
+                          'envoyer les quittances.',
+                        ),
+                      for (final (i, l) in leases.indexed)
+                        AppListRow(
+                          first: i == 0,
+                          title: names(l).isEmpty ? 'Sans locataire' : names(l),
+                          subtitle:
+                              '${Money.format(l.rentCents)} + '
+                              '${Money.format(l.chargesCents)} de charges\n'
+                              'Depuis le ${Dates.day(l.startDate)}'
+                              '${l.endDate != null ? ' jusqu\'au ${Dates.day(l.endDate!)}' : ''}',
+                          trailing: StatusText(
+                            l.isActive
+                                ? 'En cours'
+                                : l.isUpcoming
+                                ? 'À venir'
+                                : 'Terminé',
+                            tone: l.isActive ? AppTone.ok : AppTone.neutral,
+                          ),
+                          onTap: () => context.go('/lots/${p.id}/bail/${l.id}'),
+                        ),
+                      for (final l in leases.where((l) => l.isActive))
+                        Padding(
+                          padding: const EdgeInsets.only(top: AppSpace.m),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: LeaseDocButtons(lease: l),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (payments.isNotEmpty)
+                  AppSection(
+                    title: 'Quittances',
+                    child: Column(
+                      children: [
+                        for (final (i, pay) in payments.indexed)
+                          PaymentTile(payment: pay, first: i == 0),
+                      ],
+                    ),
+                  ),
+              ],
+              right: [
+                AppSection(
+                  title: 'Informations',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       InfoRow('Type', p.type.label),
                       InfoRow('Adresse', p.fullAddress),
@@ -153,66 +212,10 @@ class LotDetailPage extends ConsumerWidget {
                     ],
                   ),
                 ),
-              ),
-              _LotRentability(lot: p, leases: leases),
-              SectionTitle(
-                'Baux',
-                trailing: TextButton.icon(
-                  onPressed: () => context.go('/lots/${p.id}/bail/nouveau'),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Nouveau bail'),
-                ),
-              ),
-              if (leases.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16),
-                  child: Text(
-                    'Aucun bail. Créez-en un pour suivre les loyers et '
-                    'envoyer les quittances.',
-                  ),
-                ),
-              for (final l in leases)
-                Card(
-                  child: ListTile(
-                    leading: Icon(
-                      l.isActive
-                          ? Icons.key
-                          : l.isUpcoming
-                          ? Icons.schedule
-                          : Icons.history,
-                      color: l.isActive
-                          ? Theme.of(context).colorScheme.primary
-                          : null,
-                    ),
-                    title: Text(
-                      '${names(l).isEmpty ? 'Sans locataire' : names(l)}'
-                      '${l.isEnded
-                          ? ' · terminé'
-                          : l.isUpcoming
-                          ? ' · à venir'
-                          : ''}',
-                    ),
-                    subtitle: Text(
-                      '${Money.format(l.rentCents)} + ${Money.format(l.chargesCents)} de charges\n'
-                      'Depuis le ${Dates.day(l.startDate)}'
-                      '${l.endDate != null ? ' jusqu\'au ${Dates.day(l.endDate!)}' : ''}',
-                    ),
-                    isThreeLine: true,
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.go('/lots/${p.id}/bail/${l.id}'),
-                  ),
-                ),
-              for (final l in leases.where((l) => l.isActive))
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: LeaseDocButtons(lease: l),
-                ),
-              if (payments.isNotEmpty) ...[
-                const SectionTitle('Quittances'),
-                for (final pay in payments) PaymentTile(payment: pay),
               ],
-            ],
-          ),
+            ),
+            _LotRentability(lot: p, leases: leases),
+          ],
         );
       },
     );
@@ -249,43 +252,40 @@ class _LotRentability extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionTitle('Rentabilité'),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: StatGrid(
-            children: [
-              StatCard(
-                label: 'Loyer hors charges',
-                value: rent == 0 ? '—' : '${Money.format(rent)}/mois',
-                icon: Icons.payments_outlined,
-                color: AppTokens.location,
-                caption: rent == 0
-                    ? 'Pas de bail en cours'
-                    : '${moneyShort(rent * 12)} par an',
-              ),
-              StatCard(
-                label: 'Rendement brut réel',
-                value: Pct.ratio(y),
-                icon: Icons.percent,
-                color: AppTokens.acquisition,
-                caption: lc.cost.totalCents == 0
-                    ? 'Coût inconnu'
-                    : 'Sur ${moneyShort(lc.cost.totalCents)}, travaux compris',
-              ),
-            ],
-          ),
+        AppSection(
+          title: 'Rentabilité',
+          child: MetricsLine([
+            Metric(
+              'Loyer hors charges',
+              rent == 0 ? '—' : '${Money.format(rent)}/mois',
+              caption: rent == 0
+                  ? 'Pas de bail en cours'
+                  : '${moneyShort(rent * 12)} par an',
+            ),
+            Metric(
+              'Rendement brut réel',
+              Pct.ratio(y),
+              caption: lc.cost.totalCents == 0
+                  ? 'Coût inconnu'
+                  : 'Sur ${moneyShort(lc.cost.totalCents)}, travaux compris',
+            ),
+          ]),
         ),
-        const SizedBox(height: 8),
-        CostBreakdownCard(cost: lc.cost, note: note),
-        AnnualAnalysisCard.lot(
-          lotId: lot.id,
-          addChargeUrl: lot.buildingId == null
-              ? null
-              : chargeFormUrl(
-                  buildingId: lot.buildingId,
-                  propertyId: lot.id,
-                  returnTo: '/lots/${lot.id}',
-                ),
+        SizedBox(height: context.sectionGap),
+        SideBySide(
+          left: [
+            AnnualAnalysisCard.lot(
+              lotId: lot.id,
+              addChargeUrl: lot.buildingId == null
+                  ? null
+                  : chargeFormUrl(
+                      buildingId: lot.buildingId,
+                      propertyId: lot.id,
+                      returnTo: '/lots/${lot.id}',
+                    ),
+            ),
+          ],
+          right: [CostBreakdownCard(cost: lc.cost, note: note)],
         ),
       ],
     );

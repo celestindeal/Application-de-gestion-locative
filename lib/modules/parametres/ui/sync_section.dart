@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/env.dart';
-import '../../../core/ui/widgets.dart';
+import '../../../core/ui/ui.dart';
 import '../../../data/providers.dart';
 import '../../../data/sync/sync_remote.dart';
 import '../../../data/sync/sync_service.dart';
@@ -72,7 +72,6 @@ class _SyncSectionState extends ConsumerState<SyncSection> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final config = ref.watch(syncConfigProvider).value;
     final status =
         ref.watch(syncStatusProvider).value ??
@@ -80,30 +79,30 @@ class _SyncSectionState extends ConsumerState<SyncSection> {
     final pending = ref.watch(syncPendingCountProvider).value ?? 0;
     final connected = config?.isConfigured ?? false;
 
-    final (IconData icon, Color color, String label) = switch (status.state) {
+    final (IconData icon, AppTone tone, String label) = switch (status.state) {
       SyncState.disabled => (
-        Icons.cloud_off,
-        theme.colorScheme.onSurfaceVariant,
+        AppIcons.cloudOff,
+        AppTone.neutral,
         'Non connecté : les données restent sur cet appareil.',
       ),
       SyncState.syncing => (
-        Icons.sync,
-        theme.colorScheme.primary,
+        AppIcons.sync,
+        AppTone.neutral,
         'Synchronisation en cours…',
       ),
       SyncState.ok => (
-        Icons.cloud_done,
-        Colors.green.shade700,
+        AppIcons.cloudDone,
+        AppTone.ok,
         'À jour${status.lastSync == null ? '' : ' (${DateFormat('HH:mm').format(status.lastSync!)})'}',
       ),
       SyncState.offline => (
-        Icons.cloud_queue,
-        Colors.orange.shade800,
+        AppIcons.cloud,
+        AppTone.warn,
         'Serveur injoignable : les changements partiront plus tard.',
       ),
       SyncState.error => (
-        Icons.error_outline,
-        theme.colorScheme.error,
+        AppIcons.warning,
+        AppTone.bad,
         status.message ?? 'Erreur de synchronisation',
       ),
     };
@@ -111,87 +110,73 @@ class _SyncSectionState extends ConsumerState<SyncSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        AppHint(
           'Partage des données entre vos appareils et utilisateurs, via le '
           'serveur de la Raspberry Pi. Cette app ${AppEnv.isTest ? 'de TEST' : 'de PROD'} '
           'utilise la base ${AppEnv.isTest ? 'TEST' : 'PROD'} du serveur, avec sa propre clé.',
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.s),
         Row(
           children: [
-            Icon(icon, color: color, size: 20),
-            const SizedBox(width: 8),
+            Icon(icon, color: tone.color(context)),
+            const SizedBox(width: AppSpace.s),
             Expanded(
               child: Text(
                 '$label${pending > 0 && connected ? ' · $pending changement(s) en attente' : ''}',
-                style: TextStyle(color: color),
+                style: context.text.bodyMedium?.copyWith(
+                  color: tone.color(context),
+                ),
               ),
             ),
           ],
         ),
         if (status.state == SyncState.offline && status.message != null)
           Padding(
-            padding: const EdgeInsets.only(left: 28, top: 2),
-            child: Text(status.message!, style: theme.textTheme.bodySmall),
+            padding: const EdgeInsets.only(left: AppSpace.xl),
+            child: AppHint(status.message!),
           ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.s),
         if (_loaded) ...[
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: TextField(
-              controller: _url,
-              keyboardType: TextInputType.url,
-              decoration: const InputDecoration(
-                labelText: 'Adresse du serveur',
-                border: OutlineInputBorder(),
-              ),
-            ),
+          AppTextField(
+            controller: _url,
+            label: 'Adresse du serveur',
+            keyboardType: TextInputType.url,
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: TextField(
-              controller: _key,
-              obscureText: !_showKey,
-              autocorrect: false,
-              enableSuggestions: false,
-              decoration: InputDecoration(
-                labelText: 'Clé de la base ${AppEnv.isTest ? 'TEST' : 'PROD'}',
-                helperText:
-                    'Celle réglée dans le module Home Assistant '
-                    '(${AppEnv.isTest ? 'cle_test' : 'cle_prod'}). '
-                    'Gardée uniquement sur cet appareil.',
-                border: const OutlineInputBorder(),
-                suffixIcon: IconButton(
-                  tooltip: _showKey ? 'Masquer' : 'Afficher',
-                  icon: Icon(
-                    _showKey ? Icons.visibility_off : Icons.visibility,
-                  ),
-                  onPressed: () => setState(() => _showKey = !_showKey),
-                ),
-              ),
+          AppTextField(
+            controller: _key,
+            label: 'Clé de la base ${AppEnv.isTest ? 'TEST' : 'PROD'}',
+            obscure: !_showKey,
+            helper:
+                'Celle réglée dans le module Home Assistant '
+                '(${AppEnv.isTest ? 'cle_test' : 'cle_prod'}). '
+                'Gardée uniquement sur cet appareil.',
+            suffixIcon: IconButton(
+              tooltip: _showKey ? 'Masquer' : 'Afficher',
+              icon: Icon(_showKey ? AppIcons.hide : AppIcons.view),
+              onPressed: () => setState(() => _showKey = !_showKey),
             ),
           ),
         ],
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.s),
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: AppSpace.s,
+          runSpacing: AppSpace.s,
           children: [
-            FilledButton.icon(
+            OutlinedButton.icon(
               onPressed: _busy || !_loaded ? null : _connect,
-              icon: _busy
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.link),
-              label: Text(connected ? 'Reconnecter' : 'Connecter'),
+              icon: const Icon(AppIcons.link),
+              label: Text(
+                _busy
+                    ? 'Connexion…'
+                    : connected
+                    ? 'Reconnecter'
+                    : 'Connecter',
+              ),
             ),
             if (connected)
               OutlinedButton.icon(
                 onPressed: () => ref.read(syncServiceProvider).syncNow(),
-                icon: const Icon(Icons.sync),
+                icon: const Icon(AppIcons.sync),
                 label: const Text('Synchroniser maintenant'),
               ),
             if (connected)

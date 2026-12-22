@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/modules.dart';
@@ -66,7 +65,6 @@ final travauxModule = AppModule(
       label: 'Travaux',
       order: 40,
       inProject: true,
-      icon: Icons.construction_outlined,
       builder: (_, b) => BuildingWorksTab(building: b),
     ),
   ],

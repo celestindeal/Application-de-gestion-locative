@@ -58,9 +58,9 @@ class WorkProjectPage extends ConsumerWidget {
         title: 'Chantier',
         breadcrumbs: const [('Travaux', '/travaux')],
         body: ref.watch(workProjectsProvider).isLoading
-            ? const Center(child: CircularProgressIndicator())
+            ? const AppLoading()
             : const EmptyState(
-                icon: Icons.search_off,
+                icon: AppIcons.notFound,
                 title: 'Chantier introuvable',
               ),
       );
@@ -69,7 +69,6 @@ class WorkProjectPage extends ConsumerWidget {
     final budget = ref.watch(projectBudgetProvider(p.id));
     final progress = ref.watch(projectProgressProvider(p.id));
     final index = _tabs.indexOf(tab ?? '');
-    final theme = Theme.of(context);
 
     return DefaultTabController(
       key: ValueKey(tab),
@@ -77,7 +76,6 @@ class WorkProjectPage extends ConsumerWidget {
       initialIndex: index < 0 ? 0 : index,
       child: PageScaffold(
         title: p.name,
-        maxWidth: double.infinity,
         // Travaux envisagés d'un projet : ils restent dans Prospection
         // jusqu'à l'achat.
         breadcrumbs: [
@@ -103,100 +101,70 @@ class WorkProjectPage extends ConsumerWidget {
                 ),
             ],
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: StatusChip(p.status.label, color: projectColor(p.status)),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s),
+              child: Row(
+                children: [
+                  StatusText(p.status.label, tone: projectTone(p.status)),
+                  const SizedBox(width: AppSpace.xs),
+                  const Icon(AppIcons.expand),
+                ],
+              ),
             ),
           ),
           IconButton(
             tooltip: 'Modifier',
             onPressed: () => context.go('/travaux/${p.id}/modifier'),
-            icon: const Icon(Icons.edit_outlined),
+            icon: const Icon(AppIcons.edit),
           ),
           IconButton(
             tooltip: 'Supprimer',
             onPressed: () => _delete(context, ref, p),
-            icon: const Icon(Icons.delete_outline),
+            icon: const Icon(AppIcons.delete),
           ),
         ],
-        bottom: const TabBar(
-          isScrollable: true,
-          tabAlignment: TabAlignment.start,
-          tabs: [
-            Tab(icon: Icon(Icons.view_timeline_outlined), text: 'Planning'),
-            Tab(
-              icon: Icon(Icons.request_quote_outlined),
-              text: 'Devis et factures',
+        header: Padding(
+          padding: const EdgeInsets.only(top: AppSpace.m),
+          child: MetricsLine([
+            Metric(
+              'Budget prévu',
+              budget.plannedCents == 0 ? '—' : moneyShort(budget.plannedCents),
+              caption: budget.plannedCents == 0
+                  ? 'À définir'
+                  : budget.overrunCents > 0
+                  ? 'Dépassé de ${moneyShort(budget.overrunCents)}'
+                  : 'Marge ${moneyShort(-budget.overrunCents)}',
+              tone: budget.plannedCents > 0 && budget.overrunCents > 0
+                  ? AppTone.bad
+                  : AppTone.neutral,
             ),
-            Tab(icon: Icon(Icons.savings_outlined), text: 'Budget'),
-          ],
+            Metric(
+              'Engagé',
+              moneyShort(budget.committedCents),
+              caption: budget.pendingQuotesCents == 0
+                  ? 'devis acceptés + factures'
+                  : '+ ${moneyShort(budget.pendingQuotesCents)} de devis en attente',
+            ),
+            Metric(
+              'Payé',
+              moneyShort(budget.paidCents),
+              caption:
+                  'reste ${moneyShort(budget.remainingToPayCents)} à payer',
+            ),
+            Metric(
+              'Avancement',
+              progress == null ? '—' : '${(progress * 100).round()} %',
+              caption: p.endDate == null
+                  ? 'Fin non planifiée'
+                  : 'Fin prévue ${Dates.day(p.endDate!)}',
+            ),
+          ]),
         ),
-        body: Column(
+        tabs: const ['Planning', 'Devis et factures', 'Budget'],
+        body: TabBarView(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-              child: StatGrid(
-                children: [
-                  StatCard(
-                    label: 'Budget prévu',
-                    value: budget.plannedCents == 0
-                        ? '—'
-                        : moneyShort(budget.plannedCents),
-                    icon: Icons.savings_outlined,
-                    caption: budget.plannedCents == 0
-                        ? 'À définir'
-                        : budget.overrunCents > 0
-                        ? 'Dépassé de ${moneyShort(budget.overrunCents)}'
-                        : 'Marge ${moneyShort(-budget.overrunCents)}',
-                    color: budget.plannedCents > 0 && budget.overrunCents > 0
-                        ? theme.colorScheme.error
-                        : null,
-                  ),
-                  StatCard(
-                    label: 'Engagé',
-                    value: moneyShort(budget.committedCents),
-                    icon: Icons.handshake_outlined,
-                    color: AppTokens.travaux,
-                    caption: budget.pendingQuotesCents == 0
-                        ? 'devis acceptés + factures'
-                        : '+ ${moneyShort(budget.pendingQuotesCents)} de devis en attente',
-                    progress: budget.plannedCents == 0
-                        ? null
-                        : (budget.committedCents / budget.plannedCents).clamp(
-                            0,
-                            1,
-                          ),
-                  ),
-                  StatCard(
-                    label: 'Payé',
-                    value: moneyShort(budget.paidCents),
-                    icon: Icons.paid_outlined,
-                    color: AppTokens.location,
-                    caption:
-                        'reste ${moneyShort(budget.remainingToPayCents)} à payer',
-                  ),
-                  StatCard(
-                    label: 'Avancement',
-                    value: progress == null
-                        ? '—'
-                        : '${(progress * 100).round()} %',
-                    icon: Icons.timelapse,
-                    progress: progress,
-                    caption: p.endDate == null
-                        ? 'Fin non planifiée'
-                        : 'Fin prévue ${Dates.day(p.endDate!)}',
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: TabBarView(
-                children: [
-                  _PlanningTab(project: p),
-                  _ExpensesTab(project: p),
-                  _BudgetTab(project: p),
-                ],
-              ),
-            ),
+            _PlanningTab(project: p),
+            _ExpensesTab(project: p),
+            _BudgetTab(project: p),
           ],
         ),
       ),
@@ -215,50 +183,58 @@ class _PlanningTab extends ConsumerWidget {
     final dated = tasks
         .where((t) => t.startDate != null && t.endDate != null)
         .toList();
-    final add = FilledButton.tonalIcon(
-      onPressed: () => editTask(context, ref, projectId: project.id),
-      icon: const Icon(Icons.add),
-      label: const Text('Ajouter une tâche'),
-    );
+    void edit([WorkTask? t]) =>
+        editTask(context, ref, projectId: project.id, task: t);
     if (tasks.isEmpty) {
       return EmptyState(
-        icon: Icons.view_timeline_outlined,
+        icon: AppIcons.date,
         title: 'Planning vide',
         message:
             'Découpez le chantier en tâches (démolition, plomberie, '
             'électricité, peinture…) avec dates, artisan et budget.',
-        action: add,
+        action: FilledButton(
+          onPressed: edit,
+          child: const Text('Ajouter une tâche'),
+        ),
       );
     }
     return LayoutBuilder(
-      builder: (context, c) => ListView(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
-        children: [
-          Align(alignment: Alignment.centerRight, child: add),
-          const SizedBox(height: 8),
-          if (c.maxWidth >= 700 && dated.isNotEmpty)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: GanttChart(
-                  tasks: dated,
-                  onTap: (t) =>
-                      editTask(context, ref, projectId: project.id, task: t),
-                ),
+      builder: (context, box) {
+        final gantt = box.maxWidth >= AppSize.narrowContent && dated.isNotEmpty;
+        final listed = gantt
+            ? tasks.where((t) => !dated.contains(t)).toList()
+            : tasks;
+        return PageContent(
+          children: [
+            AppSection(
+              title: '${tasks.length} tâche${tasks.length > 1 ? 's' : ''}',
+              action: OutlinedButton.icon(
+                onPressed: edit,
+                icon: const Icon(AppIcons.add),
+                label: const Text('Ajouter une tâche'),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (gantt) ...[
+                    GanttChart(tasks: dated, onTap: edit),
+                    const SizedBox(height: AppSpace.l),
+                  ],
+                  for (final (i, t) in listed.indexed)
+                    _TaskTile(
+                      task: t,
+                      first: i == 0,
+                      contact: contacts
+                          .where((x) => x.id == t.contactId)
+                          .firstOrNull,
+                      onTap: () => edit(t),
+                    ),
+                ],
               ),
             ),
-          for (final t
-              in c.maxWidth >= 700
-                  ? tasks.where((t) => !dated.contains(t))
-                  : tasks)
-            _TaskTile(
-              task: t,
-              contact: contacts.where((x) => x.id == t.contactId).firstOrNull,
-              onTap: () =>
-                  editTask(context, ref, projectId: project.id, task: t),
-            ),
-        ],
-      ),
+          ],
+        );
+      },
     );
   }
 }
@@ -266,56 +242,43 @@ class _PlanningTab extends ConsumerWidget {
 class _TaskTile extends StatelessWidget {
   const _TaskTile({
     required this.task,
+    required this.first,
     required this.contact,
     required this.onTap,
   });
   final WorkTask task;
+  final bool first;
   final Contact? contact;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final t = task;
-    final theme = Theme.of(context);
     final late = t.isLateAt(DateTime.now());
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      child: ListTile(
-        onTap: onTap,
-        leading: Icon(
-          t.done ? Icons.check_circle : Icons.construction_outlined,
-          color: t.done
-              ? AppTokens.location
-              : late
-              ? theme.colorScheme.error
-              : AppTokens.travaux,
-        ),
-        title: Text(t.name),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              [
-                if (t.trade.isNotEmpty) t.trade,
-                if (contact != null) contact!.displayName,
-                if (t.startDate != null || t.endDate != null)
-                  '${t.startDate == null ? '?' : Dates.day(t.startDate!)} → '
-                      '${t.endDate == null ? '?' : Dates.day(t.endDate!)}',
-                if (t.budgetCents != null) moneyShort(t.budgetCents!),
-              ].join(' · '),
-              style: late ? TextStyle(color: theme.colorScheme.error) : null,
-            ),
-            const SizedBox(height: 6),
-            LinearProgressIndicator(
-              value: t.progress / 100,
-              minHeight: 4,
-              color: t.done ? AppTokens.location : AppTokens.travaux,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ],
-        ),
-        trailing: Text('${t.progress} %'),
+    final tone = t.done
+        ? AppTone.ok
+        : late
+        ? AppTone.bad
+        : AppTone.neutral;
+    return AppListRow(
+      first: first,
+      onTap: onTap,
+      leading: Icon(
+        t.done ? AppIcons.done : AppIcons.todo,
+        color: tone.color(context),
       ),
+      title: t.name,
+      subtitle: [
+        if (t.trade.isNotEmpty) t.trade,
+        if (contact != null) contact!.displayName,
+        if (t.startDate != null || t.endDate != null)
+          '${t.startDate == null ? '?' : Dates.day(t.startDate!)} → '
+              '${t.endDate == null ? '?' : Dates.day(t.endDate!)}',
+        if (t.budgetCents != null) moneyShort(t.budgetCents!),
+      ].join(' · '),
+      subtitleTone: late ? AppTone.bad : AppTone.neutral,
+      below: AppProgress(t.progress / 100, tone: tone),
+      trailing: AmountText('${t.progress} %'),
     );
   }
 }
@@ -341,67 +304,104 @@ class _ExpensesTab extends ConsumerWidget {
       });
     final invoices = expenses.where((e) => !e.isQuote).toList();
     final base = '/travaux/${project.id}/depenses';
-    Widget tile(WorkExpense e) => _ExpenseTile(
-      expense: e,
-      contact: contacts.where((c) => c.id == e.contactId).firstOrNull,
-      task: tasks.where((t) => t.id == e.taskId).firstOrNull,
-    );
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
-      children: [
-        Wrap(
-          alignment: WrapAlignment.end,
-          spacing: 8,
-          runSpacing: 8,
+    void addQuote() => context.go('$base/nouvelle?type=devis');
+    void addInvoice() => context.go('$base/nouvelle?type=facture');
+    if (expenses.isEmpty) {
+      return EmptyState(
+        icon: AppIcons.quote,
+        title: 'Aucun devis ni facture',
+        message:
+            'Enregistrez les devis reçus pour les comparer, acceptez-les, '
+            'puis suivez les factures et leur paiement.',
+        action: Wrap(
+          spacing: AppSpace.s,
+          runSpacing: AppSpace.s,
+          alignment: WrapAlignment.center,
           children: [
-            FilledButton.tonalIcon(
-              onPressed: () => context.go('$base/nouvelle?type=devis'),
-              icon: const Icon(Icons.request_quote_outlined),
-              label: const Text('Ajouter un devis'),
+            FilledButton(
+              onPressed: addQuote,
+              child: const Text('Ajouter un devis'),
             ),
-            FilledButton.tonalIcon(
-              onPressed: () => context.go('$base/nouvelle?type=facture'),
-              icon: const Icon(Icons.receipt_long_outlined),
-              label: const Text('Ajouter une facture'),
+            OutlinedButton(
+              onPressed: addInvoice,
+              child: const Text('Ajouter une facture'),
             ),
           ],
         ),
-        if (expenses.isEmpty)
-          const Padding(
-            padding: EdgeInsets.all(24),
-            child: Text(
-              'Enregistrez les devis reçus pour les comparer, acceptez-les, '
-              'puis suivez les factures et leur paiement.',
-              textAlign: TextAlign.center,
+      );
+    }
+    Widget section(
+      String title,
+      String addLabel,
+      VoidCallback add,
+      String none,
+      List<WorkExpense> list,
+    ) => AppSection(
+      title: title,
+      action: OutlinedButton.icon(
+        onPressed: add,
+        icon: const Icon(AppIcons.add),
+        label: Text(addLabel),
+      ),
+      child: list.isEmpty
+          ? AppHint(none)
+          : Column(
+              children: [
+                for (final (i, e) in list.indexed)
+                  _ExpenseTile(
+                    expense: e,
+                    first: i == 0,
+                    contact: contacts
+                        .where((c) => c.id == e.contactId)
+                        .firstOrNull,
+                    task: tasks.where((t) => t.id == e.taskId).firstOrNull,
+                  ),
+              ],
             ),
-          ),
-        if (quotes.isNotEmpty) const SectionTitle('Devis'),
-        for (final e in quotes) tile(e),
-        if (invoices.isNotEmpty) const SectionTitle('Factures'),
-        for (final e in invoices) tile(e),
+    );
+    return PageContent(
+      spacing: context.sectionGap,
+      children: [
+        section(
+          'Devis',
+          'Ajouter un devis',
+          addQuote,
+          'Aucun devis enregistré.',
+          quotes,
+        ),
+        section(
+          'Factures',
+          'Ajouter une facture',
+          addInvoice,
+          'Aucune facture enregistrée.',
+          invoices,
+        ),
       ],
     );
   }
 }
 
 class _ExpenseTile extends ConsumerWidget {
-  const _ExpenseTile({required this.expense, this.contact, this.task});
+  const _ExpenseTile({
+    required this.expense,
+    required this.first,
+    this.contact,
+    this.task,
+  });
   final WorkExpense expense;
+  final bool first;
   final Contact? contact;
   final WorkTask? task;
 
-  static Color _color(ExpenseStatus s) => switch (s) {
-    ExpenseStatus.enAttente => AppTokens.prospection,
-    ExpenseStatus.accepte => AppTokens.travaux,
-    ExpenseStatus.refuse => AppTokens.neutral,
-    ExpenseStatus.aPayer => AppTokens.acquisition,
-    ExpenseStatus.paye => AppTokens.location,
+  static AppTone _tone(ExpenseStatus s) => switch (s) {
+    ExpenseStatus.enAttente || ExpenseStatus.aPayer => AppTone.warn,
+    ExpenseStatus.accepte || ExpenseStatus.paye => AppTone.ok,
+    ExpenseStatus.refuse => AppTone.neutral,
   };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final e = expense;
-    final theme = Theme.of(context);
     final base = '/travaux/${e.projectId}/depenses';
     void setStatus(ExpenseStatus s) =>
         ref.read(workExpenseRepositoryProvider).save(e.copyWith(status: s));
@@ -409,87 +409,84 @@ class _ExpenseTile extends ConsumerWidget {
         e.status == ExpenseStatus.aPayer &&
         e.dueDate != null &&
         e.dueDate!.isBefore(DateUtils.dateOnly(DateTime.now()));
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      child: ListTile(
-        onTap: () => context.go('$base/${e.id}'),
-        leading: Icon(
-          e.isQuote
-              ? Icons.request_quote_outlined
-              : Icons.receipt_long_outlined,
-        ),
-        title: Text(e.label),
-        subtitle: Text(
-          [
-            if (contact != null) contact!.displayName,
-            if (task != null) task!.name,
-            Dates.day(e.date),
-            if (e.status == ExpenseStatus.aPayer && e.dueDate != null)
-              'échéance ${Dates.day(e.dueDate!)}',
-          ].join(' · '),
-          style: overdue ? TextStyle(color: theme.colorScheme.error) : null,
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  Money.format(e.amountCents),
-                  style: theme.textTheme.titleSmall,
-                ),
-                const SizedBox(height: 2),
-                StatusChip(e.status.label, color: _color(e.status)),
-              ],
+    final wide = MediaQuery.sizeOf(context).width >= AppSize.narrowContent;
+    final status = StatusText(e.status.label, tone: _tone(e.status));
+    return AppListRow(
+      first: first,
+      onTap: () => context.go('$base/${e.id}'),
+      title: e.label,
+      subtitle: [
+        if (contact != null) contact!.displayName,
+        if (task != null) task!.name,
+        Dates.day(e.date),
+        if (e.status == ExpenseStatus.aPayer && e.dueDate != null)
+          'échéance ${Dates.day(e.dueDate!)}',
+      ].join(' · '),
+      subtitleTone: overdue ? AppTone.bad : AppTone.neutral,
+      below: wide ? null : status,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (wide) SizedBox(width: AppSize.statusColumn, child: status),
+          SizedBox(
+            width: wide ? AppSize.amountColumn : null,
+            child: AmountText(
+              Money.format(e.amountCents),
+              style: context.text.titleSmall,
             ),
-            PopupMenuButton<String>(
-              onSelected: (v) => switch (v) {
-                'accepter' => setStatus(ExpenseStatus.accepte),
-                'refuser' => setStatus(ExpenseStatus.refuse),
-                'attente' => setStatus(ExpenseStatus.enAttente),
-                'payer' => setStatus(ExpenseStatus.paye),
-                'impaye' => setStatus(ExpenseStatus.aPayer),
-                'facturer' => context.go('$base/nouvelle?devis=${e.id}'),
-                _ => null,
-              },
-              itemBuilder: (_) => [
-                if (e.isQuote) ...[
-                  if (e.status != ExpenseStatus.accepte)
-                    const PopupMenuItem(
-                      value: 'accepter',
-                      child: Text('Accepter'),
-                    ),
-                  if (e.status != ExpenseStatus.refuse)
-                    const PopupMenuItem(
-                      value: 'refuser',
-                      child: Text('Refuser'),
-                    ),
-                  if (e.status != ExpenseStatus.enAttente)
-                    const PopupMenuItem(
-                      value: 'attente',
-                      child: Text('Remettre en attente'),
-                    ),
-                  if (e.status == ExpenseStatus.accepte)
-                    const PopupMenuItem(
-                      value: 'facturer',
-                      child: Text('Saisir la facture'),
-                    ),
-                ] else if (e.status == ExpenseStatus.aPayer)
-                  const PopupMenuItem(
-                    value: 'payer',
-                    child: Text('Marquer payée'),
-                  )
-                else
-                  const PopupMenuItem(
-                    value: 'impaye',
-                    child: Text('Marquer à payer'),
+          ),
+          const SizedBox(width: AppSpace.s),
+          AppMenuButton<String>(
+            onSelected: (v) => switch (v) {
+              'accepter' => setStatus(ExpenseStatus.accepte),
+              'refuser' => setStatus(ExpenseStatus.refuse),
+              'attente' => setStatus(ExpenseStatus.enAttente),
+              'payer' => setStatus(ExpenseStatus.paye),
+              'impaye' => setStatus(ExpenseStatus.aPayer),
+              'facturer' => context.go('$base/nouvelle?devis=${e.id}'),
+              _ => null,
+            },
+            items: [
+              if (e.isQuote) ...[
+                if (e.status != ExpenseStatus.accepte)
+                  AppMenuItem(
+                    value: 'accepter',
+                    icon: AppIcons.check,
+                    label: 'Accepter',
                   ),
-              ],
-            ),
-          ],
-        ),
+                if (e.status != ExpenseStatus.refuse)
+                  AppMenuItem(
+                    value: 'refuser',
+                    icon: AppIcons.close,
+                    label: 'Refuser',
+                  ),
+                if (e.status != ExpenseStatus.enAttente)
+                  AppMenuItem(
+                    value: 'attente',
+                    icon: AppIcons.undo,
+                    label: 'Remettre en attente',
+                  ),
+                if (e.status == ExpenseStatus.accepte)
+                  AppMenuItem(
+                    value: 'facturer',
+                    icon: AppIcons.invoice,
+                    label: 'Saisir la facture',
+                  ),
+              ] else if (e.status == ExpenseStatus.aPayer)
+                AppMenuItem(
+                  value: 'payer',
+                  icon: AppIcons.check,
+                  label: 'Marquer payée',
+                )
+              else
+                AppMenuItem(
+                  value: 'impaye',
+                  icon: AppIcons.undo,
+                  label: 'Marquer à payer',
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -525,7 +522,7 @@ class _BudgetTab extends ConsumerWidget {
     ];
     if (rows.isEmpty) {
       return const EmptyState(
-        icon: Icons.savings_outlined,
+        icon: AppIcons.charges,
         title: 'Rien à ventiler',
         message:
             'Le budget par corps de métier apparaît avec les tâches, '
@@ -533,76 +530,52 @@ class _BudgetTab extends ConsumerWidget {
       );
     }
     final total = ref.watch(projectBudgetProvider(project.id));
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+    return PageContent(
       children: [
-        Card(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: DataTable(
-              columnSpacing: 24,
-              columns: const [
-                DataColumn(label: Text('Corps de métier')),
-                DataColumn(label: Text('Prévu'), numeric: true),
-                DataColumn(label: Text('Engagé'), numeric: true),
-                DataColumn(label: Text('Payé'), numeric: true),
-                DataColumn(label: Text('Devis en attente'), numeric: true),
-              ],
-              rows: [
-                for (final r in rows)
-                  DataRow(
-                    cells: [
-                      DataCell(Text(r.trade)),
-                      DataCell(
-                        Text(r.planned == 0 ? '—' : Money.format(r.planned)),
-                      ),
-                      DataCell(
-                        Text(
-                          Money.format(r.budget.committedCents),
-                          style:
-                              r.planned > 0 &&
-                                  r.budget.committedCents > r.planned
-                              ? TextStyle(
-                                  color: Theme.of(context).colorScheme.error,
-                                )
-                              : null,
-                        ),
-                      ),
-                      DataCell(Text(Money.format(r.budget.paidCents))),
-                      DataCell(Text(Money.format(r.budget.pendingQuotesCents))),
-                    ],
+        AppSection(
+          title: 'Budget par corps de métier',
+          child: AppDataTable(
+            columns: const [
+              'Corps de métier',
+              'Prévu',
+              'Engagé',
+              'Payé',
+              'Devis en attente',
+            ],
+            rows: [
+              for (final r in rows)
+                [
+                  AppCell(r.trade),
+                  AppCell(r.planned == 0 ? '—' : Money.format(r.planned)),
+                  AppCell(
+                    Money.format(r.budget.committedCents),
+                    tone: r.planned > 0 && r.budget.committedCents > r.planned
+                        ? AppTone.bad
+                        : AppTone.neutral,
                   ),
-                DataRow(
-                  cells: [
-                    const DataCell(
-                      Text(
-                        'Total',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                    DataCell(
-                      Text(
-                        total.plannedCents == 0
-                            ? '—'
-                            : Money.format(total.plannedCents),
-                      ),
-                    ),
-                    DataCell(Text(Money.format(total.committedCents))),
-                    DataCell(Text(Money.format(total.paidCents))),
-                    DataCell(Text(Money.format(total.pendingQuotesCents))),
-                  ],
+                  AppCell(Money.format(r.budget.paidCents)),
+                  AppCell(Money.format(r.budget.pendingQuotesCents)),
+                ],
+              [
+                const AppCell('Total', strong: true),
+                AppCell(
+                  total.plannedCents == 0
+                      ? '—'
+                      : Money.format(total.plannedCents),
+                  strong: true,
                 ),
+                AppCell(Money.format(total.committedCents), strong: true),
+                AppCell(Money.format(total.paidCents), strong: true),
+                AppCell(Money.format(total.pendingQuotesCents), strong: true),
               ],
-            ),
+            ],
           ),
         ),
-        const Padding(
-          padding: EdgeInsets.all(12),
-          child: Text(
-            'Prévu : budget des tâches (le total reprend le budget du chantier '
-            "s'il est renseigné). Engagé : devis acceptés et factures, sans "
-            'double compte quand une facture découle d\'un devis.',
-          ),
+        const SizedBox(height: AppSpace.m),
+        const AppHint(
+          'Prévu : budget des tâches (le total reprend le budget du chantier '
+          "s'il est renseigné). Engagé : devis acceptés et factures, sans "
+          'double compte quand une facture découle d\'un devis.',
         ),
       ],
     );

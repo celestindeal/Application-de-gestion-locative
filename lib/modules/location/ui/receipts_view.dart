@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/format.dart';
-import '../../../core/ui/widgets.dart';
+import '../../../core/ui/ui.dart';
 import '../../patrimoine/models/property.dart';
 import '../receipts/payment_tile.dart';
 import '../../patrimoine/patrimoine_providers.dart';
@@ -23,7 +23,7 @@ class ReceiptsView extends ConsumerWidget {
       builder: (list) {
         if (list.isEmpty) {
           return const EmptyState(
-            icon: Icons.receipt_long_outlined,
+            icon: AppIcons.invoice,
             title: 'Aucune quittance',
             message:
                 'Les quittances apparaissent ici dès que vous validez '
@@ -32,29 +32,31 @@ class ReceiptsView extends ConsumerWidget {
         }
         final years = list.map((p) => p.year).toSet().toList()
           ..sort((a, b) => b.compareTo(a));
-        return PageBody(
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: 48),
-            children: [
-              for (final y in years) ...[
-                SectionTitle(
-                  '$y',
-                  trailing: Text(
-                    'Encaissé : ${Money.format(list.where((p) => p.year == y).fold(0, (s, p) => s + p.paidCents))}',
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
+        return PageContent(
+          spacing: context.sectionGap,
+          children: [
+            for (final y in years)
+              AppSection(
+                title: '$y',
+                trailing: Text(
+                  'Encaissé : ${Money.format(list.where((p) => p.year == y).fold(0, (s, p) => s + p.paidCents))}',
+                  style: context.text.bodySmall,
                 ),
-                for (final p in list.where((p) => p.year == y))
-                  PaymentTile(
-                    payment: p,
-                    subtitlePrefix: properties
-                        .where((x) => x.id == p.propertyId)
-                        .firstOrNull
-                        ?.name,
-                  ),
-              ],
-            ],
-          ),
+                child: Column(
+                  children: [
+                    for (final (i, p) in list.where((p) => p.year == y).indexed)
+                      PaymentTile(
+                        payment: p,
+                        first: i == 0,
+                        subtitlePrefix: properties
+                            .where((x) => x.id == p.propertyId)
+                            .firstOrNull
+                            ?.name,
+                      ),
+                  ],
+                ),
+              ),
+          ],
         );
       },
     );

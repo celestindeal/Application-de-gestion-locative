@@ -141,6 +141,19 @@ abstract final class AppSize {
   static const dot = 7.0;
 
   static const sidebar = 232.0;
+
+  /// Largeur du libellé d'une ligne « libellé, valeur ».
+  static const infoLabel = 144.0;
+
+  /// Colonnes de statut et de montant à droite d'une ligne.
+  static const statusColumn = 184.0;
+  static const amountColumn = 96.0;
+
+  /// Largeur confortable d'un court texte (fenêtre, écran vide).
+  static const reading = 440.0;
+
+  /// Largeur minimale pour poser des champs côte à côte.
+  static const fieldRow = 520.0;
   static const bottomBar = 60.0;
 
   /// Largeur de contenu à partir de laquelle un tableau tient sur une ligne,
@@ -343,6 +356,20 @@ abstract final class AppTheme {
         focusedErrorBorder: field(c.bad, 1.5),
         labelStyle: text.bodyMedium?.copyWith(color: c.muted),
         hintStyle: text.bodyMedium?.copyWith(color: c.muted),
+        helperStyle: text.bodySmall,
+        errorStyle: text.bodySmall?.copyWith(color: c.bad),
+        suffixStyle: text.bodyMedium?.copyWith(color: c.muted),
+        prefixIconColor: c.muted,
+        suffixIconColor: c.muted,
+        // L'icône ne fait pas grandir le champ.
+        prefixIconConstraints: BoxConstraints(
+          minWidth: AppSize.control + AppSpace.xs,
+          minHeight: height,
+        ),
+        suffixIconConstraints: BoxConstraints(
+          minWidth: AppSize.control + AppSpace.xs,
+          minHeight: height,
+        ),
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: c.background,
@@ -416,25 +443,129 @@ abstract final class AppTheme {
               : text.labelSmall,
         ),
       ),
-      progressIndicatorTheme: ProgressIndicatorThemeData(color: c.accent),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: c.accent,
+        linearTrackColor: c.line,
+        linearMinHeight: AppSpace.xs,
+      ),
+      cardTheme: CardThemeData(
+        color: c.background,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: floating,
+      ),
+      scrollbarTheme: ScrollbarThemeData(
+        thumbColor: WidgetStatePropertyAll(c.lineStrong),
+        thickness: const WidgetStatePropertyAll(6),
+        radius: const Radius.circular(AppSize.radius),
+      ),
+      tabBarTheme: TabBarThemeData(
+        labelStyle: text.titleSmall,
+        unselectedLabelStyle: text.bodyMedium,
+        labelColor: c.ink,
+        unselectedLabelColor: c.muted,
+        // Aligne le premier onglet sur le titre de la page.
+        labelPadding: const EdgeInsets.only(right: AppSpace.xl),
+        indicatorSize: TabBarIndicatorSize.label,
+        indicatorColor: c.accent,
+        dividerColor: c.line,
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+        splashFactory: NoSplash.splashFactory,
+      ),
+      chipTheme: ChipThemeData(
+        color: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected)
+              ? c.selected
+              : s.contains(WidgetState.hovered)
+              ? c.hover
+              : c.background,
+        ),
+        surfaceTintColor: Colors.transparent,
+        labelStyle: text.labelLarge,
+        side: BorderSide(color: c.lineStrong),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSize.radius),
+        ),
+        showCheckmark: false,
+        padding: EdgeInsets.symmetric(
+          horizontal: AppSpace.xs,
+          vertical: touch ? AppSpace.s : AppSpace.xs - 1,
+        ),
+        iconTheme: IconThemeData(size: AppSize.icon, color: c.muted),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: button().copyWith(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected)
+                ? c.selected
+                : s.contains(WidgetState.hovered)
+                ? c.hover
+                : c.background,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? c.ink : c.muted,
+          ),
+          side: WidgetStatePropertyAll(BorderSide(color: c.lineStrong)),
+        ),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        side: BorderSide(color: c.lineStrong, width: 1.5),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpace.xs),
+        ),
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
+        splashRadius: 0,
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? c.onAccent : c.background,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? c.accent : c.lineStrong,
+        ),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+        // Pastille de taille constante, comme sur iOS.
+        thumbIcon: const WidgetStatePropertyAll(Icon(null)),
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      sliderTheme: SliderThemeData(
+        trackHeight: AppSpace.xs,
+        activeTrackColor: c.accent,
+        inactiveTrackColor: c.line,
+        thumbColor: c.accent,
+        overlayColor: Colors.transparent,
+        tickMarkShape: SliderTickMarkShape.noTickMark,
+      ),
+      dataTableTheme: DataTableThemeData(
+        headingTextStyle: text.bodySmall,
+        dataTextStyle: text.bodyMedium?.copyWith(fontFeatures: tabular),
+        headingRowHeight: AppSize.control + AppSpace.xs,
+        dataRowMinHeight: AppSize.control + AppSpace.xs,
+        dataRowMaxHeight: AppSize.control + AppSpace.xs,
+        horizontalMargin: AppSpace.s,
+        columnSpacing: AppSpace.xl,
+        dividerThickness: 1,
+        dataRowColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected)
+              ? c.selected
+              : s.contains(WidgetState.hovered)
+              ? c.hover
+              : null,
+        ),
+      ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: c.background,
+        surfaceTintColor: Colors.transparent,
+        elevation: 16,
+        shape: floating,
+        headerHeadlineStyle: text.headlineSmall,
+        dividerColor: c.line,
+      ),
     );
   }
-}
-
-/// Applique le nouveau thème à [child].
-///
-/// Transitoire : le temps de la refonte, seuls la navigation et les écrans
-/// déjà refaits sont enveloppés. Une fois tous les écrans passés, le thème
-/// ira directement dans `MaterialApp` et ce widget disparaîtra.
-class AppThemeScope extends StatelessWidget {
-  const AppThemeScope({super.key, required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Theme(
-    data: AppTheme.of(Theme.of(context).brightness, touch: !context.isWide),
-    child: child,
-  );
 }
 
 extension AppThemeContext on BuildContext {

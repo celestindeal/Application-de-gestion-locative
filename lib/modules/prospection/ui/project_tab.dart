@@ -29,34 +29,33 @@ class ProjectOverviewTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final o = ref.watch(opportunityOfBuildingProvider(building.id));
     if (o == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const AppLoading();
     }
     final sims = ref.watch(simulationsOfBuildingProvider(building.id));
-    final wide = MediaQuery.sizeOf(context).width >= 1200;
-
-    final main = [
-      _StageCard(opportunity: o, building: building),
-      _FiguresCard(opportunity: o, building: building),
-      if (building.isProject) _WorksCard(building: building),
-      _SimulationsCard(opportunity: o, building: building, simulations: sims),
-    ];
-    final side = [_VisitsCard(opportunity: o), _InfoCard(opportunity: o)];
-    return wide
-        ? SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(flex: 3, child: Column(children: main)),
-                const SizedBox(width: 12),
-                Expanded(flex: 2, child: Column(children: side)),
-              ],
+    return PageContent(
+      top: AppSpace.xl,
+      spacing: context.sectionGap,
+      children: [
+        _StageCard(opportunity: o, building: building),
+        _FiguresCard(opportunity: o, building: building),
+        SideBySide(
+          leftFlex: 3,
+          rightFlex: 2,
+          left: [
+            _SimulationsCard(
+              opportunity: o,
+              building: building,
+              simulations: sims,
             ),
-          )
-        : ListView(
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 96),
-            children: [...main, ...side],
-          );
+            if (building.isProject) _WorksCard(building: building),
+          ],
+          right: [
+            _VisitsCard(opportunity: o),
+            _InfoCard(opportunity: o),
+          ],
+        ),
+      ],
+    );
   }
 }
 
@@ -80,90 +79,87 @@ class _StageCard extends ConsumerWidget {
     final milestoneDate = milestone == null
         ? null
         : a!.expectedDate(milestone.kind);
-    final theme = Theme.of(context);
     final abandoned = o.status == OpportunityStatus.abandonne;
-    return SectionCard(
+    final late =
+        milestoneDate != null &&
+        milestoneDate.isBefore(DateUtils.dateOnly(DateTime.now()));
+    // Une seule action pleine : l'étape logique suivante.
+    final canAcquire = o.status.index >= OpportunityStatus.offre.index;
+    return AppSection(
       title: 'Avancement',
-      trailing: StatusChip(o.status.label, color: opportunityColor(o.status)),
+      trailing: abandoned
+          ? StatusText(o.status.label, tone: opportunityTone(o.status))
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          LifecycleStepper(
-            current: current < 0 ? 0 : current,
-            steps: [
-              for (final s in steps)
-                LifecycleStep(s.label, Icons.circle, opportunityColor(s)),
-            ],
-          ),
+          const SizedBox(height: AppSpace.xs),
+          AppSteps([
+            for (final s in steps) s.label,
+          ], current: current < 0 ? 0 : current),
           if (b.isProject && !abandoned && milestone != null && a != null) ...[
-            const SizedBox(height: 12),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(
-                Icons.handshake_outlined,
-                color: AppTokens.acquisition,
-              ),
-              title: Text('Prochain jalon : ${milestone.kind.label}'),
+            const SizedBox(height: AppSpace.m),
+            AppListRow(
+              first: true,
+              icon: AppIcons.date,
+              title: 'Prochain jalon : ${milestone.kind.label}',
               subtitle: milestoneDate == null
-                  ? Text('${a.doneCount} / ${a.steps.length} jalons franchis')
-                  : Text(
-                      '${Dates.day(milestoneDate)} (${relativeDays(milestoneDate)})',
-                      style:
-                          milestoneDate.isBefore(
-                            DateUtils.dateOnly(DateTime.now()),
-                          )
-                          ? TextStyle(color: theme.colorScheme.error)
-                          : null,
-                    ),
-              trailing: const Icon(Icons.chevron_right),
+                  ? '${a.doneCount} / ${a.steps.length} jalons franchis'
+                  : '${Dates.day(milestoneDate)} '
+                        '(${relativeDays(milestoneDate)})',
+              subtitleTone: late ? AppTone.bad : AppTone.neutral,
+              trailing: const Icon(AppIcons.chevron),
               onTap: () => context.go(buildingPath(b, tab: 'achat')),
             ),
           ],
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.l),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: AppSpace.s,
+            runSpacing: AppSpace.s,
             children: [
               if (!b.isProject)
-                FilledButton.icon(
+                OutlinedButton.icon(
                   onPressed: () => context.go(buildingPath(b)),
-                  icon: const Icon(Icons.domain),
+                  icon: const Icon(AppIcons.building),
                   label: const Text('Voir au patrimoine'),
                 )
               else if (abandoned)
-                FilledButton.tonalIcon(
+                OutlinedButton.icon(
                   onPressed: () => moveOpportunity(
                     context,
                     ref,
                     o,
                     OpportunityStatus.repere,
                   ),
-                  icon: const Icon(Icons.restart_alt),
+                  icon: const Icon(AppIcons.undo),
                   label: const Text('Reprendre le projet'),
                 )
               else ...[
+                if (next != null && next != OpportunityStatus.acquis)
+                  FilledButton(
+                    onPressed: () => moveOpportunity(context, ref, o, next),
+                    child: Text('Passer à « ${next.label} »'),
+                  ),
+                if (canAcquire)
+                  next == OpportunityStatus.acquis
+                      ? FilledButton(
+                          onPressed: () => acquireProject(context, ref, b),
+                          child: const Text('Passer en acquis'),
+                        )
+                      : OutlinedButton(
+                          onPressed: () => acquireProject(context, ref, b),
+                          child: const Text('Passer en acquis'),
+                        ),
                 if (o.status.index <= OpportunityStatus.offre.index)
-                  FilledButton.icon(
+                  OutlinedButton.icon(
                     onPressed: () =>
                         context.go('/prospection/projets/${b.id}/offre'),
-                    icon: const Icon(Icons.request_quote_outlined),
+                    icon: const Icon(AppIcons.quote),
                     label: Text(
                       o.offer == null
                           ? 'Rédiger l’offre d’achat'
                           : 'Offre d’achat (${moneyShort(o.offer!.priceCents)})',
                     ),
-                  ),
-                if (next != null && next != OpportunityStatus.acquis)
-                  FilledButton.tonalIcon(
-                    onPressed: () => moveOpportunity(context, ref, o, next),
-                    icon: const Icon(Icons.arrow_forward),
-                    label: Text('Passer à « ${next.label} »'),
-                  ),
-                if (o.status.index >= OpportunityStatus.offre.index)
-                  FilledButton.icon(
-                    onPressed: () => acquireProject(context, ref, b),
-                    icon: const Icon(Icons.domain_add_outlined),
-                    label: const Text('Passer en acquis'),
                   ),
               ],
             ],
@@ -190,49 +186,32 @@ class _FiguresCard extends ConsumerWidget {
         : rent * 12 / price;
     final lotSurface = lots.fold<double>(0, (s, l) => s + (l.surface ?? 0));
     final surface = o.surface ?? (lotSurface == 0 ? null : lotSurface);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: StatGrid(
-        children: [
-          StatCard(
-            label: 'Prix affiché',
-            value: o.askingPriceCents == null
-                ? '—'
-                : moneyShort(o.askingPriceCents!),
-            icon: Icons.sell_outlined,
-            caption: o.pricePerSqmCents == null
-                ? null
-                : '${moneyShort(o.pricePerSqmCents!)}/m²',
-          ),
-          StatCard(
-            label: 'Mon offre',
-            value: o.offerPriceCents == null
-                ? '—'
-                : moneyShort(o.offerPriceCents!),
-            icon: Icons.gavel_outlined,
-            color: AppTokens.acquisition,
-            caption: o.offerPriceCents == null || o.askingPriceCents == null
-                ? null
-                : 'Négo ${Pct.ratio(1 - o.offerPriceCents! / o.askingPriceCents!)}',
-          ),
-          StatCard(
-            label: 'Surface',
-            value: surface == null ? '—' : '${surface.round()} m²',
-            icon: Icons.square_foot,
-            caption: '${lots.length} lot${lots.length > 1 ? 's' : ''}',
-          ),
-          StatCard(
-            label: 'Rendement brut actuel',
-            value: Pct.ratio(yieldNow),
-            icon: Icons.percent,
-            color: AppTokens.location,
-            caption: rent == null
-                ? 'Loyers inconnus'
-                : '${moneyShort(rent)}/mois',
-          ),
-        ],
+    return MetricsLine([
+      Metric(
+        'Prix affiché',
+        o.askingPriceCents == null ? '—' : moneyShort(o.askingPriceCents!),
+        caption: o.pricePerSqmCents == null
+            ? null
+            : '${moneyShort(o.pricePerSqmCents!)}/m²',
       ),
-    );
+      Metric(
+        'Mon offre',
+        o.offerPriceCents == null ? '—' : moneyShort(o.offerPriceCents!),
+        caption: o.offerPriceCents == null || o.askingPriceCents == null
+            ? null
+            : 'Négo ${Pct.ratio(1 - o.offerPriceCents! / o.askingPriceCents!)}',
+      ),
+      Metric(
+        'Surface',
+        surface == null ? '—' : '${surface.round()} m²',
+        caption: '${lots.length} lot${lots.length > 1 ? 's' : ''}',
+      ),
+      Metric(
+        'Rendement brut actuel',
+        Pct.ratio(yieldNow),
+        caption: rent == null ? 'Loyers inconnus' : '${moneyShort(rent)}/mois',
+      ),
+    ]);
   }
 }
 
@@ -245,23 +224,18 @@ class _WorksCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final w = ref.watch(buildingWorksSummaryProvider(building.id));
-    final open = TextButton.icon(
-      onPressed: () => context.go(buildingPath(building, tab: 'travaux')),
-      icon: Icon(w.count == 0 ? Icons.add : Icons.chevron_right),
-      label: Text(w.count == 0 ? 'Planifier' : 'Ouvrir'),
-    );
-    return SectionCard(
+    return AppSection(
       title: 'Travaux envisagés',
-      trailing: open,
-      padding: const EdgeInsets.only(bottom: 8),
+      action: TextButton.icon(
+        onPressed: () => context.go(buildingPath(building, tab: 'travaux')),
+        icon: Icon(w.count == 0 ? AppIcons.add : AppIcons.forward),
+        label: Text(w.count == 0 ? 'Planifier' : 'Ouvrir'),
+      ),
       child: w.count == 0
-          ? const Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Text(
-                'Découpez les travaux en chantiers, chiffrez-les, '
-                'planifiez-les et ajoutez les devis reçus. Ils restent dans '
-                'le projet et rejoignent la rubrique Travaux à l’achat.',
-              ),
+          ? const AppHint(
+              'Découpez les travaux en chantiers, chiffrez-les, '
+              'planifiez-les et ajoutez les devis reçus. Ils restent dans '
+              'le projet et rejoignent la rubrique Travaux à l’achat.',
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -295,63 +269,31 @@ class _SimulationsCard extends ConsumerWidget {
   final List<Simulation> simulations;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    return SectionCard(
-      title: 'Simulations de rentabilité',
-      trailing: TextButton.icon(
-        onPressed: () => openNewSimulation(
-          context,
-          ref,
-          opportunity: opportunity,
-          building: building,
-        ),
-        icon: const Icon(Icons.add),
-        label: const Text('Simuler'),
+  Widget build(BuildContext context, WidgetRef ref) => AppSection(
+    title: 'Simulations de rentabilité',
+    action: TextButton.icon(
+      onPressed: () => openNewSimulation(
+        context,
+        ref,
+        opportunity: opportunity,
+        building: building,
       ),
-      padding: const EdgeInsets.only(bottom: 8),
-      child: simulations.isEmpty
-          ? const Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Text(
-                'Simulez prix, travaux, emprunt et loyers pour obtenir '
-                'rendement, cash-flow et TRI. Le budget des travaux '
-                'envisagés est repris automatiquement.',
-              ),
-            )
-          : Column(
-              children: [
-                for (final s in simulations)
-                  Builder(
-                    builder: (context) {
-                      final r = s.result;
-                      final cf = r.monthlyCashflowAfterTax;
-                      return ListTile(
-                        leading: const Icon(Icons.calculate_outlined),
-                        title: Text(s.name),
-                        subtitle: Text(
-                          '${moneyShort(s.inputs.totalCostCents)} tout compris · '
-                          'brut ${Pct.ratio(r.grossYield)} · '
-                          'net ${Pct.ratio(r.netYield)} · '
-                          'TRI ${Pct.ratio(r.irr)}',
-                        ),
-                        trailing: Text(
-                          '${Money.format(cf)}/mois',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: cf >= 0
-                                ? AppTokens.location
-                                : theme.colorScheme.error,
-                          ),
-                        ),
-                        onTap: () =>
-                            context.go('/prospection/simulations/${s.id}'),
-                      );
-                    },
-                  ),
-              ],
-            ),
-    );
-  }
+      icon: const Icon(AppIcons.add),
+      label: const Text('Simuler'),
+    ),
+    child: simulations.isEmpty
+        ? const AppHint(
+            'Simulez prix, travaux, emprunt et loyers pour obtenir '
+            'rendement, cash-flow et TRI. Le budget des travaux '
+            'envisagés est repris automatiquement.',
+          )
+        : Column(
+            children: [
+              for (final (i, s) in simulations.indexed)
+                SimulationRow(simulation: s, first: i == 0),
+            ],
+          ),
+  );
 }
 
 class _VisitsCard extends ConsumerWidget {
@@ -362,26 +304,22 @@ class _VisitsCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final o = opportunity;
     final visits = [...o.visits]..sort((a, b) => b.date.compareTo(a.date));
-    return SectionCard(
+    return AppSection(
       title: 'Visites',
-      trailing: TextButton.icon(
+      action: TextButton.icon(
         onPressed: () => _edit(context, ref, null),
-        icon: const Icon(Icons.add),
+        icon: const Icon(AppIcons.add),
         label: const Text('Ajouter'),
       ),
-      padding: const EdgeInsets.only(bottom: 8),
       child: visits.isEmpty
-          ? const Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Text('Aucune visite notée.'),
-            )
+          ? const AppHint('Aucune visite notée.')
           : Column(
               children: [
-                for (final v in visits)
-                  ListTile(
-                    leading: const Icon(Icons.event_available_outlined),
-                    title: Text(Dates.long(v.date)),
-                    subtitle: v.notes.isEmpty ? null : Text(v.notes),
+                for (final (i, v) in visits.indexed)
+                  AppListRow(
+                    first: i == 0,
+                    title: Dates.long(v.date),
+                    subtitle: v.notes,
                     onTap: () => _edit(context, ref, v),
                   ),
               ],
@@ -462,9 +400,8 @@ class _InfoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final o = opportunity;
-    return SectionCard(
+    return AppSection(
       title: 'Annonce et contact',
-      padding: const EdgeInsets.only(bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -480,38 +417,30 @@ class _InfoCard extends StatelessWidget {
               o.contactPhone,
             ].where((s) => s.isNotEmpty).join(' · '),
           ),
-          if (o.contactId != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () => context.go('/annuaire/${o.contactId}'),
-                  icon: const Icon(Icons.contacts_outlined),
-                  label: const Text('Fiche du contact dans l’annuaire'),
-                ),
-              ),
-            ),
-          if (o.rating > 0)
-            InfoRow('Appréciation', '${'★' * o.rating}${'☆' * (5 - o.rating)}'),
+          if (o.rating > 0) InfoRow('Appréciation', '${o.rating} sur 5'),
           InfoRow('Ajoutée le', Dates.long(o.createdAt)),
-          if (o.url.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () => FileIO.openUrl(o.url),
-                  icon: const Icon(Icons.open_in_new),
-                  label: const Text("Ouvrir l'annonce"),
-                ),
-              ),
+          InfoRow('Notes', o.notes),
+          if (o.contactId != null || o.url.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.s),
+            Wrap(
+              spacing: AppSpace.s,
+              runSpacing: AppSpace.s,
+              children: [
+                if (o.contactId != null)
+                  OutlinedButton.icon(
+                    onPressed: () => context.go('/annuaire/${o.contactId}'),
+                    icon: const Icon(AppIcons.contacts),
+                    label: const Text('Fiche du contact'),
+                  ),
+                if (o.url.isNotEmpty)
+                  OutlinedButton.icon(
+                    onPressed: () => FileIO.openUrl(o.url),
+                    icon: const Icon(AppIcons.external),
+                    label: const Text("Ouvrir l'annonce"),
+                  ),
+              ],
             ),
-          if (o.notes.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: Text(o.notes),
-            ),
+          ],
         ],
       ),
     );

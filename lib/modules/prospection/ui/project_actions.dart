@@ -104,7 +104,7 @@ Future<void> acquireProject(
                   '« ${b.name} » rejoint le patrimoine avec ses lots, '
                   'simulations, emprunts et travaux envisagés.',
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.s),
                 AppDropdown<String?>(
                   label: 'Société acquéreuse',
                   value: companyId,
@@ -130,40 +130,30 @@ Future<void> acquireProject(
                     MoneyField(controller: agency, label: "Frais d'agence"),
                   ],
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'Et ensuite ?',
-                  style: Theme.of(dialog).textTheme.titleSmall,
-                ),
-                const SizedBox(height: 6),
-                SegmentedButton<BuildingStatus>(
-                  segments: const [
-                    ButtonSegment(
-                      value: BuildingStatus.travaux,
-                      icon: Icon(Icons.construction),
-                      label: Text('Des travaux'),
+                AppField(
+                  label: 'Et ensuite ?',
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: AppSegments<BuildingStatus>(
+                      value: next,
+                      items: const {
+                        BuildingStatus.travaux: 'Des travaux',
+                        BuildingStatus.location: 'La location',
+                      },
+                      onChanged: (v) => setState(() => next = v),
                     ),
-                    ButtonSegment(
-                      value: BuildingStatus.location,
-                      icon: Icon(Icons.key_outlined),
-                      label: Text('La location'),
-                    ),
-                  ],
-                  selected: {next},
-                  onSelectionChanged: (v) => setState(() => next = v.first),
+                  ),
                 ),
                 if (firstWork != null) ...[
-                  const SizedBox(height: 8),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
+                  const SizedBox(height: AppSpace.s),
+                  AppCheck(
                     value: shift,
-                    onChanged: (v) => setState(() => shift = v ?? false),
-                    title: const Text('Recaler le planning des travaux'),
-                    subtitle: Text(
-                      'Il commence aujourd’hui le ${Dates.day(firstWork)} : '
-                      'tout le planning est décalé pour démarrer à la date '
-                      'choisie.',
-                    ),
+                    onChanged: (v) => setState(() => shift = v),
+                    title: 'Recaler le planning des travaux',
+                    subtitle:
+                        'Il commence aujourd’hui le ${Dates.day(firstWork)} : '
+                        'tout le planning est décalé pour démarrer à la date '
+                        'choisie.',
                   ),
                   if (shift)
                     DateField(
@@ -182,10 +172,9 @@ Future<void> acquireProject(
             onPressed: () => Navigator.pop(dialog, false),
             child: const Text('Annuler'),
           ),
-          FilledButton.icon(
+          FilledButton(
             onPressed: () => Navigator.pop(dialog, true),
-            icon: const Icon(Icons.domain_add_outlined),
-            label: const Text('Ajouter au patrimoine'),
+            child: const Text('Ajouter au patrimoine'),
           ),
         ],
       ),
@@ -229,7 +218,7 @@ Future<void> acquireProject(
   final company = companies.where((c) => c.id == companyId).firstOrNull;
   showMessage(
     context,
-    '« ${b.name} » est au patrimoine${company == null ? '' : ' de ${company.name}'} 🎉',
+    '« ${b.name} » est au patrimoine${company == null ? '' : ' de ${company.name}'}',
   );
   context.go(
     '/patrimoine/${acquired.id}'

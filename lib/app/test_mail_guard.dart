@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/ui/ui.dart';
 import '../services/mime_message.dart';
 
 /// Version de test : avant tout envoi de mail à un tiers (locataire…),
@@ -14,7 +15,6 @@ Future<MimeMessage?> confirmTestMail(
     context: context,
     barrierDismissible: false,
     builder: (context) => AlertDialog(
-      icon: const Icon(Icons.science_outlined),
       title: const Text('Version de test'),
       content: SizedBox(
         width: 440,
@@ -23,12 +23,12 @@ Future<MimeMessage?> confirmTestMail(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Ce mail est destiné à : ${message.to.join(', ')}.'),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.s),
             const Text(
               "En version de test, aucun mail n'est envoyé aux locataires.",
             ),
             if (self.isEmpty) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.s),
               const Text(
                 'Renseignez votre adresse Gmail dans Paramètres pour '
                 'recevoir ces mails à la place.',

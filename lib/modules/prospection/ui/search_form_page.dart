@@ -117,13 +117,12 @@ class _SearchFormPageState extends ConsumerState<SearchFormPage> {
     return PageScaffold(
       title: _isEdit ? 'Modifier la recherche' : 'Nouvelle recherche',
       breadcrumbs: const [('Prospection', '/prospection?onglet=recherches')],
-      maxWidth: AppTokens.formWidth,
       actions: [
         if (_isEdit)
           IconButton(
             tooltip: 'Supprimer',
             onPressed: _delete,
-            icon: const Icon(Icons.delete_outline),
+            icon: const Icon(AppIcons.delete),
           ),
         FilledButton(
           onPressed: _loading ? null : _save,
@@ -131,11 +130,12 @@ class _SearchFormPageState extends ConsumerState<SearchFormPage> {
         ),
       ],
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppLoading()
           : Form(
               key: _form,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
+              child: PageContent(
+                top: AppSpace.s,
+                maxWidth: AppTokens.formWidth,
                 children: [
                   AppTextField(
                     controller: _name,
@@ -177,9 +177,8 @@ class _SearchFormPageState extends ConsumerState<SearchFormPage> {
                     hint: 'DPE, travaux acceptés, stationnement…',
                     maxLines: 4,
                   ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Recherche en cours'),
+                  AppSwitch(
+                    title: 'Recherche en cours',
                     value: _active,
                     onChanged: (v) => setState(() => _active = v),
                   ),

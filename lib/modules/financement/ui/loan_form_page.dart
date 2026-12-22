@@ -145,7 +145,6 @@ class _LoanFormPageState extends ConsumerState<LoanFormPage> {
     return PageScaffold(
       title: _isEdit ? "Modifier l'emprunt" : 'Nouvel emprunt',
       breadcrumbs: const [('Emprunts', '/emprunts')],
-      maxWidth: AppTokens.formWidth,
       actions: [
         FilledButton(
           onPressed: _loading ? null : _save,
@@ -153,12 +152,13 @@ class _LoanFormPageState extends ConsumerState<LoanFormPage> {
         ),
       ],
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppLoading()
           : Form(
               key: _form,
               onChanged: () => setState(() {}),
-              child: ListView(
-                padding: const EdgeInsets.all(16),
+              child: PageContent(
+                top: AppSpace.s,
+                maxWidth: AppTokens.formWidth,
                 children: [
                   FieldRow(
                     children: [
@@ -244,19 +244,13 @@ class _LoanFormPageState extends ConsumerState<LoanFormPage> {
                     onChanged: (d) => setState(() => _start = d ?? _start),
                   ),
                   if (preview != null && preview.principalCents > 0) ...[
-                    const SizedBox(height: 12),
-                    Card(
-                      color: AppTokens.acquisition.withValues(alpha: 0.08),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(
-                          'Mensualité ${Money.format(preview.math.monthlyPaymentCents)}'
-                          ' + assurance ${Money.format(preview.math.monthlyInsuranceCents)}'
-                          ' = ${Money.format(preview.math.monthlyTotalCents)}\n'
-                          'Coût du crédit ${Money.format(preview.math.totalCostCents)}'
-                          ' · dernière échéance ${Dates.day(preview.endDate)}',
-                        ),
-                      ),
+                    const SizedBox(height: AppSpace.m),
+                    AppNotice(
+                      'Mensualité ${Money.format(preview.math.monthlyPaymentCents)}'
+                      ' + assurance ${Money.format(preview.math.monthlyInsuranceCents)}'
+                      ' = ${Money.format(preview.math.monthlyTotalCents)}\n'
+                      'Coût du crédit ${Money.format(preview.math.totalCostCents)}'
+                      ' · dernière échéance ${Dates.day(preview.endDate)}',
                     ),
                   ],
                   const SectionTitle('Notes'),

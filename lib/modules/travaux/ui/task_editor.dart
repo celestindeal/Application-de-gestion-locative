@@ -70,42 +70,40 @@ Future<void> editTask(
                     if (trade.text.isEmpty && c != null) trade.text = c.trades;
                   }),
                 ),
-                Row(
+                FieldRow(
                   children: [
-                    Expanded(
-                      child: DateField(
-                        label: 'Début',
-                        value: start,
-                        clearable: true,
-                        onChanged: (d) => setState(() => start = d),
-                      ),
+                    DateField(
+                      label: 'Début',
+                      value: start,
+                      clearable: true,
+                      onChanged: (d) => setState(() => start = d),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: DateField(
-                        label: 'Fin',
-                        value: end,
-                        clearable: true,
-                        onChanged: (d) => setState(() => end = d),
-                      ),
+                    DateField(
+                      label: 'Fin',
+                      value: end,
+                      clearable: true,
+                      onChanged: (d) => setState(() => end = d),
                     ),
                   ],
                 ),
                 MoneyField(controller: budget, label: 'Budget TTC'),
-                Row(
-                  children: [
-                    const Text('Avancement'),
-                    Expanded(
-                      child: Slider(
-                        value: progress,
-                        max: 100,
-                        divisions: 10,
-                        label: '${progress.round()} %',
-                        onChanged: (v) => setState(() => progress = v),
+                AppField(
+                  label: 'Avancement',
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Slider(
+                          value: progress,
+                          max: 100,
+                          divisions: 10,
+                          label: '${progress.round()} %',
+                          onChanged: (v) => setState(() => progress = v),
+                        ),
                       ),
-                    ),
-                    SizedBox(width: 48, child: Text('${progress.round()} %')),
-                  ],
+                      const SizedBox(width: AppSpace.m),
+                      AmountText('${progress.round()} %'),
+                    ],
+                  ),
                 ),
                 AppTextField(controller: notes, label: 'Notes', maxLines: 3),
               ],

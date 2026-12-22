@@ -56,7 +56,7 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            theme: ThemeData(brightness: brightness),
+            theme: AppTheme.of(brightness, touch: size.width < 900),
             home: const HomePage(),
           ),
         ),

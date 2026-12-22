@@ -1,258 +1,241 @@
 import 'package:flutter/material.dart';
 
-import 'tokens.dart';
+import 'app_icons.dart';
+import 'rows.dart';
+import 'theme.dart';
 
-/// Chiffre clé : libellé, valeur, et une précision facultative.
-class StatCard extends StatelessWidget {
-  const StatCard({
-    super.key,
-    required this.label,
-    required this.value,
-    required this.icon,
+/// Un chiffre clé de [MetricsLine].
+class Metric {
+  const Metric(
+    this.label,
+    this.value, {
     this.caption,
-    this.color,
-    this.progress,
     this.onTap,
+    this.tone = AppTone.neutral,
   });
-
   final String label;
   final String value;
-  final IconData icon;
   final String? caption;
-  final Color? color;
-
-  /// Jauge facultative entre 0 et 1.
-  final double? progress;
   final VoidCallback? onTap;
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final accent = color ?? theme.colorScheme.primary;
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(icon, size: 18, color: accent),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                value,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              if (progress != null) ...[
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: progress!.clamp(0.0, 1.0),
-                    minHeight: 6,
-                    color: accent,
-                    backgroundColor: accent.withValues(alpha: 0.15),
-                  ),
-                ),
-              ],
-              if (caption != null) ...[
-                const SizedBox(height: 6),
-                Text(
-                  caption!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  /// Colore la valeur, seulement si elle signale un problème.
+  final AppTone tone;
 }
 
-/// Grille de [StatCard] : 4 colonnes sur ordinateur, 2 sur iPhone.
-class StatGrid extends StatelessWidget {
-  const StatGrid({super.key, required this.children});
-  final List<Widget> children;
+/// Indicateurs sur une ligne sobre, entre deux filets (deux par ligne sur
+/// iPhone, quatre au plus sur ordinateur).
+class MetricsLine extends StatelessWidget {
+  const MetricsLine(this.metrics, {super.key});
+  final List<Metric> metrics;
+
+  static const _maxPerRow = 4;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, c) {
-      final columns = c.maxWidth >= 900
-          ? 4
-          : c.maxWidth >= 560
-          ? 3
-          : 2;
-      const gap = 12.0;
-      final width = (c.maxWidth - gap * (columns - 1)) / columns;
-      return Wrap(
-        spacing: gap,
-        runSpacing: gap,
-        children: [
-          for (final child in children) SizedBox(width: width, child: child),
-        ],
+    builder: (context, box) {
+      final line = BorderSide(color: context.colors.line);
+      final narrow = box.maxWidth < AppSize.narrowContent;
+      // Trois indicateurs tiennent sur une ligne dans une demi-page.
+      final perRow =
+          narrow && !(metrics.length == 3 && box.maxWidth >= AppSize.reading)
+          ? 2
+          : metrics.length.clamp(1, _maxPerRow);
+      Widget cell(Metric m, {required bool first}) {
+        final content = Padding(
+          padding: EdgeInsets.fromLTRB(
+            first
+                ? 0
+                : narrow
+                ? AppSpace.s
+                : box.maxWidth >= AppSize.wideContent
+                ? AppSpace.xl
+                : AppSpace.m,
+            AppSpace.m,
+            0,
+            AppSpace.m,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(m.label, style: context.text.bodySmall),
+              Text(
+                m.value,
+                style: context.text.titleLarge?.copyWith(
+                  fontFeatures: AppTheme.tabular,
+                  color: m.tone == AppTone.neutral
+                      ? null
+                      : m.tone.color(context),
+                ),
+              ),
+              if (m.caption != null)
+                Text(m.caption!, style: context.text.bodySmall),
+            ],
+          ),
+        );
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            border: first || narrow ? null : Border(left: line),
+          ),
+          child: m.onTap == null
+              ? content
+              : Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(onTap: m.onTap, child: content),
+                ),
+        );
+      }
+
+      return Container(
+        decoration: BoxDecoration(
+          border: Border(top: line, bottom: line),
+        ),
+        child: Column(
+          children: [
+            for (var i = 0; i < metrics.length; i += perRow)
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  border: i == 0 || narrow ? null : Border(top: line),
+                ),
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var k = i; k < i + perRow; k++)
+                        Expanded(
+                          child: k < metrics.length
+                              ? cell(metrics[k], first: k == i)
+                              : const SizedBox.shrink(),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
       );
     },
   );
 }
 
-/// Petite étiquette colorée (statut, type…).
-class StatusChip extends StatelessWidget {
-  const StatusChip(this.label, {super.key, this.color, this.icon});
-
-  final String label;
-  final Color? color;
-  final IconData? icon;
+/// Jauge fine entre 0 et 1 (avancement, part engagée).
+class AppProgress extends StatelessWidget {
+  const AppProgress(this.value, {super.key, this.tone = AppTone.neutral});
+  final double value;
+  final AppTone tone;
 
   @override
-  Widget build(BuildContext context) {
-    final c = color ?? AppTokens.neutral;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 14, color: c),
-            const SizedBox(width: 4),
-          ],
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelMedium
-                ?.copyWith(color: c, fontWeight: FontWeight.w600),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => LinearProgressIndicator(
+    value: value.clamp(0, 1).toDouble(),
+    color: tone == AppTone.neutral ? null : tone.color(context),
+    borderRadius: BorderRadius.circular(AppSpace.xs),
+  );
 }
 
-/// Une étape de la frise du cycle de vie.
-class LifecycleStep {
-  const LifecycleStep(this.label, this.icon, this.color);
-  final String label;
-  final IconData icon;
-  final Color color;
-}
-
-/// Frise horizontale : étapes passées cochées, étape courante mise en avant.
-class LifecycleStepper extends StatelessWidget {
-  const LifecycleStepper({
-    super.key,
-    required this.steps,
-    required this.current,
-  });
-
-  final List<LifecycleStep> steps;
-
-  /// Index de l'étape courante (au-delà de la dernière = toutes terminées).
+/// Avancement par étapes : un trait par étape, l'étape courante en gras.
+/// [current] au-delà de la dernière = tout est terminé.
+class AppSteps extends StatelessWidget {
+  const AppSteps(this.labels, {super.key, required this.current});
+  final List<String> labels;
   final int current;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.outlineVariant;
-    return Row(
-      children: [
-        for (var i = 0; i < steps.length; i++) ...[
-          if (i > 0)
-            Expanded(
-              child: Container(
-                height: 2,
-                margin: const EdgeInsets.symmetric(horizontal: 6),
-                color: i <= current ? steps[i].color : muted,
-              ),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final colors = context.colors;
+      // Libellés seulement s'ils tiennent ; sinon l'étape courante seule.
+      final roomy = box.maxWidth / labels.length >= 96;
+      final now = current.clamp(0, labels.length - 1);
+      return Semantics(
+        label: 'Étape ${now + 1} sur ${labels.length} : ${labels[now]}',
+        excludeSemantics: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (i, label) in labels.indexed) ...[
+                  if (i > 0) const SizedBox(width: AppSpace.xs),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          height: AppSpace.xs - 1,
+                          decoration: BoxDecoration(
+                            color: i <= current ? colors.accent : colors.line,
+                            borderRadius: BorderRadius.circular(AppSpace.xs),
+                          ),
+                        ),
+                        if (roomy) ...[
+                          const SizedBox(height: AppSpace.xs),
+                          Text(
+                            label,
+                            style: i == current
+                                ? context.text.labelLarge
+                                : context.text.bodySmall,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ],
             ),
-          _StepDot(
-            step: steps[i],
-            state: i < current
-                ? _StepState.done
-                : i == current
-                ? _StepState.current
-                : _StepState.todo,
-          ),
-        ],
-      ],
-    );
-  }
+            if (!roomy) ...[
+              const SizedBox(height: AppSpace.xs),
+              Text(
+                '${labels[now]} · étape ${now + 1} sur ${labels.length}',
+                style: context.text.bodySmall,
+              ),
+            ],
+          ],
+        ),
+      );
+    },
+  );
 }
 
-enum _StepState { done, current, todo }
-
-class _StepDot extends StatelessWidget {
-  const _StepDot({required this.step, required this.state});
-  final LifecycleStep step;
-  final _StepState state;
+/// Appréciation sur 5. Avec [onChanged], chaque étoile est un bouton
+/// (recliquer la note l'efface).
+class AppRating extends StatelessWidget {
+  const AppRating(this.value, {super.key, this.onChanged});
+  final int value;
+  final ValueChanged<int>? onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final active = state != _StepState.todo;
-    final color = active ? step.color : theme.colorScheme.outline;
-    final compact = !context.isWide;
-    return Tooltip(
-      message: step.label,
+    if (onChanged == null) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(AppIcons.star, semanticLabel: 'Appréciation'),
+          const SizedBox(width: AppSpace.xs),
+          Text(
+            '$value/5',
+            style: context.text.bodySmall?.copyWith(
+              fontFeatures: AppTheme.tabular,
+            ),
+          ),
+        ],
+      );
+    }
+    Widget star(int k) => Icon(
+      AppIcons.star,
+      size: AppSize.iconTouch,
+      color: k <= value ? context.colors.accent : context.colors.lineStrong,
+    );
+    return Semantics(
+      label: '$value sur 5',
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 28,
-            height: 28,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: state == _StepState.current
-                  ? color
-                  : color.withValues(alpha: active ? 0.15 : 0.08),
+          for (var k = 1; k <= 5; k++)
+            IconButton(
+              tooltip: '$k / 5',
+              onPressed: () => onChanged!(value == k ? 0 : k),
+              icon: star(k),
             ),
-            child: Icon(
-              state == _StepState.done ? Icons.check : step.icon,
-              size: 16,
-              color: state == _StepState.current ? Colors.white : color,
-            ),
-          ),
-          if (!compact || state == _StepState.current) ...[
-            const SizedBox(width: 6),
-            Text(
-              step.label,
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: active ? color : theme.colorScheme.onSurfaceVariant,
-                fontWeight: state == _StepState.current
-                    ? FontWeight.w700
-                    : FontWeight.w500,
-              ),
-            ),
-          ],
         ],
       ),
     );

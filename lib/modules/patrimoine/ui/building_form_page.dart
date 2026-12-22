@@ -242,15 +242,11 @@ class _BuildingFormPageState extends ConsumerState<BuildingFormPage> {
           ),
         ],
       ),
-      Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(
-          'Zone tendue : à vérifier sur le simulateur de service-public.fr '
-          '(« Le logement est-il situé en zone tendue ? »). L’encadrement '
-          'des loyers ne concerne que quelques villes (Paris, Lille, Lyon, '
-          'Montpellier, Bordeaux…).',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
+      AppHint(
+        'Zone tendue : à vérifier sur le simulateur de service-public.fr '
+        '(« Le logement est-il situé en zone tendue ? »). L’encadrement '
+        'des loyers ne concerne que quelques villes (Paris, Lille, Lyon, '
+        'Montpellier, Bordeaux…).',
       ),
       FieldRow(
         children: [
@@ -269,16 +265,12 @@ class _BuildingFormPageState extends ConsumerState<BuildingFormPage> {
             ),
         ],
       ),
-      Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(
-          'Permis de louer : demandez à la mairie si une déclaration ou une '
-          'autorisation préalable de mise en location est exigée ; sinon, '
-          'choisissez « Aucune formalité ». État des risques (ERP) : gratuit sur '
-          'errial.georisques.gouv.fr, à refaire s’il a plus de 6 mois à la '
-          'signature.',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
+      AppHint(
+        'Permis de louer : demandez à la mairie si une déclaration ou une '
+        'autorisation préalable de mise en location est exigée ; sinon, '
+        'choisissez « Aucune formalité ». État des risques (ERP) : gratuit sur '
+        'errial.georisques.gouv.fr, à refaire s’il a plus de 6 mois à la '
+        'signature.',
       ),
       DateField(
         label: 'Date de l’état des risques (ERP)',
@@ -286,32 +278,25 @@ class _BuildingFormPageState extends ConsumerState<BuildingFormPage> {
         clearable: true,
         onChanged: (d) => setState(() => _erpDate = d),
       ),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: const Text('Servitude de résidence principale'),
-        subtitle: const Text(
-          'Art. L. 151-14-1 du code de l’urbanisme : instaurée par la '
-          'commune pour certaines constructions neuves.',
-        ),
+      AppSwitch(
+        title: 'Servitude de résidence principale',
+        subtitle:
+            'Art. L. 151-14-1 du code de l’urbanisme : instaurée par la '
+            'commune pour certaines constructions neuves.',
         value: _easement,
         onChanged: (v) => setState(() => _easement = v),
       ),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: const Text('Zone de bruit d’un aérodrome'),
+      AppSwitch(
+        title: 'Zone de bruit d’un aérodrome',
         value: _noiseZone,
         onChanged: (v) => setState(() => _noiseZone = v),
       ),
       if (personal) ...[
         const SectionTitle('Autres propriétaires (nom propre)'),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(
-            'Couple, indivision : tous les propriétaires sont bailleurs et '
-            'signent le bail, sauf mandat écrit donné à l’un d’eux. La '
-            'personne des Paramètres est toujours bailleur.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+        AppHint(
+          'Couple, indivision : tous les propriétaires sont bailleurs et '
+          'signent le bail, sauf mandat écrit donné à l’un d’eux. La '
+          'personne des Paramètres est toujours bailleur.',
         ),
         for (final (n, a) in _coLandlords)
           Row(
@@ -329,7 +314,7 @@ class _BuildingFormPageState extends ConsumerState<BuildingFormPage> {
               ),
               IconButton(
                 tooltip: 'Retirer',
-                icon: const Icon(Icons.close),
+                icon: const Icon(AppIcons.close),
                 onPressed: () =>
                     setState(() => _coLandlords.removeWhere((e) => e.$1 == n)),
               ),
@@ -342,14 +327,13 @@ class _BuildingFormPageState extends ConsumerState<BuildingFormPage> {
               TextEditingController(),
             )),
           ),
-          icon: const Icon(Icons.person_add_alt),
+          icon: const Icon(AppIcons.addPerson),
           label: const Text('Ajouter un propriétaire'),
         ),
         if (_coLandlords.isNotEmpty)
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Mandat écrit des autres propriétaires'),
-            subtitle: const Text('Seule la personne des Paramètres signe.'),
+          AppSwitch(
+            title: 'Mandat écrit des autres propriétaires',
+            subtitle: 'Seule la personne des Paramètres signe.',
             value: _mandate,
             onChanged: (v) => setState(() => _mandate = v),
           ),
@@ -366,8 +350,7 @@ class _BuildingFormPageState extends ConsumerState<BuildingFormPage> {
               ('Prospection', '/prospection'),
               (_existing!.name, buildingPath(_existing!)),
             ]
-          : const [('Patrimoine', '/patrimoine')],
-      maxWidth: AppTokens.formWidth,
+          : const [('Immeubles & lots', '/patrimoine')],
       actions: [
         FilledButton(
           onPressed: _loading ? null : _save,
@@ -375,11 +358,12 @@ class _BuildingFormPageState extends ConsumerState<BuildingFormPage> {
         ),
       ],
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppLoading()
           : Form(
               key: _form,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
+              child: PageContent(
+                top: AppSpace.s,
+                maxWidth: AppTokens.formWidth,
                 children: [
                   AppTextField(
                     controller: _name,
@@ -389,59 +373,27 @@ class _BuildingFormPageState extends ConsumerState<BuildingFormPage> {
                   ),
                   FieldRow(
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: DropdownButtonFormField<String?>(
-                          initialValue: _companyId,
-                          isExpanded: true,
-                          decoration: InputDecoration(
-                            labelText: _project
-                                ? 'Société acquéreuse envisagée'
-                                : 'Propriétaire',
-                            border: const OutlineInputBorder(),
-                          ),
-                          items: [
-                            if (_project)
-                              const DropdownMenuItem(
-                                value: '',
-                                child: Text('À définir à l’achat'),
-                              ),
-                            if (_companies.isEmpty && !_project)
-                              const DropdownMenuItem(
-                                value: null,
-                                child: Text('Nom propre'),
-                              ),
-                            for (final c in _companies)
-                              DropdownMenuItem(
-                                value: c.id,
-                                child: Text(
-                                  '${c.name} (${c.kind.label})',
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                          ],
-                          onChanged: (v) => setState(() => _companyId = v),
-                        ),
+                      AppDropdown<String?>(
+                        label: _project
+                            ? 'Société acquéreuse envisagée'
+                            : 'Propriétaire',
+                        value: _companyId,
+                        items: {
+                          if (_project) '': 'À définir à l’achat',
+                          if (_companies.isEmpty && !_project)
+                            null: 'Nom propre',
+                          for (final c in _companies)
+                            c.id: '${c.name} (${c.kind.label})',
+                        },
+                        onChanged: (v) => setState(() => _companyId = v),
                       ),
                       if (!_project)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: DropdownButtonFormField<BuildingStatus>(
-                            initialValue: _status,
-                            decoration: const InputDecoration(
-                              labelText: 'Étape',
-                              border: OutlineInputBorder(),
-                            ),
-                            items: [
-                              for (final s in _statusChoices)
-                                DropdownMenuItem(
-                                  value: s,
-                                  child: Text(s.label),
-                                ),
-                            ],
-                            onChanged: (v) =>
-                                setState(() => _status = v ?? _status),
-                          ),
+                        AppDropdown<BuildingStatus>(
+                          label: 'Étape',
+                          value: _status,
+                          items: {for (final s in _statusChoices) s: s.label},
+                          onChanged: (v) =>
+                              setState(() => _status = v ?? _status),
                         ),
                     ],
                   ),
@@ -469,11 +421,12 @@ class _BuildingFormPageState extends ConsumerState<BuildingFormPage> {
                         label: 'Année de construction',
                         keyboardType: TextInputType.number,
                       ),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('En copropriété'),
-                        value: _coOwnership,
-                        onChanged: (v) => setState(() => _coOwnership = v),
+                      FieldAligned(
+                        child: AppSwitch(
+                          title: 'En copropriété',
+                          value: _coOwnership,
+                          onChanged: (v) => setState(() => _coOwnership = v),
+                        ),
                       ),
                     ],
                   ),
@@ -494,14 +447,7 @@ class _BuildingFormPageState extends ConsumerState<BuildingFormPage> {
                     ],
                   ),
                   ..._leaseSection(context),
-                  const SectionTitle('Notes'),
                   AppTextField(controller: _notes, label: 'Notes', maxLines: 4),
-                  const SizedBox(height: 24),
-                  FilledButton.icon(
-                    onPressed: _save,
-                    icon: const Icon(Icons.check),
-                    label: const Text('Enregistrer'),
-                  ),
                 ],
               ),
             ),

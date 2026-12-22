@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/modules.dart';
@@ -42,7 +41,6 @@ final financementModule = AppModule(
       label: 'Emprunts',
       order: 30,
       inProject: true,
-      icon: Icons.account_balance_outlined,
       builder: (_, b) => BuildingLoansTab(building: b),
     ),
   ],

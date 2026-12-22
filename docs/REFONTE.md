@@ -277,14 +277,7 @@ paiement, dépense).
 
 ### 4.4 Système de design (`lib/core/ui/`)
 
-Thème Material 3 conservé (bleu `#1F4E79`), une couleur par phase du cycle de
-vie (prospection, acquisition, travaux, location) utilisée dans les puces et la
-frise. Composants communs à créer une fois :
-
-`PageScaffold` (titre, fil d'Ariane, actions, largeur max) · `MasterDetail` ·
-`ResponsiveTable` (tableau sur ordinateur, cartes sur iPhone) · `StatCard` ·
-`StatusChip` · `LifecycleStepper` · `KanbanBoard` · `GanttChart` · `Timeline` ·
-`EmptyState` · `SectionCard` · champs existants (`MoneyField`, dates…).
+Remplacé par la refonte visuelle : voir [DESIGN.md](../DESIGN.md).
 
 ## 5. Feuille de route
 

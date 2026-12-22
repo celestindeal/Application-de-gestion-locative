@@ -118,13 +118,12 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
     return PageScaffold(
       title: _isEdit ? 'Contact' : 'Nouveau contact',
       breadcrumbs: const [('Annuaire', '/annuaire')],
-      maxWidth: AppTokens.formWidth,
       actions: [
         if (_isEdit)
           IconButton(
             tooltip: 'Supprimer',
             onPressed: _delete,
-            icon: const Icon(Icons.delete_outline),
+            icon: const Icon(AppIcons.delete),
           ),
         FilledButton(
           onPressed: _loading ? null : _save,
@@ -132,11 +131,12 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
         ),
       ],
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppLoading()
           : Form(
               key: _form,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
+              child: PageContent(
+                top: AppSpace.s,
+                maxWidth: AppTokens.formWidth,
                 children: [
                   FieldRow(
                     children: [
@@ -180,19 +180,9 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
                   ),
                   AppTextField(controller: _address, label: 'Adresse'),
                   const SectionTitle('Appréciation'),
-                  Row(
-                    children: [
-                      for (var k = 1; k <= 5; k++)
-                        IconButton(
-                          tooltip: '$k / 5',
-                          onPressed: () =>
-                              setState(() => _rating = _rating == k ? 0 : k),
-                          icon: Icon(
-                            k <= _rating ? Icons.star : Icons.star_border,
-                            color: Colors.amber.shade700,
-                          ),
-                        ),
-                    ],
+                  AppRating(
+                    _rating,
+                    onChanged: (v) => setState(() => _rating = v),
                   ),
                   AppTextField(
                     controller: _notes,
