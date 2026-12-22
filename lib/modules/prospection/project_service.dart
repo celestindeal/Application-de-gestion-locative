@@ -435,10 +435,12 @@ class ProjectStore {
     for (final p in await lots.getAll()) {
       if (p.buildingId == b.id) await lots.delete(p.id);
     }
+    // L'immeuble avant la piste : resté seul, même un instant, il passerait
+    // pour un projet sans piste et [migrate] en recréerait une.
+    await buildings.delete(b.id);
     for (final o in opps) {
       await opportunities.delete(o.id);
     }
-    await buildings.delete(b.id);
   }
 
   /// Migration (idempotente, mêmes ids sur tous les appareils) :

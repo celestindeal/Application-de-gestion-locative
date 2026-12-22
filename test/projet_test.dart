@@ -1,4 +1,6 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gestion_locative/data/providers.dart';
 import 'package:gestion_locative/data/sembast_repository.dart';
 import 'package:gestion_locative/modules/depenses/models/expense.dart';
 import 'package:gestion_locative/modules/acquisition/models/acquisition.dart';
@@ -8,10 +10,25 @@ import 'package:gestion_locative/modules/patrimoine/models/property.dart';
 import 'package:gestion_locative/modules/prospection/models/opportunity.dart';
 import 'package:gestion_locative/modules/prospection/models/simulation.dart';
 import 'package:gestion_locative/modules/prospection/project_service.dart';
+import 'package:gestion_locative/modules/prospection/prospection_providers.dart';
 import 'package:gestion_locative/modules/travaux/models/work_expense.dart';
 import 'package:gestion_locative/modules/travaux/models/work_project.dart';
 import 'package:gestion_locative/modules/travaux/models/work_task.dart';
 import 'package:sembast/sembast_memory.dart';
+
+/// Pistes qui déclenchent [onDelete] juste après chaque suppression.
+class _HookedOpportunities extends SembastRepository<Opportunity> {
+  _HookedOpportunities(Database db, this.onDelete)
+    : super(db, opportunityType.store, Opportunity.fromJson);
+
+  final Future<void> Function() onDelete;
+
+  @override
+  Future<void> delete(String id) async {
+    await super.delete(id);
+    await onDelete();
+  }
+}
 
 void main() {
   late ProjectStore store;
@@ -289,6 +306,49 @@ void main() {
       expect(await store.workTasks.getAll(), isEmpty);
       expect(await store.workExpenses.getAll(), isEmpty);
       expect(await store.loans.getAll(), isEmpty);
+    });
+
+    test('la migration lancée pendant la suppression ne recrée rien', () async {
+      final db = await newDatabaseFactoryMemory().openDatabase('course');
+      late ProjectStore racing;
+      // Comme dans l'app : la migration réagit à chaque piste supprimée.
+      racing = ProjectStore(
+        opportunities: _HookedOpportunities(db, () => racing.migrate()),
+        buildings: SembastRepository(db, buildingType.store, Building.fromJson),
+        lots: store.lots,
+        simulations: store.simulations,
+        acquisitions: store.acquisitions,
+        workProjects: store.workProjects,
+        workTasks: store.workTasks,
+        workExpenses: store.workExpenses,
+        expenses: store.expenses,
+        loans: store.loans,
+      );
+      final o = await racing.createProject(Opportunity(id: 'o1', title: 'A'));
+      await racing.deleteProject(
+        (await racing.buildings.getById(o.buildingId!))!,
+      );
+      expect(await racing.opportunities.getAll(), isEmpty);
+      expect(await racing.buildings.getAll(), isEmpty);
+    });
+
+    test('une piste dont le projet n’existe plus n’est pas listée', () async {
+      final db = await newDatabaseFactoryMemory().openDatabase('fantome');
+      final c = ProviderContainer(
+        overrides: [databaseProvider.overrideWithValue(db)],
+      );
+      addTearDown(c.dispose);
+      await c
+          .read(projectStoreProvider)
+          .createProject(Opportunity(id: 'o1', title: 'Vraie piste'));
+      await c
+          .read(opportunityRepositoryProvider)
+          .save(Opportunity(id: 'o2', title: 'Fantôme', buildingId: 'parti'));
+      c.listen(listedOpportunitiesProvider, (_, _) {});
+      await Future.delayed(const Duration(milliseconds: 100));
+      expect(c.read(listedOpportunitiesProvider).value!.map((o) => o.id), [
+        'o1',
+      ]);
     });
 
     test('refusé pour un immeuble du patrimoine', () async {

@@ -29,6 +29,25 @@ final opportunitiesProvider = StreamProvider<List<Opportunity>>(
       ),
 );
 
+/// Pistes à lister : sans celles dont le projet n'existe plus (l'immeuble a
+/// été supprimé, il n'y a rien à ouvrir). Masquées et non effacées : pendant
+/// une synchronisation, une piste peut arriver avant son immeuble.
+final listedOpportunitiesProvider = Provider<AsyncValue<List<Opportunity>>>((
+  ref,
+) {
+  final opportunities = ref.watch(opportunitiesProvider);
+  final buildings = ref.watch(buildingsProvider);
+  if (buildings.isLoading && !buildings.hasValue) return const AsyncLoading();
+  final ids = {for (final b in buildings.value ?? const <Building>[]) b.id};
+  return opportunities.whenData(
+    (l) => l
+        .where(
+          (o) => (o.buildingId ?? '').isEmpty || ids.contains(o.buildingId),
+        )
+        .toList(),
+  );
+});
+
 final simulationsProvider = StreamProvider<List<Simulation>>(
   (ref) => ref
       .watch(simulationRepositoryProvider)

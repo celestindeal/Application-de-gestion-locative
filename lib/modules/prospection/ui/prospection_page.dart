@@ -154,7 +154,7 @@ class _Board extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final all = ref.watch(opportunitiesProvider);
+    final all = ref.watch(listedOpportunitiesProvider);
     final sims = ref.watch(simulationsProvider).value ?? const <Simulation>[];
     return AsyncView(
       value: all,
@@ -458,7 +458,7 @@ class _SearchesView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final searches = ref.watch(searchesProvider);
     final opps =
-        ref.watch(opportunitiesProvider).value ?? const <Opportunity>[];
+        ref.watch(listedOpportunitiesProvider).value ?? const <Opportunity>[];
     void add() => context.go('/prospection/recherches/nouvelle');
     return AsyncView(
       value: searches,
@@ -550,7 +550,7 @@ class _SimulationsView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sims = ref.watch(activeSimulationsProvider);
     final opps =
-        ref.watch(opportunitiesProvider).value ?? const <Opportunity>[];
+        ref.watch(listedOpportunitiesProvider).value ?? const <Opportunity>[];
     void add() => openNewSimulation(context, ref);
     return AsyncView(
       value: sims,
