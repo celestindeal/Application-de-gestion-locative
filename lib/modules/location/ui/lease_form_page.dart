@@ -35,6 +35,7 @@ class _LeaseFormPageState extends ConsumerState<LeaseFormPage> {
   final _rent = TextEditingController();
   final _charges = TextEditingController();
   final _deposit = TextEditingController();
+  DateTime? _depositReceivedOn;
   final _dueDay = TextEditingController(text: '1');
   final _paymentDay = TextEditingController(text: '5');
   bool _sendReceipts = true;
@@ -63,6 +64,7 @@ class _LeaseFormPageState extends ConsumerState<LeaseFormPage> {
         _rent.text = Money.toInput(l.rentCents);
         _charges.text = Money.toInput(l.chargesCents);
         _deposit.text = Money.toInput(l.depositCents);
+        _depositReceivedOn = l.depositReceivedOn;
         _dueDay.text = '${l.dueDay}';
         _paymentDay.text = '${l.paymentDay}';
         _sendReceipts = l.sendReceipts;
@@ -102,6 +104,7 @@ class _LeaseFormPageState extends ConsumerState<LeaseFormPage> {
       rentCents: Money.parse(_rent.text) ?? 0,
       chargesCents: Money.parse(_charges.text) ?? 0,
       depositCents: Money.parse(_deposit.text) ?? 0,
+      depositReceivedOn: _depositReceivedOn,
       dueDay: (int.tryParse(_dueDay.text) ?? 1).clamp(1, 31),
       paymentDay: (int.tryParse(_paymentDay.text) ?? 5).clamp(1, 31),
       sendReceipts: _sendReceipts,
@@ -263,7 +266,21 @@ class _LeaseFormPageState extends ConsumerState<LeaseFormPage> {
                       ),
                     ],
                   ),
-                  MoneyField(controller: _deposit, label: 'Dépôt de garantie'),
+                  FieldRow(
+                    children: [
+                      MoneyField(
+                        controller: _deposit,
+                        label: 'Dépôt de garantie',
+                      ),
+                      DateField(
+                        label: 'Dépôt reçu le',
+                        value: _depositReceivedOn,
+                        clearable: true,
+                        onChanged: (d) =>
+                            setState(() => _depositReceivedOn = d),
+                      ),
+                    ],
+                  ),
                   AppSwitch(
                     title: 'Envoyer les quittances par e-mail',
                     subtitle:

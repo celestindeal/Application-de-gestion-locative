@@ -479,6 +479,7 @@ class _ExpenseEditPageState extends ConsumerState<ExpenseEditPage> {
       recurringId: old?.recurringId,
       loanClaim: old?.loanClaim ?? '',
       expectedFile: old?.expectedFile ?? '',
+      openingLineId: old?.openingLineId ?? '',
       legacyType: old?.legacyType ?? '',
       legacyId: old?.legacyId ?? '',
       notes: _notes.text.trim(),
@@ -650,7 +651,10 @@ class _ExpenseEditPageState extends ConsumerState<ExpenseEditPage> {
                       ),
                     )
                   else if (e != null && e.isLocked)
-                    const AppNotice('Dépense comptabilisée : verrouillée.')
+                    const AppNotice(
+                      'Dépense comptabilisée : verrouillée. Pour la corriger, '
+                      'annulez son écriture dans Comptabilité › Écritures.',
+                    )
                   else if (e != null && !e.isComplete)
                     AppNotice(
                       'À compléter : ${e.missing.join(', ')}.',

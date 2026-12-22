@@ -17,6 +17,7 @@
 // - lecture et création : avec la bonne clé ;
 // - modification : avec la bonne clé, et seulement si elle est plus récente
 //   (champ t, en millisecondes) que celle enregistrée : la plus récente gagne ;
+//   Exception : une écriture comptable validée n'est jamais modifiée ;
 // - suppression : jamais depuis l'app. Une suppression est un enregistrement
 //   marqué « supprime », pour qu'elle se propage aux autres appareils.
 
@@ -70,7 +71,8 @@ onBootstrap((e) => {
   donnees.listRule = acces;
   donnees.viewRule = acces;
   donnees.createRule = acces;
-  donnees.updateRule = `${acces} && @request.body.t > t`;
+  // Une écriture comptable validée ne se modifie plus, même avec la clé.
+  donnees.updateRule = `${acces} && @request.body.t > t && type != "ecriture"`;
   donnees.deleteRule = null;
   app.save(donnees);
 

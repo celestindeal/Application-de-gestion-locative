@@ -45,6 +45,10 @@ abstract class SyncRemote {
   /// Envoie un changement. Ne fait rien si le serveur a déjà plus récent.
   Future<void> push(PendingChange change);
 
+  /// Crée un élément qui ne doit pas déjà exister. Faux si un autre appareil
+  /// a pris la place : c'est ce qui rend la numérotation sûre.
+  Future<bool> create(PendingChange change);
+
   /// Éléments modifiés depuis [since] (curseur de l'appel précédent,
   /// null = tout).
   Future<({List<RemoteRecord> records, String? cursor})> pull(String? since);
@@ -174,6 +178,50 @@ class PocketBaseRemote implements SyncRemote, FileRemote {
     } else {
       _fail('Envoi', existing);
     }
+  }
+
+  @override
+  Future<bool> create(PendingChange c) async {
+    final id = remoteId(c.type, c.id);
+    const path = '/api/collections/$_collection/records';
+    Future<bool?> ours() async {
+      final r = await _call(
+        () => _client.get(_uri('$path/$id'), headers: _headers),
+      );
+      if (r.statusCode == 404) return null;
+      if (r.statusCode != 200) _fail('Envoi', r);
+      final server = jsonDecode(r.body) as Map<String, Object?>;
+      return server['appareil'] == device &&
+          (server['t'] as num?)?.toInt() == c.t;
+    }
+
+    http.Response r;
+    try {
+      r = await _call(
+        () => _client.post(
+          _uri(path),
+          headers: _headers,
+          body: jsonEncode({
+            'id': id,
+            'type': c.type.code,
+            'uid': c.id,
+            'data': c.data,
+            'supprime': false,
+            't': c.t,
+            'appareil': device,
+          }),
+        ),
+      );
+    } on SyncException {
+      // Réponse perdue : l'élément est peut-être arrivé quand même.
+      if (await ours() == true) return true;
+      rethrow;
+    }
+    if (r.statusCode == 200) return true;
+    // Refusé : place déjà prise, ou vrai problème.
+    final mine = await ours();
+    if (mine == null) _fail('Envoi', r);
+    return mine;
   }
 
   static const _fileType = 'fichier';

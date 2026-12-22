@@ -157,6 +157,7 @@ class Expense implements Entity {
     this.recurringId,
     this.loanClaim = '',
     this.expectedFile = '',
+    this.openingLineId = '',
     this.legacyType = '',
     this.legacyId = '',
     this.notes = '',
@@ -205,6 +206,10 @@ class Expense implements Entity {
 
   /// Nom de la facture dans le journal importé, pour la retrouver.
   final String expectedFile;
+
+  /// Dette des soldes de départ que ce paiement vient solder : ce n'est alors
+  /// pas une charge de l'année.
+  final String openingLineId;
 
   /// Élément d'origine repris (`charge`, `facture`, `journal`).
   final String legacyType;
@@ -255,6 +260,7 @@ class Expense implements Entity {
     bool clearProject = false,
     PayerKind? payer,
     String? payerName,
+    String? openingLineId,
   }) => Expense(
     id: id,
     companyId: companyId,
@@ -278,6 +284,7 @@ class Expense implements Entity {
     recurringId: recurringId,
     loanClaim: loanClaim,
     expectedFile: expectedFile,
+    openingLineId: openingLineId ?? this.openingLineId,
     legacyType: legacyType,
     legacyId: legacyId,
     notes: notes,
@@ -308,6 +315,7 @@ class Expense implements Entity {
     'recurringId': recurringId,
     'loanClaim': loanClaim,
     'expectedFile': expectedFile,
+    'openingLineId': openingLineId,
     'legacyType': legacyType,
     'legacyId': legacyId,
     'notes': notes,
@@ -343,6 +351,7 @@ class Expense implements Entity {
     recurringId: j['recurringId'] as String?,
     loanClaim: j['loanClaim'] as String? ?? '',
     expectedFile: j['expectedFile'] as String? ?? '',
+    openingLineId: j['openingLineId'] as String? ?? '',
     legacyType: j['legacyType'] as String? ?? '',
     legacyId: j['legacyId'] as String? ?? '',
     notes: j['notes'] as String? ?? '',

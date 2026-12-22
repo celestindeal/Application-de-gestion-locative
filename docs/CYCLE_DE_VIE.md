@@ -118,7 +118,7 @@ en cours d'achat sans piste (créé avant ce changement) reçoit sa piste.
 ## 5. Structure de données à long terme
 
 État actuel (✅) et briques à venir (proposées). Préfixes serveur libres :
-`0q` et suivants. Tout se rattache à l'immeuble, au lot ou à la société, ce
+`0u` et suivants. Tout se rattache à l'immeuble, au lot ou à la société, ce
 qui permet de filtrer partout par périmètre.
 
 ```
@@ -150,7 +150,7 @@ fait ou non).
 - **calendrier fiscal** généré par société selon son régime : 2072 (SCI IR,
   mai), 2044 (nom propre), liasse et acomptes d'IS, CFE (décembre), taxe
   foncière (octobre), AG d'approbation (6 mois après la clôture) ;
-- tâches libres : nouvelle entité `Task` (`0q`) : titre, échéance, fait le,
+- tâches libres : nouvelle entité `Task` (préfixe à prendre) : titre, échéance, fait le,
   `subjectType` / `subjectId`, notes.
 
 Affichage : « À suivre » de l'accueil (déjà en place pour les jalons et les
@@ -163,9 +163,9 @@ l'acte, en jours calendaires. Ensuite : dépendances entre tâches
 
 ### 5.2 Fiscalité
 
-- `FiscalYear` (`0o`) : exercice d'une société (début, fin, régime IR / IS /
+- `FiscalYear` (préfixe à prendre) : exercice d'une société (début, fin, régime IR / IS /
   micro / réel, clôturé ou non). Il borne la compta et les déclarations.
-- `DepreciationPlan` (`0s`) : pour l'IS et le LMNP, répartition du prix
+- `DepreciationPlan` (préfixe à prendre) : pour l'IS et le LMNP, répartition du prix
   (terrain non amortissable, gros œuvre, façade, installations, agencements,
   mobilier) et durée de chaque composant. Calculs purs dans
   `lib/domain/finance/` (comme `tax.dart`).
@@ -180,11 +180,14 @@ l'acte, en jours calendaires. Ensuite : dépendances entre tâches
 
 Partie double sous le capot, saisie simple à l'écran (voir REFONTE §2.6) :
 
-- `JournalEntry` (`0p`) : date, journal, lignes (compte du plan comptable,
-  débit, crédit, immeuble et lot analytiques), **source** (`sourceType` /
-  `sourceId` : loyer, facture, échéance de prêt, acte). Les écritures sont
-  générées par les événements métier, jamais ressaisies.
-- `BankAccount` (`0q`), `BankTransaction` (`0r`) : import CSV/OFX,
+- ✅ `AccountingBook` (`0q`) : réglages et soldes de départ d'une entité (LMNP au
+  réel ou SCI à l'IS ; les autres régimes sont refusés).
+- ✅ `JournalEntry` (`0r` validées, `0s` manuelles au brouillard) : date,
+  journal, lignes (compte, débit, crédit, immeuble et lot), **origine**
+  (dépense, loyer, dépôt, échéance de prêt). Le brouillard est recalculé, jamais
+  stocké ; une écriture validée est numérotée et figée.
+- ✅ `LoanOperation` (`0t`) : échéances réellement prélevées et déblocages.
+- `BankAccount`, `BankTransaction` (préfixes à prendre) : import CSV/OFX,
   rapprochement avec les écritures prévues.
 - À l'acte, `Acquisition` produit l'écriture d'immobilisation (prix, frais).
   Chaque `WorkExpense` payée produit une charge ou une immobilisation selon

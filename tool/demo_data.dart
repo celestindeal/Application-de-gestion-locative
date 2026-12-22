@@ -1,5 +1,8 @@
 import 'package:gestion_locative/data/entity.dart';
 import 'package:gestion_locative/data/providers.dart';
+import 'package:gestion_locative/modules/financement/models/loan_operation.dart';
+import 'package:gestion_locative/modules/comptabilite/models/journal_entry.dart';
+import 'package:gestion_locative/modules/comptabilite/models/accounting_book.dart';
 import 'package:gestion_locative/modules/acquisition/models/acquisition.dart';
 import 'package:gestion_locative/modules/annuaire/models/contact.dart';
 import 'package:gestion_locative/modules/charges/models/charge.dart';
@@ -33,6 +36,7 @@ Future<void> seedDemoData(ProviderContainer container, {DateTime? now}) async {
   final sci = Company(
     id: 'sci',
     name: 'SCI des Lilas',
+    kind: CompanyKind.sciIs,
     address: '1 place du Marché',
     postalCode: '69000',
     city: 'Lyon',
@@ -326,8 +330,8 @@ Future<void> seedDemoData(ProviderContainer container, {DateTime? now}) async {
       supplier: 'Cabinet comptable',
       invoiceDate: day(-12),
       paymentDate: day(-12),
-      totalCents: 49500,
-      lines: [const ExpenseLine(general: true, amountCents: 49500)],
+      totalCents: 48000,
+      lines: [const ExpenseLine(general: true, amountCents: 48000)],
     ),
     for (final (i, d) in [-6, -5].indexed)
       Expense(
@@ -445,6 +449,98 @@ Future<void> seedDemoData(ProviderContainer container, {DateTime? now}) async {
       ],
     ),
   ];
+  final start = DateTime(y);
+  data.addAll([
+    AccountingBook(
+      id: 'sci',
+      regime: BookRegime.sciIs,
+      treasury: TreasuryMode.banque512,
+      startDate: start,
+      openingDone: true,
+      opening: const [
+        OpeningLine(
+          id: 'terrain',
+          account: '211500',
+          label: 'Terrain',
+          debitCents: 8000000,
+          buildingId: 'lilas',
+        ),
+        OpeningLine(
+          id: 'murs',
+          account: '213100',
+          label: 'Bâtiment',
+          debitCents: 34000000,
+          buildingId: 'lilas',
+        ),
+        OpeningLine(
+          id: 'capital',
+          account: '101000',
+          label: 'Capital',
+          creditCents: 9952000,
+        ),
+        OpeningLine(
+          id: 'emprunt',
+          account: '164000',
+          creditCents: 32000000,
+          loanId: 'pret',
+        ),
+        OpeningLine(
+          id: 'honoraires',
+          account: '408100',
+          label: 'Honoraires du comptable',
+          creditCents: 48000,
+        ),
+      ],
+    ),
+    AccountingBook(
+      id: Company.personalId,
+      startDate: start,
+      ownerName: 'Alex Morel',
+      openingDone: true,
+    ),
+    LoanOperation(
+      id: LoanOperation.monthId('pret', DateTime(y, 1, 5)),
+      loanId: 'pret',
+      date: DateTime(y, 1, 5),
+      principalCents: 132000,
+      interestCents: 44000,
+      insuranceCents: 6333,
+    ),
+    JournalEntry(
+      id: JournalEntry.slotId('sci', y, 1),
+      companyId: 'sci',
+      fiscalYear: y,
+      number: 1,
+      journal: JournalCode.od,
+      date: start,
+      label: 'Frais de tenue de compte',
+      origin: EntryOrigin.manuelle,
+      originId: 'frais',
+      lines: const [
+        EntryLine(account: '627000', debitCents: 1200),
+        EntryLine(account: '512000', creditCents: 1200),
+      ],
+    ),
+    JournalEntry(
+      id: 'avance',
+      companyId: Company.personalId,
+      fiscalYear: y,
+      journal: JournalCode.bq,
+      date: start,
+      label: "Remboursement d'une avance",
+      origin: EntryOrigin.manuelle,
+      originId: 'avance',
+      lines: const [
+        EntryLine(
+          account: '467000',
+          debitCents: 12000,
+          auxId: 'camille roy',
+          auxLabel: 'Camille Roy',
+        ),
+        EntryLine(account: '108000', creditCents: 12000),
+      ],
+    ),
+  ]);
   for (final e in data) {
     final type = allEntityTypes.firstWhere((t) => t.store == _store(e));
     await container.read(repositoryProvider(type)).save(e);
@@ -470,5 +566,9 @@ String _store(Entity e) => switch (e) {
   SearchMandate() => searchMandateType.store,
   Opportunity() => opportunityType.store,
   Simulation() => simulationType.store,
+  AccountingBook() => accountingBookType.store,
+  LoanOperation() => loanOperationType.store,
+  JournalEntry(:final isValidated) =>
+    isValidated ? journalEntryType.store : manualEntryType.store,
   _ => throw ArgumentError('$e'),
 };

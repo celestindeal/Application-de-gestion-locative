@@ -18,6 +18,7 @@ class Lease implements Entity {
     this.paymentDay = 5,
     this.sendReceipts = true,
     this.depositCents = 0,
+    this.depositReceivedOn,
     this.notes = '',
     this.durationMonths,
     this.irlQuarter = '',
@@ -59,6 +60,9 @@ class Lease implements Entity {
   /// Envoyer la quittance par e-mail à chaque paiement validé.
   final bool sendReceipts;
   final int depositCents;
+
+  /// Encaissement du dépôt de garantie (null = non renseigné).
+  final DateTime? depositReceivedOn;
   final String notes;
 
   // Clauses du contrat de bail (document généré). Vide = laissé en blanc
@@ -204,6 +208,7 @@ class Lease implements Entity {
     paymentDay: paymentDay ?? this.paymentDay,
     sendReceipts: sendReceipts ?? this.sendReceipts,
     depositCents: depositCents ?? this.depositCents,
+    depositReceivedOn: depositReceivedOn,
     notes: notes ?? this.notes,
     durationMonths: durationMonths,
     irlQuarter: irlQuarter,
@@ -244,6 +249,7 @@ class Lease implements Entity {
     paymentDay: paymentDay,
     sendReceipts: sendReceipts,
     depositCents: depositCents,
+    depositReceivedOn: depositReceivedOn,
     notes: notes,
     durationMonths: durationMonths,
     irlQuarter: irlQuarter,
@@ -274,6 +280,9 @@ class Lease implements Entity {
     'paymentDay': paymentDay,
     'sendReceipts': sendReceipts,
     'depositCents': depositCents,
+    'depositReceivedOn': depositReceivedOn == null
+        ? null
+        : Dates.isoDate(depositReceivedOn!),
     'notes': notes,
     'durationMonths': durationMonths,
     'irlQuarter': irlQuarter,
@@ -304,6 +313,7 @@ class Lease implements Entity {
     paymentDay: (json['paymentDay'] as num?)?.toInt() ?? 5,
     sendReceipts: json['sendReceipts'] as bool? ?? true,
     depositCents: (json['depositCents'] as num?)?.toInt() ?? 0,
+    depositReceivedOn: Dates.tryParseIso(json['depositReceivedOn']),
     notes: json['notes'] as String? ?? '',
     durationMonths: (json['durationMonths'] as num?)?.toInt(),
     irlQuarter: json['irlQuarter'] as String? ?? '',

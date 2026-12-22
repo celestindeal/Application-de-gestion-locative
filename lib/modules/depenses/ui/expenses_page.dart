@@ -365,7 +365,7 @@ class _ChecksTab extends ConsumerWidget {
     final reason = await showDialog<String>(
       context: context,
       builder: (_) =>
-          _ReasonDialog(title: title, label: label, initial: initial),
+          ReasonDialog(title: title, label: label, initial: initial),
     );
     if (reason == null || reason.isEmpty) return;
     await ref
@@ -542,21 +542,23 @@ class _ChecksTab extends ConsumerWidget {
   }
 }
 
-class _ReasonDialog extends StatefulWidget {
-  const _ReasonDialog({
+/// Demande un motif ; rend null si l'utilisateur renonce.
+class ReasonDialog extends StatefulWidget {
+  const ReasonDialog({
+    super.key,
     required this.title,
     required this.label,
-    required this.initial,
+    this.initial = '',
   });
   final String title;
   final String label;
   final String initial;
 
   @override
-  State<_ReasonDialog> createState() => _ReasonDialogState();
+  State<ReasonDialog> createState() => _ReasonDialogState();
 }
 
-class _ReasonDialogState extends State<_ReasonDialog> {
+class _ReasonDialogState extends State<ReasonDialog> {
   late final _reason = TextEditingController(text: widget.initial);
 
   @override

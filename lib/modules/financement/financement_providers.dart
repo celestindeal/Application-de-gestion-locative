@@ -5,8 +5,18 @@ import '../prospection/prospection_providers.dart';
 import '../societes/models/company.dart';
 import '../societes/societes_providers.dart';
 import 'models/loan.dart';
+import 'models/loan_operation.dart';
 
 final loanRepositoryProvider = typedRepository(loanType);
+final loanOperationRepositoryProvider = typedRepository(loanOperationType);
+
+/// Échéances et déblocages réels, du plus ancien au plus récent.
+final loanOperationsProvider = StreamProvider<List<LoanOperation>>(
+  (ref) => ref
+      .watch(loanOperationRepositoryProvider)
+      .watchAll()
+      .map((l) => l..sort((a, b) => a.date.compareTo(b.date))),
+);
 
 /// Emprunts, du plus récent au plus ancien.
 final loansProvider = StreamProvider<List<Loan>>(

@@ -8,6 +8,7 @@ import '../../../domain/finance/loan_math.dart';
 import '../../patrimoine/patrimoine_providers.dart';
 import '../financement_providers.dart';
 import '../models/loan.dart';
+import 'loan_operations_section.dart';
 
 /// Fiche d'un emprunt : chiffres clés et tableau d'amortissement.
 class LoanDetailPage extends ConsumerStatefulWidget {
@@ -108,6 +109,7 @@ class _LoanDetailPageState extends ConsumerState<LoanDetailPage> {
             title: 'Notes',
             child: Text(l.notes, style: context.text.bodyMedium),
           ),
+        LoanOperationsSection(loan: l),
         AppSection(
           title: "Tableau d'amortissement",
           trailing: AppSegments<bool>(

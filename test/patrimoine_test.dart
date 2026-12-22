@@ -5,6 +5,9 @@ import 'package:gestion_locative/data/sembast_repository.dart';
 import 'package:gestion_locative/domain/finance/rentability.dart';
 import 'package:gestion_locative/data/settings_repository.dart';
 import 'package:gestion_locative/data/sync/sync_queue.dart';
+import 'package:gestion_locative/modules/financement/models/loan_operation.dart';
+import 'package:gestion_locative/modules/comptabilite/models/journal_entry.dart';
+import 'package:gestion_locative/modules/comptabilite/models/accounting_book.dart';
 import 'package:gestion_locative/modules/acquisition/models/acquisition.dart';
 import 'package:gestion_locative/modules/annuaire/models/contact.dart';
 import 'package:gestion_locative/modules/charges/models/charge.dart';
@@ -72,6 +75,7 @@ void main() {
         propertyType: Property(id: 'p', name: 'Lot', buildingId: 'b'),
         tenantType: Tenant(id: 't', lastName: 'Durand'),
         leaseType: Lease(
+          depositReceivedOn: DateTime(2025, 2, 3),
           id: 'l',
           propertyId: 'p',
           tenantIds: const ['t'],
@@ -112,6 +116,14 @@ void main() {
           inputs: const RentabilityInputs(priceCents: 25000000),
         ),
         loanType: Loan(
+          bankSchedule: [
+            (
+              date: DateTime(2026, 1, 5),
+              principalCents: 15200,
+              interestCents: 12800,
+              insuranceCents: 1600,
+            ),
+          ],
           id: 'pret',
           label: 'Prêt immeuble',
           bank: 'Banque',
@@ -166,6 +178,7 @@ void main() {
           notes: 'Avis reçu en août',
         ),
         expenseType: Expense(
+          openingLineId: 'dette',
           id: 'dp',
           companyId: 'c',
           supplier: 'Syndic',
@@ -230,6 +243,76 @@ void main() {
           ),
           payer: PayerKind.entite,
           skipped: const ['2026-04-05'],
+        ),
+        accountingBookType: AccountingBook(
+          id: 'co',
+          regime: BookRegime.sciIs,
+          treasury: TreasuryMode.banque512,
+          startDate: DateTime(2026),
+          ownerName: 'Alex',
+          acquisitionFees: AcquisitionFees.charges,
+          openingDone: true,
+          opening: const [
+            OpeningLine(
+              id: 'dette',
+              account: '164000',
+              label: 'Prêt',
+              creditCents: 100,
+              buildingId: 'b',
+              loanId: 'x',
+            ),
+          ],
+        ),
+        journalEntryType: JournalEntry(
+          id: 'ec',
+          companyId: 'co',
+          fiscalYear: 2026,
+          number: 1,
+          journal: JournalCode.ha,
+          date: DateTime(2026, 3, 1),
+          piece: 'F1',
+          label: 'Entretien',
+          origin: EntryOrigin.depense,
+          originId: 'e',
+          note: 'Motif',
+          lines: const [
+            EntryLine(
+              account: '615200',
+              debitCents: 100,
+              buildingId: 'b',
+              propertyId: 'p',
+            ),
+            EntryLine(
+              account: '401000',
+              creditCents: 100,
+              auxId: 'f',
+              auxLabel: 'F',
+              letter: 'e',
+            ),
+          ],
+        ),
+        manualEntryType: JournalEntry(
+          id: 'man',
+          companyId: 'co',
+          fiscalYear: 2026,
+          journal: JournalCode.od,
+          date: DateTime(2026, 3, 1),
+          label: 'Avance',
+          origin: EntryOrigin.manuelle,
+          originId: 'man',
+          lines: const [
+            EntryLine(account: '467000', debitCents: 100),
+            EntryLine(account: '108000', creditCents: 100),
+          ],
+        ),
+        loanOperationType: LoanOperation(
+          id: 'op',
+          loanId: 'x',
+          kind: LoanOperationKind.deblocage,
+          date: DateTime(2026, 3, 1),
+          principalCents: 100000,
+          expenseIds: const ['e'],
+          notes: 'Appel 1',
         ),
         checkDismissalType: CheckDismissal(id: 'al', reason: 'Exonéré'),
         contactType: Contact(

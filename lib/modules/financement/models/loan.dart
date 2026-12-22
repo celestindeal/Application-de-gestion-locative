@@ -4,6 +4,14 @@ import '../../../data/entity_type.dart';
 import '../../../data/sync/sync_queue.dart';
 import '../../../domain/finance/loan_math.dart';
 
+/// Une échéance prévue.
+typedef ExpectedInstallment = ({
+  DateTime date,
+  int principalCents,
+  int interestCents,
+  int insuranceCents,
+});
+
 /// Un emprunt bancaire réel (amortissable, mensualités constantes).
 class Loan implements Entity {
   Loan({
@@ -20,6 +28,7 @@ class Loan implements Entity {
     required this.startDate,
     this.feesCents = 0,
     this.notes = '',
+    this.bankSchedule = const [],
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
@@ -49,7 +58,36 @@ class Loan implements Entity {
   /// Frais de dossier et de garantie.
   final int feesCents;
   final String notes;
+
+  /// Tableau d'amortissement de la banque, prioritaire sur le calcul.
+  final List<ExpectedInstallment> bankSchedule;
   final DateTime createdAt;
+
+  /// Échéances prévues : tableau de la banque s'il est fourni, sinon calcul.
+  List<ExpectedInstallment> get expected => bankSchedule.isNotEmpty
+      ? bankSchedule
+      : [
+          for (final r in math.schedule())
+            (
+              date: dueDate(r.month),
+              principalCents: r.principalCents,
+              interestCents: r.interestCents,
+              insuranceCents: r.insuranceCents,
+            ),
+        ];
+
+  Loan withSchedule(List<ExpectedInstallment> rows) =>
+      Loan.fromJson({...toJson(), 'bankSchedule': _scheduleToJson(rows)});
+
+  static List<Object?> _scheduleToJson(List<ExpectedInstallment> rows) => [
+    for (final r in rows)
+      [
+        Dates.isoDate(r.date),
+        r.principalCents,
+        r.interestCents,
+        r.insuranceCents,
+      ],
+  ];
 
   LoanMath get math => LoanMath(
     principalCents: principalCents,
@@ -74,7 +112,11 @@ class Loan implements Entity {
   }
 
   /// Capital restant dû à la date [at].
-  int remainingAt(DateTime at) => math.remainingAfter(paymentsMadeAt(at));
+  int remainingAt(DateTime at) => bankSchedule.isEmpty
+      ? math.remainingAfter(paymentsMadeAt(at))
+      : bankSchedule
+            .where((r) => !r.date.isAfter(at))
+            .fold(principalCents, (s, r) => s - r.principalCents);
 
   bool isRepaidAt(DateTime at) => paymentsMadeAt(at) >= math.months;
 
@@ -93,6 +135,7 @@ class Loan implements Entity {
     'startDate': Dates.isoDate(startDate),
     'feesCents': feesCents,
     'notes': notes,
+    'bankSchedule': _scheduleToJson(bankSchedule),
     'createdAt': createdAt.toIso8601String(),
   };
 
@@ -110,6 +153,15 @@ class Loan implements Entity {
     startDate: Dates.tryParseIso(j['startDate']) ?? DateTime.now(),
     feesCents: (j['feesCents'] as num?)?.toInt() ?? 0,
     notes: j['notes'] as String? ?? '',
+    bankSchedule: [
+      for (final r in ((j['bankSchedule'] as List?) ?? const []).cast<List>())
+        (
+          date: DateTime.parse(r[0] as String),
+          principalCents: (r[1] as num).toInt(),
+          interestCents: (r[2] as num).toInt(),
+          insuranceCents: (r[3] as num).toInt(),
+        ),
+    ],
     createdAt: Dates.tryParseIso(j['createdAt']),
   );
 }

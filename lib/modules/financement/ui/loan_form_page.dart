@@ -135,6 +135,7 @@ class _LoanFormPageState extends ConsumerState<LoanFormPage> {
     startDate: _start,
     feesCents: Money.parse(_fees.text) ?? 0,
     notes: _notes.text.trim(),
+    bankSchedule: _existing?.bankSchedule ?? const [],
     createdAt: _existing?.createdAt,
   );
 

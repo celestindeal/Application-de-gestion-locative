@@ -98,7 +98,9 @@ Tables créées dans chaque base :
 - `acces` : sert seulement à vérifier la clé.
 
 Règles : lecture et création avec la clé ; modification avec la clé et
-seulement si plus récente ; suppression interdite.
+seulement si plus récente ; suppression interdite. Une écriture comptable
+validée (type `ecriture`) ne se modifie jamais (module 1.1.0 ou plus ; avec un
+module plus ancien, l'app l'interdit seule).
 
 ---
 

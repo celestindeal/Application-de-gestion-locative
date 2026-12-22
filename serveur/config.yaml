@@ -5,7 +5,7 @@
 #   prod : https://<nom_tailscale>.<réseau>.ts.net        (port 443)
 #   test : https://<nom_tailscale>.<réseau>.ts.net:8443   (port 8443)
 name: Gestion locative
-version: "1.0.0"
+version: "1.1.0"
 slug: gestion_locative
 description: Serveur de données de l'app de gestion locative (bases prod et test séparées, partage entre appareils).
 url: https://github.com/celestindeal/Application-de-gestion-locative/tree/test/serveur

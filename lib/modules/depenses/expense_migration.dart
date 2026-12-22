@@ -10,6 +10,7 @@ import 'models/expense_category.dart';
 
 /// Paiement d'une facture depuis son chantier : payée aujourd'hui, ou pas.
 Expense withPayment(Expense e, {required bool paid, DateTime? today}) {
+  if (e.isLocked) return e;
   final d = today ?? DateTime.now();
   final next = paid
       ? e.copyWith(paymentDate: DateTime(d.year, d.month, d.day))

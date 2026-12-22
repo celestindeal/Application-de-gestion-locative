@@ -76,8 +76,8 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   classe (store, `SyncType(code, préfixe)`), ajoutée à `allEntityTypes`
   (`lib/modules/entities.dart`). Stockage, synchro et sauvegarde JSON sont alors
   automatiques. Préfixe serveur des nouveaux types : chiffre + lettre ; pris :
-  `0a` à `0p` (voir `allEntityTypes`) et `0z` (morceaux de fichiers), prochain
-  libre `0q`.
+  `0a` à `0t` (voir `allEntityTypes`) et `0z` (morceaux de fichiers), prochain
+  libre `0u`.
   Ajouter un échantillon dans `test/patrimoine_test.dart` (aller-retour JSON).
   Ne jamais changer un store, un code ou un préfixe existant.
 - Provider typé d'un repository : `final xRepositoryProvider = typedRepository(xType);`.
@@ -110,6 +110,23 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   conservés) ; une dépense reprise ou importée s'annule, ne se supprime pas.
   Seuils fiscaux : table datée `domain/compta/fiscal_rules.dart`, jamais en dur.
   Une règle fiscale non prévue bloque avec un message, on ne l'invente pas.
+- **Comptabilité** (`lib/modules/comptabilite/`) : le **brouillard** n'est jamais
+  stocké, il est recalculé depuis les sources par `buildLedger`
+  (`logic/ledger_build.dart`, Dart pur : dépenses, loyers, dépôts, emprunts,
+  soldes de départ). Seules les écritures **validées** sont stockées
+  (`JournalEntry`, type `ecriture`, `appendOnly` : ni modification ni
+  suppression ; `check` refuse une écriture déséquilibrée à l'enregistrement).
+  Valider et annuler passent par `LedgerService` et exigent le serveur : le
+  numéro donne un identifiant fixe (`slotId`) que le serveur ne crée qu'une
+  fois, donc numérotation continue même à deux appareils. On corrige par
+  contre-passation. Un cas non couvert devient un `LedgerIssue` (onglet
+  *À traiter*), jamais une écriture supposée ; l'app propose, l'utilisateur
+  décide. Plan de comptes : `domain/compta/accounts.dart`. Réglages et soldes de
+  départ : `AccountingBook` (id = société). Une dépense qui règle une dette de
+  départ porte `Expense.openingLineId`.
+- **Échéances réelles** des prêts : `LoanOperation` (une par prêt et par mois,
+  id fixe `monthId`) ; la compta n'utilise qu'elles, jamais le tableau
+  théorique (`Loan.expected`, celui de la banque s'il est collé).
 - **Justificatifs** : `FileStore` (`lib/data/files/`, base IndexedDB à part),
   envoyés par morceaux au serveur après la synchro (type `fichier`, jamais
   relu par la synchro). La sauvegarde JSON ne contient pas les fichiers.

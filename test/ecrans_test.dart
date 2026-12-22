@@ -73,6 +73,18 @@ const _routes = [
   '/emprunts',
   '/emprunts/pret',
   '/emprunts/pret/modifier',
+  '/comptabilite',
+  '/comptabilite/sci',
+  '/comptabilite/sci?onglet=traiter',
+  '/comptabilite/sci?onglet=ecritures',
+  '/comptabilite/sci?onglet=comptes',
+  '/comptabilite/sci/reglages',
+  '/comptabilite/sci/ouverture',
+  '/comptabilite/sci/ecriture',
+  '/comptabilite/sci/compte/512000',
+  '/comptabilite/00000000-0000-4000-8000-000000000001',
+  '/comptabilite/00000000-0000-4000-8000-000000000001/ouverture',
+  '/comptabilite/00000000-0000-4000-8000-000000000001/ecriture?modifier=avance',
   '/societes',
   '/societes/sci',
   '/annuaire',
@@ -155,6 +167,7 @@ void main() {
             ('carte', find.byType(Card)),
             ('bouton flottant', find.byType(FloatingActionButton)),
             ('introuvable', find.textContaining('introuvable')),
+            ('régime non géré', find.text('Régime non géré')),
           ]) {
             if (finder.evaluate().isNotEmpty) problems.add('$route : $label');
           }

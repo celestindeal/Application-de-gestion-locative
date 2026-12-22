@@ -1,3 +1,6 @@
+import 'comptabilite/models/accounting_book.dart';
+import 'comptabilite/models/journal_entry.dart';
+import 'financement/models/loan_operation.dart';
 import '../data/entity_type.dart';
 import 'acquisition/models/acquisition.dart';
 import 'annuaire/models/contact.dart';
@@ -45,4 +48,8 @@ const allEntityTypes = <EntityType>[
   receiptType,
   recurringExpenseType,
   checkDismissalType,
+  accountingBookType,
+  journalEntryType,
+  manualEntryType,
+  loanOperationType,
 ];

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../settings_repository.dart';
+import '../entity.dart';
 import 'sync_config.dart';
 import 'sync_queue.dart';
 import 'sync_remote.dart';
@@ -154,6 +155,50 @@ class SyncService {
     }
   }
 
+  /// Échange complet avec le serveur, sans quoi une [SyncException] est levée :
+  /// à faire avant toute opération qui exige des données à jour.
+  Future<void> syncOrThrow() async {
+    while (_running) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    await syncNow();
+    switch (_current.state) {
+      case SyncState.ok:
+        return;
+      case SyncState.disabled:
+        throw const SyncException(
+          'Activez la synchronisation (Paramètres) : valider demande une '
+          'connexion au serveur.',
+        );
+      case SyncState.offline:
+        throw const SyncException(
+          'Pas de connexion au serveur : la validation attendra.',
+          offline: true,
+        );
+      case SyncState.error || SyncState.syncing:
+        throw SyncException(_current.message ?? 'Synchronisation impossible.');
+    }
+  }
+
+  /// Crée directement sur le serveur un élément figé, puis ici. Faux si un
+  /// autre appareil a déjà pris cet identifiant.
+  Future<bool> createOnServer(SyncType type, Entity entity) async {
+    final repository = repositories[type]!;
+    final problem = repository.problemOf(entity);
+    if (problem != null) throw RefusedException(problem);
+    final remote = remoteFactory(await config.get());
+    final created = await remote.create(
+      PendingChange(
+        type: type,
+        id: entity.id,
+        t: SyncQueue.now(),
+        data: entity.toJson(),
+      ),
+    );
+    if (created) await repository.applyRemote(entity.id, entity.toJson());
+    return created;
+  }
+
   Future<void> _push(SyncRemote remote) async {
     for (final change in await queue.pending()) {
       await remote.push(change);
@@ -165,7 +210,12 @@ class SyncService {
     final result = await remote.pull(cfg.cursor);
     for (final r in result.records) {
       // Déjà présent ici, sauf si on relit tout.
-      if (r.device == cfg.deviceId && !_rereading) continue;
+      // (Un élément figé est relu : sa création a pu réussir sans réponse.)
+      if (r.device == cfg.deviceId &&
+          !_rereading &&
+          !(repositories[r.type]?.appendOnly ?? false)) {
+        continue;
+      }
       await _apply(r);
     }
     final latest = await config.get();

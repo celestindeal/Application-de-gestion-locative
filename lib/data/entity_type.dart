@@ -17,6 +17,8 @@ class EntityType<T extends Entity> {
     required this.sync,
     required this.fromJson,
     required this.label,
+    this.appendOnly = false,
+    this.check,
   });
 
   /// Nom du store Sembast, et clé dans le fichier de sauvegarde.
@@ -31,6 +33,12 @@ class EntityType<T extends Entity> {
   /// Libellé pour l'interface (« Immeubles »…).
   final String label;
 
+  /// Éléments ajoutés une fois pour toutes : ni modifiés ni supprimés.
+  final bool appendOnly;
+
+  /// Contrôle fait à l'enregistrement : renvoie le motif de refus, ou null.
+  final String? Function(T)? check;
+
   /// Décode une liste (le type d'exécution est bien `List<T>`, ce qu'exige
   /// `Repository<T>.replaceAll`).
   List<T> decodeAll(Iterable<Map<String, Object?>> items) =>
@@ -41,6 +49,8 @@ class EntityType<T extends Entity> {
         SembastRepository<T>(db, store, fromJson),
         queue,
         sync,
+        appendOnly: appendOnly,
+        check: check,
       );
 
   @override

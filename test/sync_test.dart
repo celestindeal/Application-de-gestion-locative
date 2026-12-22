@@ -58,6 +58,14 @@ class FakeRemote implements SyncRemote {
   }
 
   @override
+  Future<bool> create(PendingChange c) async {
+    _check();
+    if (server.records.containsKey(remoteId(c.type, c.id))) return false;
+    await push(c);
+    return true;
+  }
+
+  @override
   Future<({List<RemoteRecord> records, String? cursor})> pull(
     String? since,
   ) async {
