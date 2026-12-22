@@ -34,7 +34,7 @@ class AnnualData {
   final List<JournalEntry> entries;
   final Map<String, String> placeNames;
 
-  /// Null pour une SCI à l'IS (calcul à venir).
+  /// Null pour une SCI à l'IS : voir [sci].
   final FiscalYear? fiscal;
 
   /// Motifs donnés par l'utilisateur, par point de contrôle.
@@ -51,9 +51,10 @@ class AnnualData {
   DateTime get end => fiscalYearEnd(year, sources.company.fiscalYearEndMonth);
   String place(String? id) =>
       id == null ? 'Frais généraux' : placeNames[id] ?? 'Immeuble supprimé';
-  late final TaxReturn? taxReturn = fiscal == null
+  SciYear? get sci => build.sciYears[year];
+  late final TaxReturn? taxReturn = fiscal == null && sci == null
       ? null
-      : buildTaxReturn(sources, fiscal!, entries);
+      : buildTaxReturn(sources, entries, year, lmnp: fiscal, sci: sci);
 }
 
 /// Points de contrôle acceptés pour l'exercice, avec leur motif : on refait les
@@ -216,6 +217,25 @@ List<(String, int)> fiscalSteps(FiscalYear f) {
   ];
 }
 
+/// Du résultat comptable à l'impôt sur les sociétés.
+List<(String, int)> sciSteps(SciYear f) {
+  final i = f.input;
+  final r = f.result;
+  return [
+    ('Résultat avant impôt', i.resultCents),
+    if (f.excessInterestCents != 0)
+      ("Intérêts d'associés non déductibles", f.excessInterestCents),
+    for (final a in f.adjustments) (a.label, a.cents),
+    ('Résultat fiscal', r.beforeDeficitsCents),
+    if (r.usedDeficitCents != 0)
+      ('Anciens déficits utilisés', -r.usedDeficitCents),
+    ('Base imposable', r.baseCents),
+    if (r.reduced) ('Dont au taux réduit', r.reducedBaseCents),
+    ('Impôt sur les sociétés', r.taxCents),
+    ("Déficit de l'année, à reporter", r.newDeficitCents),
+  ];
+}
+
 /// États de l'exercice en PDF.
 Report annualReport(AnnualData d) {
   final c = d.sources.company;
@@ -265,6 +285,8 @@ Report annualReport(AnnualData d) {
   debts.add(['', "Résultat de l'exercice", m(net)]);
   debtTotal += net;
   final f = d.fiscal;
+  final tax = d.sci;
+  final partners = auxiliaryBalances(d.entries, Accounts.partners);
   final ret = d.taxReturn;
   final loans = loanSplit(d.sources, d.entries, d.year);
   final treasury = treasuryByPlace(d.entries);
@@ -282,6 +304,7 @@ Report annualReport(AnnualData d) {
     coverKpis: [
       RKpi('Loyers et charges', m(result.total.incomeCents)),
       RKpi('Résultat comptable', m(net)),
+      if (tax != null) RKpi('Impôt', m(tax.result.taxCents)),
       if (f != null) RKpi('Bénéfice imposable', m(f.result.taxableCents)),
       if (f != null && f.result.newDeficitCents > 0)
         RKpi('Déficit à reporter', m(f.result.newDeficitCents)),
@@ -399,6 +422,36 @@ Report annualReport(AnnualData d) {
           ),
         for (final b in f.blockers)
           RCallout('${b.title}. ${b.message}', tone: RTone.negative),
+      ],
+      if (tax != null) ...[
+        const RSection('Impôt sur les sociétés'),
+        RFacts([
+          for (final (label, cents) in sciSteps(tax)) (label, m(cents)),
+          ('Reste à payer', m(tax.dueCents)),
+        ]),
+        for (final b in tax.blockers)
+          RCallout('${b.title}. ${b.message}', tone: RTone.negative),
+        if (tax.rentTax.isNotEmpty) ...[
+          const RSub('Contribution sur les revenus locatifs'),
+          ...table(
+            const ['Immeuble', 'Loyers encaissés', 'Contribution', ''],
+            [
+              for (final l in tax.rentTax)
+                [d.place(l.buildingId), m(l.rentCents), m(l.taxCents), l.note],
+            ],
+            numeric: const {1, 2},
+          ),
+        ],
+        if (partners.isNotEmpty) ...[
+          const RSection('Comptes courants des associés'),
+          ...table(
+            const ['Associé', 'La société lui doit'],
+            [
+              for (final p in partners.values) [p.label, m(-p.cents)],
+            ],
+            numeric: const {1},
+          ),
+        ],
       ],
       if (ret != null) ...[
         const RSection('Liasse préparatoire'),

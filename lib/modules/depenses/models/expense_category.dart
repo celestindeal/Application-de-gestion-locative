@@ -157,7 +157,17 @@ enum ExpenseCategory {
     'Impôts sur les revenus',
     '108000',
     AppIcons.charges,
-    accountSci: '695000',
+    accountSci: '444000',
+    nature: ExpenseNature.horsResultat,
+    group: ChargeCategory.impot,
+  ),
+
+  /// Payée à l'État : la charge vient du calcul de fin d'année.
+  crl(
+    'Contribution sur les revenus locatifs (SCI)',
+    '635800',
+    AppIcons.charges,
+    accountSci: '447000',
     nature: ExpenseNature.horsResultat,
     group: ChargeCategory.impot,
   ),

@@ -153,7 +153,10 @@ List<LedgerIssue> closingChecks(LedgerSources s, LedgerBuild b, int year) {
       route: '/location',
     );
   }
-  final waiting = FiscalRules.awaiting(end);
+  final waiting = [
+    for (final r in FiscalRules.awaiting(end))
+      if (FiscalRules.concerns(r.code, sci: s.book.isSci)) r,
+  ];
   if (waiting.isNotEmpty) {
     add(
       'regles-attente',
@@ -169,11 +172,20 @@ List<LedgerIssue> closingChecks(LedgerSources s, LedgerBuild b, int year) {
       'Cochez leur vérification avant de clôturer.',
     );
   }
-  if (s.book.isSci) {
+  final tax = b.sciYears[year];
+  if (tax != null) out.addAll(tax.blockers);
+  // Le résultat de l'an passé attend encore la décision des associés.
+  if (s.book.isSci &&
+      [
+        Accounts.profit,
+        Accounts.loss,
+      ].any((account) => balance(account) != 0)) {
     add(
-      'is',
-      "Impôt sur les sociétés pas encore calculé par l'application",
-      'La clôture définitive de la SCI viendra avec ce calcul (lot 5).',
+      'affectation:${year - 1}',
+      'Résultat ${year - 1} à affecter',
+      "Notez la décision de l'assemblée annuelle : réserves, dividendes ou "
+          'report à nouveau.',
+      route: '$base/fiscal?annee=${year - 1}&onglet=associes',
     );
   }
 

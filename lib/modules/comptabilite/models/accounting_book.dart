@@ -100,6 +100,32 @@ class OpeningLine {
   );
 }
 
+/// Associé d'une société. Son compte courant porte le même nom.
+class Partner {
+  const Partner({
+    required this.name,
+    required this.shares,
+    this.isPerson = true,
+  });
+  final String name;
+  final int shares;
+
+  /// Personne physique (et non une autre société).
+  final bool isPerson;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'shares': shares,
+    'isPerson': isPerson,
+  };
+
+  factory Partner.fromJson(Map<String, Object?> j) => Partner(
+    name: j['name'] as String? ?? '',
+    shares: (j['shares'] as num?)?.toInt() ?? 0,
+    isPerson: j['isPerson'] as bool? ?? true,
+  );
+}
+
 /// Comptabilité d'une entité : régime, début, soldes de départ. Son
 /// identifiant est celui de la société.
 class AccountingBook implements Entity {
@@ -115,6 +141,9 @@ class AccountingBook implements Entity {
     this.household = '',
     this.deferred = const [],
     this.deficits = const [],
+    this.partners = const [],
+    this.capitalPaidUp,
+    this.rentTaxExemptions = const {},
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
@@ -141,7 +170,25 @@ class AccountingBook implements Entity {
   /// Reports fiscaux au départ : amortissements différés et déficits.
   final List<TaxStock> deferred;
   final List<TaxStock> deficits;
+
+  /// SCI : associés, et capital entièrement versé (null : à renseigner).
+  final List<Partner> partners;
+  final bool? capitalPaidUp;
+
+  /// SCI : immeubles exonérés de contribution sur les revenus locatifs, avec
+  /// leur motif.
+  final Map<String, String> rentTaxExemptions;
   final DateTime createdAt;
+
+  /// Part du capital détenue par des personnes, en centièmes de pour cent.
+  int? get individualsShare {
+    final all = partners.fold(0, (t, p) => t + p.shares);
+    if (all <= 0) return null;
+    final people = partners
+        .where((p) => p.isPerson)
+        .fold(0, (t, p) => t + p.shares);
+    return people * 10000 ~/ all;
+  }
 
   bool get isSci => regime == BookRegime.sciIs;
   int get openingDebit => opening.fold(0, (s, l) => s + l.debitCents);
@@ -161,6 +208,9 @@ class AccountingBook implements Entity {
         household: household,
         deferred: deferred,
         deficits: deficits,
+        partners: partners,
+        capitalPaidUp: capitalPaidUp,
+        rentTaxExemptions: rentTaxExemptions,
         createdAt: createdAt,
       );
 
@@ -177,6 +227,9 @@ class AccountingBook implements Entity {
     'household': household,
     'deferred': deferred.map((s) => s.toJson()).toList(),
     'deficits': deficits.map((s) => s.toJson()).toList(),
+    'partners': partners.map((p) => p.toJson()).toList(),
+    'capitalPaidUp': capitalPaidUp,
+    'rentTaxExemptions': rentTaxExemptions,
     'createdAt': createdAt.toIso8601String(),
   };
 
@@ -203,6 +256,13 @@ class AccountingBook implements Entity {
     household: j['household'] as String? ?? '',
     deferred: _stocks(j['deferred']),
     deficits: _stocks(j['deficits']),
+    partners: [
+      for (final p in (j['partners'] as List?) ?? const [])
+        Partner.fromJson((p as Map).cast<String, Object?>()),
+    ],
+    capitalPaidUp: j['capitalPaidUp'] as bool?,
+    rentTaxExemptions: ((j['rentTaxExemptions'] as Map?) ?? const {})
+        .cast<String, String>(),
     createdAt: Dates.tryParseIso(j['createdAt']),
   );
 }

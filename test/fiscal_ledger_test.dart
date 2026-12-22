@@ -288,7 +288,12 @@ void main() {
   test('liasse : bilan équilibré, chaque compte dans une case', () {
     final s = _sources();
     final b = buildLedger(s);
-    final r = buildTaxReturn(s, _fiscal(s), yearEntries(s, b, 2025));
+    final r = buildTaxReturn(
+      s,
+      yearEntries(s, b, 2025),
+      2025,
+      lmnp: _fiscal(s),
+    );
     expect(r.unplaced, isEmpty);
     expect(r['actifBrut'] - r['actifAmort'], r['passif']);
     expect(r['brut'], 10000000);
@@ -318,8 +323,9 @@ void main() {
     final s = _sources(manual: [_entry('x', '471000', 1000)]);
     final r = buildTaxReturn(
       s,
-      _fiscal(s),
       yearEntries(s, buildLedger(s), 2025),
+      2025,
+      lmnp: _fiscal(s),
     );
     expect(r.unplaced.single.account, '471000');
   });

@@ -10,6 +10,7 @@ import '../../../core/platform/file_io.dart';
 import '../../../core/ui/ui.dart';
 import '../../../data/providers.dart';
 import '../../../domain/compta/fiscal_rules.dart';
+import '../../../domain/compta/is_tax.dart';
 import '../../../domain/compta/lmnp_tax.dart';
 import '../../../domain/compta/tax_forms.dart';
 import '../../depenses/depenses_providers.dart';
@@ -25,8 +26,10 @@ import '../logic/fiscal_build.dart';
 import '../logic/ledger_build.dart';
 import '../logic/tax_return.dart';
 import '../models/fiscal_closing.dart';
+import 'sci_tabs.dart';
 
 const _tabs = ['resultat', 'declaration', 'exports'];
+const _sciTabs = ['resultat', 'associes', 'declaration', 'exports'];
 
 /// Résultat fiscal, aide à la déclaration et dossier annuel d'un exercice.
 class FiscalPage extends ConsumerWidget {
@@ -72,10 +75,12 @@ class FiscalPage extends ConsumerWidget {
           x.id: x.reason,
       },
     );
-    final index = _tabs.indexOf(tab ?? '');
+    final sci = data.sci;
+    final tabs = sci == null ? _tabs : _sciTabs;
+    final index = tabs.indexOf(tab ?? '');
     return DefaultTabController(
       key: ValueKey(tab),
-      length: _tabs.length,
+      length: tabs.length,
       initialIndex: index < 0 ? 0 : index,
       child: PageScaffold(
         title: 'Impôt et déclaration $picked',
@@ -95,33 +100,31 @@ class FiscalPage extends ConsumerWidget {
             '${tab == null ? '' : '&onglet=$tab'}',
           ),
         ),
-        tabs: const ['Résultat fiscal', 'Déclaration', 'Dossier annuel'],
+        tabs: [
+          'Résultat fiscal',
+          if (sci != null) 'Associés',
+          'Déclaration',
+          'Dossier annuel',
+        ],
         body: TabBarView(
           children: [
-            fiscal == null
-                ? const _SciNotice()
-                : _ResultTab(data: data, fiscal: fiscal),
-            fiscal == null
-                ? const _SciNotice()
-                : _DeclarationTab(data: data, taxReturn: data.taxReturn!),
+            if (sci != null) ...[
+              SciResultTab(data: data, sci: sci),
+              PartnersTab(data: data, sci: sci),
+            ] else if (fiscal != null)
+              _ResultTab(data: data, fiscal: fiscal)
+            else
+              const AppLoading(),
+            if (data.taxReturn case final t?)
+              _DeclarationTab(data: data, taxReturn: t)
+            else
+              const AppLoading(),
             _ExportsTab(data: data),
           ],
         ),
       ),
     );
   }
-}
-
-class _SciNotice extends StatelessWidget {
-  const _SciNotice();
-  @override
-  Widget build(BuildContext context) => const EmptyState(
-    icon: AppIcons.simulation,
-    title: "Impôt sur les sociétés pas encore calculé",
-    message:
-        "Le calcul de l'IS et la liasse 2065 viendront avec le lot 5. Le "
-        'dossier annuel, lui, est déjà disponible.',
-  );
 }
 
 class _ResultTab extends ConsumerWidget {
@@ -522,9 +525,17 @@ class _DeclarationTab extends StatelessWidget {
     final filing = data.year + 1;
     String value(FiscalRule r) => switch (r.code) {
       FiscalRules.premisesMaxRate ||
-      FiscalRules.socialRate => '${_decimal(r.value)} %',
+      FiscalRules.socialRate ||
+      FiscalRules.reducedRate ||
+      FiscalRules.normalRate ||
+      FiscalRules.reducedShare ||
+      FiscalRules.deficitShare ||
+      FiscalRules.rentTaxRate ||
+      FiscalRules.dividendTax => '${_decimal(r.value)} %',
       FiscalRules.deferralAllowed => r.value == 1 ? 'oui' : 'non',
-      FiscalRules.deficitYears || FiscalRules.deferralEnd => '${r.value}',
+      FiscalRules.deficitYears ||
+      FiscalRules.deferralEnd ||
+      FiscalRules.rentTaxAge => '${r.value}',
       _ => Money.format(r.value),
     };
     return PageContent(
@@ -567,7 +578,13 @@ class _DeclarationTab extends StatelessWidget {
                 'placer avec un comptable.',
                 blocking: true,
               ),
-            if (t['deficitsUtilises'] != 0)
+            if (data.sci != null)
+              const AppNotice(
+                'Formulaires 2065 et 2572 : les montants sont donnés sans '
+                'numéro de case, à vérifier sur le formulaire en ligne.',
+                tone: AppTone.warn,
+              ),
+            if (data.sci == null && t['deficitsUtilises'] != 0)
               const AppNotice(
                 'Case 360 : vos anciens déficits se déclarent aussi sur la '
                 '2042-C-PRO. Faites confirmer où les porter, pour ne pas les '
@@ -582,17 +599,43 @@ class _DeclarationTab extends StatelessWidget {
             columns: const ['', 'Date'],
             rows: [
               [
-                const AppCell('Liasse 2031 et 2033, en ligne'),
+                AppCell(
+                  'Liasse ${data.sci == null ? '2031' : '2065'} et 2033, '
+                  'en ligne',
+                ),
                 AppCell(
                   data.end.month == 12
                       ? Dates.day(taxReturnDeadline(filing))
                       : 'à vérifier',
                 ),
               ],
-              const [
-                AppCell('Déclaration de revenus 2042-C-PRO'),
-                AppCell('mai ou juin, selon le département'),
-              ],
+              if (data.sci case final sci?) ...[
+                [
+                  AppCell(
+                    "Solde de l'impôt (2572) : "
+                    '${Money.format(sci.dueCents)}',
+                  ),
+                  AppCell(
+                    data.end.month == 12
+                        ? Dates.day(DateTime(filing, 5, 15))
+                        : 'à vérifier',
+                  ),
+                ],
+                if (data.end.month == 12)
+                  for (final x in isInstalments(sci.result.taxCents, filing))
+                    [
+                      AppCell("Acompte d'impôt : ${Money.format(x.cents)}"),
+                      AppCell(Dates.day(x.date)),
+                    ],
+                const [
+                  AppCell('Assemblée annuelle des associés'),
+                  AppCell('date fixée par vos statuts'),
+                ],
+              ] else
+                const [
+                  AppCell('Déclaration de revenus 2042-C-PRO'),
+                  AppCell('mai ou juin, selon le département'),
+                ],
               const [
                 AppCell('Taxe foncière'),
                 AppCell("mi-octobre, voir l'avis"),
@@ -634,7 +677,10 @@ class _DeclarationTab extends StatelessWidget {
           child: AppDataTable(
             columns: const ['', 'Valeur', 'Source', 'Vérifiée le', 'Statut'],
             rows: [
-              for (final r in FiscalRules.onDay(data.end))
+              for (final r in FiscalRules.onDay(
+                data.end,
+                sci: data.sci != null,
+              ))
                 [
                   AppCell(FiscalRules.labels[r.code] ?? r.code),
                   AppCell(value(r)),

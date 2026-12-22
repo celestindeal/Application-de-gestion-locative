@@ -232,11 +232,25 @@ class ClosingPage extends ConsumerWidget {
             issues(7),
           ]),
           step(8, 'Résultat fiscal', [
-            if (fiscal == null)
-              const AppHint(
-                "Impôt sur les sociétés et liasse : pas encore dans l'application.",
-              )
-            else
+            if (ledger.build.sciYears[year] case final tax?)
+              AppListRow(
+                first: true,
+                icon: AppIcons.simulation,
+                title: tax.result.newDeficitCents > 0
+                    ? 'Déficit à reporter'
+                    : 'Impôt sur les sociétés',
+                subtitle: 'Voir le calcul et la déclaration',
+                trailing: AmountText(
+                  Money.format(
+                    tax.result.newDeficitCents > 0
+                        ? tax.result.newDeficitCents
+                        : tax.result.taxCents,
+                  ),
+                ),
+                onTap: () =>
+                    context.go('/comptabilite/$companyId/fiscal?annee=$year'),
+              ),
+            if (fiscal != null)
               AppListRow(
                 first: true,
                 icon: AppIcons.simulation,
@@ -294,7 +308,7 @@ int closingStep(LedgerIssue i) {
   if (any(['amortir:', 'immo', 'amortissements:', 'chantier:', 'dotation:'])) {
     return 7;
   }
-  if (any(['fiscal:', 'is'])) return 8;
+  if (any(['fiscal:', 'affectation:'])) return 8;
   if (any([
         'a-completer',
         'depense:',

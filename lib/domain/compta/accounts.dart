@@ -31,12 +31,24 @@ abstract final class Accounts {
   /// remplacé 675 et 775).
   static const assetsSoldValue = '657000';
   static const assetsSoldPrice = '757000';
+  static const incomeTax = '695000';
+  static const incomeTaxDue = '444000';
+  static const rentTax = '635800';
+  static const otherTaxesDue = '447000';
+  static const partnerInterest = '661500';
+  static const dividends = '457000';
+  static const reserves = '106800';
+  static const profit = '120000';
+  static const loss = '129000';
+  static const retained = '110000';
+  static const retainedLoss = '119000';
   static const rent = '706100';
   static const rentCharges = '706200';
 
   static const all = [
     Account(capital, 'Capital'),
     Account(owner, "Compte de l'exploitant", AccountUse.lmnp),
+    Account(reserves, 'Réserves', AccountUse.sci),
     Account('110000', 'Report à nouveau (créditeur)', AccountUse.sci),
     Account('119000', 'Report à nouveau (débiteur)', AccountUse.sci),
     Account('120000', "Résultat de l'exercice (bénéfice)"),
@@ -58,6 +70,7 @@ abstract final class Accounts {
     Account(tenants, 'Locataires'),
     Account('418100', 'Locataires, produits à recevoir'),
     Account('444000', 'Impôt sur les sociétés', AccountUse.sci),
+    Account(otherTaxesDue, 'Autres impôts à payer', AccountUse.sci),
     Account(partners, "Comptes courants d'associés", AccountUse.sci),
     Account('457000', 'Dividendes à payer', AccountUse.sci),
     Account(otherDebts, 'Autres créditeurs et débiteurs'),

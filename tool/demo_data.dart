@@ -460,6 +460,11 @@ Future<void> seedDemoData(ProviderContainer container, {DateTime? now}) async {
       treasury: TreasuryMode.banque512,
       startDate: start,
       openingDone: true,
+      capitalPaidUp: true,
+      partners: const [
+        Partner(name: 'Alex Morel', shares: 60),
+        Partner(name: 'Dominique Morel', shares: 40),
+      ],
       opening: const [
         OpeningLine(
           id: 'terrain',
@@ -583,7 +588,15 @@ Future<void> seedDemoData(ProviderContainer container, {DateTime? now}) async {
       years: 50,
       openingLineId: 'murs',
     ),
-    FiscalClosing(companyId: 'sci', year: y),
+    FiscalClosing(
+      companyId: 'sci',
+      year: y,
+      partnerRate: 300,
+      partnerMaxRate: 400,
+      taxAdjustments: const [
+        TaxAdjustment(label: 'Majoration de retard', cents: 4500),
+      ],
+    ),
     Expense(
       id: 'chantier',
       companyId: 'sci',

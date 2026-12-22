@@ -2,6 +2,8 @@ import '../../../core/format.dart';
 import '../../../domain/compta/accounts.dart';
 import '../../../domain/compta/allocation.dart';
 import '../../../domain/compta/depreciation.dart';
+import '../../../domain/compta/is_tax.dart';
+import '../../../domain/compta/lmnp_tax.dart';
 import '../../depenses/logic/text_match.dart';
 import '../../depenses/models/expense.dart';
 import '../../depenses/models/expense_category.dart';
@@ -20,6 +22,7 @@ import '../models/journal_entry.dart';
 import 'ledger_reports.dart';
 
 part 'closing_build.dart';
+part 'sci_build.dart';
 
 /// Tout ce dont la comptabilité d'une entité a besoin.
 class LedgerSources {
@@ -152,6 +155,7 @@ class LedgerBuild {
     this.items = const [],
     this.capital = const [],
     this.closedYears = const {},
+    this.sciYears = const {},
   });
 
   /// Écritures au brouillard, dans l'ordre où elles seront numérotées.
@@ -165,6 +169,9 @@ class LedgerBuild {
   /// Dépenses immobilisées qui attendent leur mise en service.
   final List<CapitalLine> capital;
   final Set<int> closedYears;
+
+  /// SCI : impôt de chaque exercice.
+  final Map<int, SciYear> sciYears;
 }
 
 /// Exercice d'une date : l'année de sa clôture.
@@ -197,6 +204,10 @@ class _Builder {
   final items = <ClosingItem>[];
   final capital = <CapitalLine>[];
   final _previews = <JournalEntry>[];
+  final sciYears = <int, SciYear>{};
+
+  /// Loyers encaissés hors charges, par exercice et par immeuble.
+  final _rentReceived = <(int, String?), int>{};
   late final _closed = closedYears(s.validated, s.company.id);
   late final _closings = [
     for (final c in s.closings)
@@ -328,6 +339,10 @@ class _Builder {
     for (final m in s.manual) {
       if (m.companyId == s.company.id) _all.add(m);
     }
+    if (sci) {
+      _allocations();
+      _companyTaxes();
+    }
     final drafts = _pending();
     if (sci) _partners(drafts);
     return LedgerBuild(
@@ -337,6 +352,7 @@ class _Builder {
       items: items,
       capital: capital,
       closedYears: _closed,
+      sciYears: sciYears,
     );
   }
 
@@ -389,6 +405,8 @@ class _Builder {
       EntryOrigin.miseEnService => 3,
       EntryOrigin.dotation || EntryOrigin.regularisation => 4,
       EntryOrigin.sortie => 5,
+      EntryOrigin.crl || EntryOrigin.interetsAssocies => 6,
+      EntryOrigin.impot => 7,
       _ => 2,
     };
     final drafts = <JournalEntry>[];
@@ -746,9 +764,10 @@ class _Builder {
             'comptable.',
           );
         }
-        if (sci && c == ExpenseCategory.impotRevenus) {
+        if (!sci && c == ExpenseCategory.crl) {
           throw const _Blocked(
-            "L'impôt sur les sociétés sera géré avec la SCI (lot 5).",
+            'La contribution sur les revenus locatifs ne concerne que les '
+            'sociétés.',
           );
         }
         if (sci && c == ExpenseCategory.personnelle && e.payerName.isEmpty) {
@@ -937,6 +956,13 @@ class _Builder {
       final split = p.dueCents == 0
           ? [paid, 0]
           : allocate(paid, [p.rentCents, p.chargesCents]);
+      if (sci) {
+        final k = (
+          fiscalYearOf(p.paymentDate, s.company.fiscalYearEndMonth),
+          lot.buildingId,
+        );
+        _rentReceived[k] = (_rentReceived[k] ?? 0) + split.first;
+      }
       EntryLine line(String account, int cents, {String letter = ''}) =>
           EntryLine.signed(
             account,

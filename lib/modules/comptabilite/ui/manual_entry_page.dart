@@ -144,6 +144,18 @@ class _ManualEntryPageState extends ConsumerState<ManualEntryPage> {
           _Line(account: Accounts.bank),
           _Line(account: Accounts.partners),
         ]);
+      case 'capital':
+        _label.text = 'Versement du capital';
+        _replace([
+          _Line(account: Accounts.bank),
+          _Line(account: Accounts.capital),
+        ]);
+      case 'dividendes':
+        _label.text = 'Paiement des dividendes';
+        _replace([
+          _Line(account: Accounts.dividends),
+          _Line(account: Accounts.bank),
+        ]);
     }
   });
 
@@ -221,12 +233,23 @@ class _ManualEntryPageState extends ConsumerState<ManualEntryPage> {
                 icon: AppIcons.undo,
                 label: 'Modèle : rembourser une avance',
               ),
-              if (_sci)
+              if (_sci) ...[
+                AppMenuItem(
+                  value: 'capital',
+                  icon: AppIcons.company,
+                  label: 'Modèle : versement du capital',
+                ),
+                AppMenuItem(
+                  value: 'dividendes',
+                  icon: AppIcons.send,
+                  label: 'Modèle : dividendes payés',
+                ),
                 AppMenuItem(
                   value: 'apport',
                   icon: AppIcons.add,
                   label: 'Modèle : apport en compte courant',
                 ),
+              ],
             ],
             onSelected: _template,
           ),

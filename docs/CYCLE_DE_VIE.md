@@ -193,7 +193,8 @@ Partie double sous le capot, saisie simple à l'écran (voir REFONTE §2.6) :
   écriture de clôture, sans retour possible.
 - ✅ Résultat fiscal LMNP : limite d'amortissement, amortissements différés et
   déficits suivis par année, liasse préparatoire case par case (2033-A à C),
-  FEC et dossier annuel (PDF, tableurs, ZIP). Impôt sur les sociétés : à venir.
+  FEC et dossier annuel (PDF, tableurs, ZIP). SCI : impôt, contribution
+  sur les revenus locatifs, comptes d'associés, affectation du résultat.
 - `BankAccount`, `BankTransaction` (préfixes à prendre) : import CSV/OFX,
   rapprochement avec les écritures prévues.
 - À l'acte, `Acquisition` produit l'écriture d'immobilisation (prix, frais).

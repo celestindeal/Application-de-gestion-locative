@@ -1,4 +1,5 @@
 import '../../../domain/compta/accounts.dart';
+import '../../../domain/compta/lmnp_tax.dart' show stockTotal;
 import '../../../domain/compta/tax_forms.dart';
 import '../models/journal_entry.dart';
 import 'fiscal_build.dart';
@@ -30,13 +31,15 @@ class TaxReturn {
   int operator [](String key) => values[key] ?? 0;
 }
 
-/// Liasse préparatoire LMNP : chaque case vient des comptes ou du calcul
+/// Liasse préparatoire (LMNP ou SCI à l'IS) : chaque case vient des comptes ou du calcul
 /// fiscal, jamais d'une saisie.
 TaxReturn buildTaxReturn(
   LedgerSources s,
-  FiscalYear f,
   List<JournalEntry> entries,
-) {
+  int year, {
+  FiscalYear? lmnp,
+  SciYear? sci,
+}) {
   final balances = trialBalance(entries).where((b) => b.balanceCents != 0);
   final values = <String, int>{};
   final from = <String, List<AccountBalance>>{};
@@ -78,7 +81,16 @@ TaxReturn buildTaxReturn(
   );
   set('actifBrut', v('immoTotal') + v('circulant'));
   set('actifAmort', v('immoAmort'));
-  put('capital', starts(['101', '108', '11', '12']), sign: -1);
+  if (sci == null) {
+    put('capital', starts(['101', '108', '11', '12']), sign: -1);
+  } else {
+    // Un résultat pas encore affecté n'a pas de case : il est signalé.
+    put('capital', starts(['101']), sign: -1);
+    put('reserves', starts(['106']), sign: -1);
+    put('report', starts(['11']), sign: -1);
+    put('associes', starts(['455']), sign: -1, when: credit);
+    put('autresDettes', starts(['457']), sign: -1, when: credit);
+  }
   put('emprunts', starts(['16']), sign: -1);
   put('emprunts', starts(['512']), sign: -1, when: credit);
   put('fournisseurs', starts(['401', '404', '408']), sign: -1, when: credit);
@@ -93,6 +105,7 @@ TaxReturn buildTaxReturn(
   put('cfe', starts(['635110']));
   put('dotations', starts(['68']));
   put('interets', starts(['66']));
+  put('impotSocietes', starts([Accounts.incomeTax]));
   put('exceptionnels', starts([Accounts.assetsSoldPrice]), sign: -1);
   put('chargesExcept', starts([Accounts.assetsSoldValue]));
   set('produits', v('loyers'));
@@ -100,38 +113,67 @@ TaxReturn buildTaxReturn(
   set('exploitation', v('produits') - v('chargesTotal'));
   set(
     'comptable',
-    v('exploitation') + v('exceptionnels') - v('interets') - v('chargesExcept'),
+    v('exploitation') +
+        v('exceptionnels') -
+        v('interets') -
+        v('chargesExcept') -
+        v('impotSocietes'),
   );
   set('resultat', v('comptable'));
-  set('capitaux', v('capital') + v('resultat'));
+  set('capitaux', v('capital') + v('reserves') + v('report') + v('resultat'));
   set(
     'dettes',
     v('emprunts') +
         v('fournisseurs') +
         v('dettesFiscales') +
+        v('associes') +
         v('autresDettes') +
         v('produitsAvance'),
   );
   set('passif', v('capitaux') + v('dettes'));
   set(
     'dettesLongues',
-    [for (final l in loanSplit(s, entries, f.year)) l.longCents]
+    [for (final l in loanSplit(s, entries, year)) l.longCents]
         .fold(0, (t, c) => t + c),
   );
 
   // Résultat fiscal.
-  final r = f.result;
   set('benefice', positive(v('comptable')));
   set('perte', positive(-v('comptable')));
-  set('nonDeduits', r.newDeferredCents + r.lostCents);
-  set('deductions', r.usedDeferredCents);
-  set('beneficeAvant', positive(r.beforeDeficitsCents));
-  set('deficitAvant', positive(-r.beforeDeficitsCents));
-  set('deficitsUtilises', r.usedDeficitCents);
-  set('beneficeFiscal', r.taxableCents);
-  set('deficitFiscal', r.newDeficitCents);
-  set('resultatFoyer.benefice', r.taxableCents);
-  set('resultatFoyer.deficit', r.newDeficitCents);
+  if (lmnp?.result case final r?) {
+    set('nonDeduits', r.newDeferredCents + r.lostCents);
+    set('deductions', r.usedDeferredCents);
+    set('beneficeAvant', positive(r.beforeDeficitsCents));
+    set('deficitAvant', positive(-r.beforeDeficitsCents));
+    set('deficitsUtilises', r.usedDeficitCents);
+    set('beneficeFiscal', r.taxableCents);
+    set('deficitFiscal', r.newDeficitCents);
+    set('resultatFoyer.benefice', r.taxableCents);
+    set('resultatFoyer.deficit', r.newDeficitCents);
+  }
+  if (sci != null) {
+    final r = sci.result;
+    set('impotsNonDeduits', v('impotSocietes'));
+    set('reintegrations', sci.input.addedCents);
+    set('deductions', sci.input.removedCents);
+    set('beneficeAvant', positive(r.beforeDeficitsCents));
+    set('deficitAvant', positive(-r.beforeDeficitsCents));
+    set('deficitsUtilises', r.usedDeficitCents);
+    set('beneficeFiscal', r.baseCents);
+    set('deficitFiscal', r.newDeficitCents);
+    final before = stockTotal(sci.input.deficits);
+    set('deficits.debut', before);
+    set('deficits.utilises', r.usedDeficitCents);
+    set('deficits.reste', before - r.usedDeficitCents);
+    set('deficits.annee', r.newDeficitCents);
+    set('deficits.fin', stockTotal(r.deficits));
+    set('is.reduit', r.reducedBaseCents);
+    set('is.normal', (r.baseCents / 100).round() * 100 - r.reducedBaseCents);
+    set('is.deficit', r.newDeficitCents);
+    set('is.impot', r.taxCents);
+    set('is.solde', sci.dueCents);
+    set('is.crl', sci.rentTax.fold(0, (t, l) => t + l.taxCents));
+  }
 
   // Mouvements des immobilisations.
   for (final (key, gross, contra) in const [
@@ -159,13 +201,14 @@ TaxReturn buildTaxReturn(
   }
   set('acquisitions', v('immo.plus'));
 
-  final forms = TaxForms.forFiscalYear(f.year);
+  final forms = TaxForms.forFiscalYear(year);
   return TaxReturn(
     forms: forms,
     values: values,
     boxes: [
       for (final b in forms.boxes)
-        FilledBox(b, v(b.key), from[b.key] ?? const []),
+        if (!(sci == null ? _sciForms : _lmnpForms).contains(b.form))
+          FilledBox(b, v(b.key), from[b.key] ?? const []),
     ],
     unplaced: [
       for (final b in balances)
@@ -173,6 +216,9 @@ TaxReturn buildTaxReturn(
     ],
   );
 }
+
+const _sciForms = {'2033-D', '2065-SD', '2572-SD'};
+const _lmnpForms = {'2042-C-PRO'};
 
 ({int start, int plus, int minus}) _movements(
   List<JournalEntry> entries,

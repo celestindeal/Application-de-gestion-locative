@@ -68,6 +68,51 @@ class ManualAdjustment {
   );
 }
 
+/// Charge non déductible (positive) ou déduction (négative) ajoutée à la main
+/// au résultat fiscal d'une société.
+class TaxAdjustment {
+  const TaxAdjustment({required this.label, required this.cents});
+  final String label;
+  final int cents;
+
+  Map<String, Object?> toJson() => {'label': label, 'cents': cents};
+  factory TaxAdjustment.fromJson(Map<String, Object?> j) => TaxAdjustment(
+    label: j['label'] as String? ?? '',
+    cents: (j['cents'] as num?)?.toInt() ?? 0,
+  );
+}
+
+/// Décision de l'assemblée sur le résultat d'un exercice clos. Le reste va au
+/// report à nouveau.
+class ResultAllocation {
+  const ResultAllocation({
+    required this.date,
+    this.dividendCents = 0,
+    this.reserveCents = 0,
+  });
+
+  /// Jour de l'assemblée.
+  final DateTime date;
+  final int dividendCents;
+  final int reserveCents;
+
+  Map<String, Object?> toJson() => {
+    'date': Dates.isoDate(date),
+    'dividendCents': dividendCents,
+    'reserveCents': reserveCents,
+  };
+  static ResultAllocation? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final date = Dates.tryParseIso(json['date']);
+    if (date == null) return null;
+    return ResultAllocation(
+      date: date,
+      dividendCents: (json['dividendCents'] as num?)?.toInt() ?? 0,
+      reserveCents: (json['reserveCents'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
 /// Préparation de la clôture d'un exercice. L'exercice n'est clos que par
 /// l'écriture de clôture (`EntryOrigin.cloture`), créée une seule fois sur le
 /// serveur.
@@ -83,6 +128,10 @@ class FiscalClosing implements Entity {
     this.generalInLimit,
     this.deficitsFirst = false,
     this.otherIncomeCents,
+    this.partnerRate,
+    this.partnerMaxRate,
+    this.taxAdjustments = const [],
+    this.allocation,
     DateTime? createdAt,
   }) : id = idFor(companyId, year),
        createdAt = createdAt ?? DateTime.now();
@@ -121,6 +170,15 @@ class FiscalClosing implements Entity {
   /// Autres revenus d'activité du foyer, pour surveiller le statut
   /// professionnel.
   final int? otherIncomeCents;
+
+  /// SCI : taux d'intérêt des comptes d'associés prévu par la convention, et
+  /// taux fiscal maximal de l'exercice, en centièmes de pour cent.
+  final int? partnerRate;
+  final int? partnerMaxRate;
+  final List<TaxAdjustment> taxAdjustments;
+
+  /// SCI : affectation du résultat de cet exercice, une fois clos.
+  final ResultAllocation? allocation;
   final DateTime createdAt;
 
   FiscalClosing copyWith({
@@ -132,6 +190,10 @@ class FiscalClosing implements Entity {
     bool? generalInLimit,
     bool? deficitsFirst,
     int? otherIncomeCents,
+    int? Function()? partnerRate,
+    int? Function()? partnerMaxRate,
+    List<TaxAdjustment>? taxAdjustments,
+    ResultAllocation? Function()? allocation,
   }) => FiscalClosing(
     companyId: companyId,
     year: year,
@@ -145,6 +207,12 @@ class FiscalClosing implements Entity {
     generalInLimit: generalInLimit ?? this.generalInLimit,
     deficitsFirst: deficitsFirst ?? this.deficitsFirst,
     otherIncomeCents: otherIncomeCents ?? this.otherIncomeCents,
+    partnerRate: partnerRate == null ? this.partnerRate : partnerRate(),
+    partnerMaxRate: partnerMaxRate == null
+        ? this.partnerMaxRate
+        : partnerMaxRate(),
+    taxAdjustments: taxAdjustments ?? this.taxAdjustments,
+    allocation: allocation == null ? this.allocation : allocation(),
     createdAt: createdAt,
   );
 
@@ -163,6 +231,10 @@ class FiscalClosing implements Entity {
     'generalInLimit': generalInLimit,
     'deficitsFirst': deficitsFirst,
     'otherIncomeCents': otherIncomeCents,
+    'partnerRate': partnerRate,
+    'partnerMaxRate': partnerMaxRate,
+    'taxAdjustments': taxAdjustments.map((x) => x.toJson()).toList(),
+    'allocation': allocation?.toJson(),
     'createdAt': createdAt.toIso8601String(),
   };
 
@@ -183,6 +255,13 @@ class FiscalClosing implements Entity {
     generalInLimit: j['generalInLimit'] as bool?,
     deficitsFirst: j['deficitsFirst'] as bool? ?? false,
     otherIncomeCents: (j['otherIncomeCents'] as num?)?.toInt(),
+    partnerRate: (j['partnerRate'] as num?)?.toInt(),
+    partnerMaxRate: (j['partnerMaxRate'] as num?)?.toInt(),
+    taxAdjustments: [
+      for (final x in (j['taxAdjustments'] as List?) ?? const [])
+        TaxAdjustment.fromJson((x as Map).cast<String, Object?>()),
+    ],
+    allocation: ResultAllocation.fromJson(j['allocation']),
     createdAt: Dates.tryParseIso(j['createdAt']),
   );
 }

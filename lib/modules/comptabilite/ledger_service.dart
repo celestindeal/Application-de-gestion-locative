@@ -154,6 +154,7 @@ class LedgerService {
       if (buildLedger(sources).drafts.any((d) => !d.date.isAfter(end))) {
         continue;
       }
+      final company = buildLedger(sources).sciYears[year];
       final fiscal = fiscalYears(
         sources,
         buildLedger(sources),
@@ -171,7 +172,9 @@ class LedgerService {
             origin: EntryOrigin.cloture,
             originId: '$year',
             note: 'Empreinte ${fingerprint(entries)}',
-            data: fiscal == null
+            data: company != null
+                ? {'is': company.result.toJson()}
+                : fiscal == null
                 ? null
                 : {
                     'lmnp': fiscal.result.toJson(),

@@ -36,6 +36,10 @@ enum EntryOrigin {
   regularisation('Régularisation de fin d’année'),
   extourne('Reprise de régularisation'),
   aNouveau('À-nouveaux'),
+  crl('Contribution sur les revenus locatifs'),
+  interetsAssocies("Intérêts des comptes d'associés"),
+  impot('Impôt sur les sociétés'),
+  affectation('Affectation du résultat'),
 
   /// Sans ligne : occupe le dernier numéro de l'exercice et le verrouille.
   cloture("Clôture de l'exercice"),
@@ -47,7 +51,13 @@ enum EntryOrigin {
 
   /// Produite par la clôture.
   bool get isClosing => switch (this) {
-    dotation || regularisation || extourne || aNouveau => true,
+    dotation ||
+    regularisation ||
+    extourne ||
+    aNouveau ||
+    crl ||
+    interetsAssocies ||
+    impot => true,
     _ => false,
   };
 }

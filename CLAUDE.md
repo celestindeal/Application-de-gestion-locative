@@ -146,6 +146,18 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   Règles annoncées (2027) : simulées via `FiscalRules.find`, clôture refusée.
   `LedgerSources.forecastUntil` ajoute les amortissements d'une année dont la
   clôture n'est pas commencée (estimation).
+- **SCI à l'IS** : calcul pur `domain/compta/is_tax.dart` (`computeIs`, seuil au
+  prorata, déficits sans limite de durée), alimenté par `logic/sci_build.dart`
+  (`LedgerBuild.sciYears`), qui produit aussi en fin d'exercice la CRL
+  (635800/447000), les intérêts des comptes d'associés et l'impôt
+  (695000/444000) ; payer l'IS ou la CRL solde la dette, ce n'est pas une charge.
+  Associés, capital versé et exonérations de CRL dans `AccountingBook` ; taux,
+  ajustements et décision de l'assemblée (`ResultAllocation`) dans
+  `FiscalClosing`. L'affectation est une écriture datée de l'assemblée, exigée
+  avant de clore l'exercice suivant, refusée au-delà du distribuable. Figé dans
+  `JournalEntry.data['is']`. Procès-verbal : `minutes_text.dart`. Écran :
+  `ui/sci_tabs.dart`. Une règle ne s'affiche que pour son régime
+  (`FiscalRules.concerns`).
 - **Liasse et dossier annuel** : cases par millésime dans
   `domain/compta/tax_forms.dart` (à revérifier chaque année sur les formulaires
   officiels ; clé stable, seul le code change), remplies par

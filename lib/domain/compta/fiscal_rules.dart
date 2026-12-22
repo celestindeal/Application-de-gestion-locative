@@ -56,7 +56,38 @@ abstract final class FiscalRules {
   /// Prélèvements sociaux sur les bénéfices, en centièmes de pour cent.
   static const socialRate = 'lmnp.prelevements_sociaux';
 
+  static const reducedRate = 'is.taux_reduit';
+  static const normalRate = 'is.taux_normal';
+  static const reducedThreshold = 'is.seuil_taux_reduit';
+  static const reducedTurnover = 'is.taux_reduit.ca_max';
+  static const reducedShare = 'is.taux_reduit.part_personnes';
+  static const deficitCap = 'is.deficit.plafond';
+  static const deficitShare = 'is.deficit.part_au_dela';
+  static const instalmentExemption = 'is.acompte.dispense';
+  static const rentTaxRate = 'crl.taux';
+  static const rentTaxAge = 'crl.age_logement';
+  static const dividendTax = 'dividendes.pfu';
+
+  /// Règles propres aux sociétés ; les règles « lmnp » et « lmp » sont propres
+  /// à la location meublée.
+  static bool concerns(String code, {required bool sci}) => sci
+      ? !code.startsWith('lm')
+      : !code.startsWith('is.') &&
+            !code.startsWith('crl.') &&
+            !code.startsWith('dividendes.');
+
   static const labels = {
+    reducedRate: 'IS : taux réduit',
+    normalRate: 'IS : taux normal',
+    reducedThreshold: 'IS : bénéfice au taux réduit, par an',
+    reducedTurnover: 'IS réduit : recettes maximales',
+    reducedShare: 'IS réduit : part minimale des personnes',
+    deficitCap: 'IS : déficits utilisables sans limite jusqu’à',
+    deficitShare: 'IS : part utilisable au-delà',
+    instalmentExemption: 'IS : dispense d’acomptes jusqu’à',
+    rentTaxRate: 'Contribution sur les revenus locatifs',
+    rentTaxAge: 'CRL : logement de plus de (années)',
+    dividendTax: 'Dividendes : prélèvement forfaitaire',
     smallEquipment: 'Petit équipement : seuil hors taxes',
     premisesMaxRate: 'Amortissement des locaux : taux maximal',
     premisesHouseholdCap: 'Amortissement des locaux : plafond du foyer',
@@ -68,11 +99,80 @@ abstract final class FiscalRules {
   };
 
   /// Règles applicables ce jour-là, en vigueur ou annoncées.
-  static List<FiscalRule> onDay(DateTime day) => [
-    for (final code in labels.keys) ?find(code, day),
+  static List<FiscalRule> onDay(DateTime day, {required bool sci}) => [
+    for (final code in labels.keys)
+      if (concerns(code, sci: sci)) ?find(code, day),
   ];
 
   static final _rules = [
+    const FiscalRule(
+      code: reducedRate,
+      value: 1500,
+      source: 'CGI, art. 219, I, b',
+      checkedOn: '2026-12-22',
+    ),
+    const FiscalRule(
+      code: normalRate,
+      value: 2500,
+      source: 'CGI, art. 219, I',
+      checkedOn: '2026-12-22',
+    ),
+    const FiscalRule(
+      code: reducedThreshold,
+      value: 4250000,
+      source: 'CGI, art. 219, I, b',
+      checkedOn: '2026-12-22',
+    ),
+    const FiscalRule(
+      code: reducedTurnover,
+      value: 1000000000,
+      source: 'CGI, art. 219, I, b',
+      checkedOn: '2026-12-22',
+    ),
+    const FiscalRule(
+      code: reducedShare,
+      value: 7500,
+      source: 'CGI, art. 219, I, b',
+      checkedOn: '2026-12-22',
+    ),
+    const FiscalRule(
+      code: deficitCap,
+      value: 100000000,
+      source: 'CGI, art. 209, I',
+      checkedOn: '2026-12-22',
+    ),
+    const FiscalRule(
+      code: deficitShare,
+      value: 5000,
+      source: 'CGI, art. 209, I',
+      checkedOn: '2026-12-22',
+    ),
+    const FiscalRule(
+      code: instalmentExemption,
+      value: 300000,
+      source: 'CGI, art. 1668',
+      checkedOn: '2026-12-22',
+    ),
+    const FiscalRule(
+      code: rentTaxRate,
+      value: 250,
+      source: 'CGI, art. 234 nonies et suivants',
+      checkedOn: '2026-12-22',
+    ),
+    const FiscalRule(
+      code: rentTaxAge,
+      value: 15,
+      source: 'CGI, art. 234 nonies et suivants',
+      checkedOn: '2026-12-22',
+    ),
+    FiscalRule(
+      code: dividendTax,
+      value: 3140,
+      from: DateTime(2026),
+      source: 'cahier des charges, § 13',
+      checkedOn: '2026-12-22',
+    ),
+
     FiscalRule(
       code: deferralAllowed,
       value: 1,

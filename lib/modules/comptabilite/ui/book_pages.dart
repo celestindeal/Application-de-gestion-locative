@@ -9,6 +9,7 @@ import '../../../domain/compta/accounts.dart';
 import '../../../domain/compta/lmnp_tax.dart';
 import '../../depenses/depenses_providers.dart';
 import '../../depenses/models/expense_category.dart';
+import '../../depenses/ui/expenses_page.dart' show ReasonDialog;
 import '../../financement/financement_providers.dart';
 import '../../financement/models/loan.dart';
 import '../../patrimoine/models/building.dart';
@@ -36,6 +37,9 @@ class _BookSettingsPageState extends ConsumerState<BookSettingsPage> {
   final _household = TextEditingController();
   List<TaxStock> _deferred = const [];
   List<TaxStock> _deficits = const [];
+  List<Partner> _partners = const [];
+  bool? _paidUp;
+  Map<String, String> _exemptions = const {};
   Company? _company;
   AccountingBook? _book;
   TreasuryMode _treasury = TreasuryMode.exploitant108;
@@ -68,6 +72,9 @@ class _BookSettingsPageState extends ConsumerState<BookSettingsPage> {
       _household.text = b?.household ?? '';
       _deferred = b?.deferred ?? const [];
       _deficits = b?.deficits ?? const [];
+      _partners = b?.partners ?? const [];
+      _paidUp = b?.capitalPaidUp;
+      _exemptions = b?.rentTaxExemptions ?? const {};
       _treasury = b?.treasury ?? _treasury;
       _fees = b?.acquisitionFees;
       _start = b?.startDate ?? _start;
@@ -110,7 +117,10 @@ class _BookSettingsPageState extends ConsumerState<BookSettingsPage> {
             opening: _book?.opening ?? const [],
             household: sci ? '' : _household.text.trim(),
             deferred: sci ? const [] : _deferred,
-            deficits: sci ? const [] : _deficits,
+            deficits: _deficits,
+            partners: sci ? _partners : const [],
+            capitalPaidUp: sci ? _paidUp : null,
+            rentTaxExemptions: sci ? _exemptions : const {},
             createdAt: _book?.createdAt,
           ),
         );
@@ -214,6 +224,40 @@ class _BookSettingsPageState extends ConsumerState<BookSettingsPage> {
                                 "n'entrent dans le résultat que par les "
                                 'amortissements.',
                     ),
+                  if (sci) ...[
+                    const SizedBox(height: AppSpace.m),
+                    AppDropdown<bool?>(
+                      label: 'Capital entièrement versé',
+                      value: _paidUp,
+                      items: const {
+                        null: 'À renseigner',
+                        true: 'Oui',
+                        false: 'Non',
+                      },
+                      onChanged: (v) => setState(() => _paidUp = v),
+                    ),
+                    const AppHint(
+                      "Nécessaire pour le taux réduit d'impôt et pour déduire "
+                      'les intérêts des comptes courants.',
+                    ),
+                    _PartnersField(
+                      partners: _partners,
+                      onChanged: (v) => setState(() => _partners = v),
+                    ),
+                    _ExemptionsField(
+                      companyId: widget.companyId,
+                      exemptions: _exemptions,
+                      onChanged: (v) => setState(() => _exemptions = v),
+                    ),
+                    _StocksField(
+                      title: 'Déficits au départ',
+                      hint:
+                          'Déficits des années passées pas encore utilisés. '
+                          'Ils ne se perdent pas.',
+                      stocks: _deficits,
+                      onChanged: (v) => setState(() => _deficits = v),
+                    ),
+                  ],
                   if (!sci) ...[
                     const SizedBox(height: AppSpace.m),
                     AppTextField(
@@ -241,6 +285,193 @@ class _BookSettingsPageState extends ConsumerState<BookSettingsPage> {
                 ],
               ),
             ),
+    );
+  }
+}
+
+/// Associés et leurs parts.
+class _PartnersField extends StatelessWidget {
+  const _PartnersField({required this.partners, required this.onChanged});
+  final List<Partner> partners;
+  final ValueChanged<List<Partner>> onChanged;
+
+  @override
+  Widget build(BuildContext context) => AppSection(
+    title: 'Associés',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const AppHint(
+          'Le même nom que dans « payé par » sur les dépenses : il relie '
+          "l'associé à son compte courant.",
+        ),
+        for (final p in partners)
+          AppListRow(
+            icon: p.isPerson ? AppIcons.person : AppIcons.company,
+            title: p.name,
+            subtitle: '${p.shares} part${p.shares > 1 ? 's' : ''}',
+            trailing: IconButton(
+              tooltip: 'Retirer',
+              icon: const Icon(AppIcons.delete),
+              onPressed: () => onChanged([
+                for (final x in partners)
+                  if (x != p) x,
+              ]),
+            ),
+          ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            icon: const Icon(AppIcons.add),
+            label: const Text('Ajouter un associé'),
+            onPressed: () async {
+              final p = await showDialog<Partner>(
+                context: context,
+                builder: (_) => const _PartnerDialog(),
+              );
+              if (p == null) return;
+              onChanged([
+                for (final x in partners)
+                  if (x.name != p.name) x,
+                p,
+              ]);
+            },
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _PartnerDialog extends StatefulWidget {
+  const _PartnerDialog();
+
+  @override
+  State<_PartnerDialog> createState() => _PartnerDialogState();
+}
+
+class _PartnerDialogState extends State<_PartnerDialog> {
+  final _name = TextEditingController();
+  final _shares = TextEditingController();
+  bool _person = true;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _shares.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shares = int.tryParse(_shares.text.trim()) ?? 0;
+    return AlertDialog(
+      title: const Text('Associé'),
+      content: SizedBox(
+        width: AppSize.reading,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppTextField(
+              controller: _name,
+              label: 'Nom',
+              onChanged: (_) => setState(() {}),
+            ),
+            AppTextField(
+              controller: _shares,
+              label: 'Nombre de parts',
+              keyboardType: TextInputType.number,
+              onChanged: (_) => setState(() {}),
+            ),
+            AppCheck(
+              title: 'Personne physique',
+              subtitle: 'À décocher pour une autre société.',
+              value: _person,
+              onChanged: (v) => setState(() => _person = v),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Annuler'),
+        ),
+        FilledButton(
+          onPressed: _name.text.trim().isEmpty || shares <= 0
+              ? null
+              : () => Navigator.pop(
+                  context,
+                  Partner(
+                    name: _name.text.trim(),
+                    shares: shares,
+                    isPerson: _person,
+                  ),
+                ),
+          child: const Text('Ajouter'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Immeubles exonérés de contribution sur les revenus locatifs.
+class _ExemptionsField extends ConsumerWidget {
+  const _ExemptionsField({
+    required this.companyId,
+    required this.exemptions,
+    required this.onChanged,
+  });
+  final String companyId;
+  final Map<String, String> exemptions;
+  final ValueChanged<Map<String, String>> onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final buildings = [
+      for (final b in ref.watch(buildingsProvider).value ?? const <Building>[])
+        if (b.companyId == companyId && !b.isProject) b,
+    ];
+    return AppSection(
+      title: 'Contribution sur les revenus locatifs',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const AppHint(
+            "Due pour les logements anciens, d'après l'année de construction. "
+            'Une rénovation proche d’une reconstruction peut en dispenser : à '
+            'faire valider (point V8), puis à noter ici.',
+          ),
+          for (final b in buildings)
+            AppListRow(
+              icon: AppIcons.building,
+              title: b.name,
+              subtitle: exemptions[b.id] == null
+                  ? b.constructionYear == null
+                        ? 'Année de construction inconnue'
+                        : 'Construit en ${b.constructionYear}'
+                  : 'Exonéré : ${exemptions[b.id]}',
+              trailing: TextButton(
+                onPressed: () async {
+                  final next = {...exemptions};
+                  if (next.remove(b.id) == null) {
+                    final reason = await showDialog<String>(
+                      context: context,
+                      builder: (_) => ReasonDialog(
+                        title: "Motif de l'exonération",
+                        label: 'Motif',
+                      ),
+                    );
+                    if (reason == null || reason.isEmpty) return;
+                    next[b.id] = reason;
+                  }
+                  onChanged(next);
+                },
+                child: Text(exemptions[b.id] == null ? 'Exonérer…' : 'Annuler'),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
