@@ -253,6 +253,11 @@ class _InspectionSection extends ConsumerWidget {
     final items = rooms.fold<int>(0, (s, r) => s + r.items.length);
     return AppSection(
       title: 'États des lieux',
+      action: TextButton.icon(
+        onPressed: () => context.go('/patrimoine/import-etats-des-lieux'),
+        icon: const Icon(AppIcons.upload),
+        label: const Text('Importer'),
+      ),
       child: Column(
         children: [
           AppListRow(

@@ -243,7 +243,8 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   reprise d'une liste modifiée est demandée par l'utilisateur, jamais
   automatique. La sortie reprend les lignes de l'entrée (`InspectionItem.key`)
   pour comparer. Texte : `inspection_text.dart` (état vide = lettres à entourer
-  à la main). Exemples : `INSPECTION_SAMPLES_DIR=<dossier> flutter test
+  à la main). Import de documents existants : `inspection_import.dart`, format
+  dans docs/IMPORT_ETATS_DES_LIEUX.md. Exemples : `INSPECTION_SAMPLES_DIR=<dossier> flutter test
   test/etat_des_lieux_test.dart`.
 - **Dossiers de présentation PDF** (`lib/modules/dossiers/`) : société,
   immeuble, projet (dossier de financement). Contenu en Dart pur

@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/modules.dart';
 import '../../core/ui/app_icons.dart';
+import '../location/inspection/inspection_import_page.dart';
 import '../location/inspection/inspection_list_page.dart';
 import '../location/inspection/inspection_page.dart';
 import '../location/lease_document/lease_contract_page.dart';
@@ -28,6 +29,10 @@ final patrimoineModule = AppModule(
       builder: (_, _) => const BuildingsPage(),
       routes: [
         GoRoute(path: 'nouveau', builder: (_, _) => const BuildingFormPage()),
+        GoRoute(
+          path: 'import-etats-des-lieux',
+          builder: (_, _) => const InspectionImportPage(),
+        ),
         GoRoute(
           path: ':id',
           builder: (_, s) => BuildingHubPage(

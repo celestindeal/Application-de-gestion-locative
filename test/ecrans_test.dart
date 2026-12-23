@@ -33,6 +33,7 @@ const _routes = [
   '/lots/1a/bail/nouveau',
   '/lots/1a/bail/bail-1a',
   '/lots/1a/bail/bail-1a/contrat',
+  '/patrimoine/import-etats-des-lieux',
   '/lots/1a/controle',
   '/lots/1b/controle',
   '/lots/1a/bail/bail-1a/etat-des-lieux',
