@@ -181,7 +181,7 @@ Future<void> seedDemoData(ProviderContainer container, {DateTime? now}) async {
       propertyId: '3b',
       tenantIds: const [],
       startDate: DateTime(y - 3, 1, 1),
-      endDate: day(-22),
+      endDate: DateTime(y, m, 0),
       rentCents: 60000,
     ),
   ];

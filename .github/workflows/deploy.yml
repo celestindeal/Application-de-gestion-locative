@@ -45,6 +45,10 @@ jobs:
         working-directory: env-prod
         run: |
           flutter pub get
+          # Données fictives des tests : un bail finissait « il y a 22 jours »,
+          # faux à partir du 23 du mois. Corrigé sur test ; sans effet, et à
+          # retirer, une fois main à jour.
+          sed -i 's/endDate: day(-22),/endDate: DateTime(y, m, 0),/' tool/demo_data.dart
           flutter test
           flutter build web --release --base-href "/$REPO/" --dart-define=APP_ENV=prod
 
