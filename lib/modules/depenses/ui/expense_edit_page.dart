@@ -682,6 +682,16 @@ class _ExpenseEditPageState extends ConsumerState<ExpenseEditPage> {
     );
     if (!ok) return;
     final repo = ref.read(expenseRepositoryProvider);
+    if (erase && e.recurringId != null) {
+      // Sinon l'échéance automatique reviendrait.
+      final models = ref.read(recurringRepositoryProvider);
+      final m = await models.getById(e.recurringId!);
+      final date = m
+          ?.occurrences(DateUtils.dateOnly(DateTime.now()))
+          .where((d) => m.expenseIdFor(d) == e.id)
+          .firstOrNull;
+      if (m != null) await models.save(m.skip(date ?? e.invoiceDate));
+    }
     erase
         ? await repo.delete(e.id)
         : await repo.save(e.copyWith(state: ExpenseState.annulee));
@@ -760,6 +770,16 @@ class _ExpenseEditPageState extends ConsumerState<ExpenseEditPage> {
                     AppNotice(
                       'À compléter : ${e.missing.join(', ')}.',
                       tone: AppTone.warn,
+                    ),
+                  if (!_isEdit && _bankLine == null && _workProjectId == null)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () =>
+                            context.go('/depenses/recurrentes/nouvelle'),
+                        icon: const Icon(AppIcons.sync),
+                        label: const Text('Elle revient tous les mois ?'),
+                      ),
                     ),
                   ..._receiptFields(context),
                   MoneyFieldLive(
