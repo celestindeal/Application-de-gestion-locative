@@ -7,11 +7,11 @@ import '../../prospection/prospection_providers.dart';
 import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
 import '../models/building.dart';
+import '../../location/location_providers.dart';
 import '../models/lease_info.dart';
 import '../models/property.dart';
 import '../patrimoine_providers.dart';
 import 'building_style.dart';
-import 'furniture_editor.dart';
 
 class LotFormPage extends ConsumerStatefulWidget {
   const LotFormPage({
@@ -373,6 +373,7 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
     );
     if (!ok) return;
     await ref.read(propertyRepositoryProvider).delete(p.id);
+    await ref.read(inspectionListRepositoryProvider).delete(p.id);
     if (!mounted) return;
     showMessage(context, 'Lot supprimé');
     context.go(widget.returnTo ?? '/patrimoine');
@@ -737,9 +738,10 @@ class _LotFormPageState extends ConsumerState<LotFormPage> {
                   ),
                   if (_furnished) ...[
                     const SectionTitle('Inventaire du mobilier (meublé)'),
-                    FurnitureEditor(
-                      initial: _furniture,
-                      onChanged: (f) => _furniture = f,
+                    const AppHint(
+                      'Les meubles se saisissent dans la liste de contrôle du '
+                      'lot, depuis sa fiche : elle sert à l’état des lieux et '
+                      'à l’inventaire.',
                     ),
                   ],
                   const SectionTitle('Acquisition (facultatif)'),

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
 import '../patrimoine/patrimoine_providers.dart';
+import 'models/inspection.dart';
 import 'models/lease.dart';
 import 'models/rent_payment.dart';
 import 'models/tenant.dart';
@@ -9,6 +10,22 @@ import 'models/tenant.dart';
 final tenantRepositoryProvider = typedRepository(tenantType);
 final leaseRepositoryProvider = typedRepository(leaseType);
 final paymentRepositoryProvider = typedRepository(paymentType);
+
+final inspectionListRepositoryProvider = typedRepository(inspectionListType);
+final inspectionRepositoryProvider = typedRepository(inspectionType);
+
+/// Listes de contrôle des lots (id = lot).
+final inspectionListsProvider = StreamProvider<List<InspectionList>>(
+  (ref) => ref.watch(inspectionListRepositoryProvider).watchAll(),
+);
+
+/// États des lieux, le plus récent d'abord.
+final inspectionsProvider = StreamProvider<List<Inspection>>(
+  (ref) => ref
+      .watch(inspectionRepositoryProvider)
+      .watchAll()
+      .map((l) => l..sort((a, b) => b.date.compareTo(a.date))),
+);
 
 final tenantsProvider = StreamProvider<List<Tenant>>(
   (ref) => ref

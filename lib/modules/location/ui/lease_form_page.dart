@@ -146,11 +146,17 @@ class _LeaseFormPageState extends ConsumerState<LeaseFormPage> {
     final ok = await confirmDialog(
       context,
       title: 'Supprimer ce bail ?',
-      message: 'Cette action est définitive.',
+      message:
+          'Ses états des lieux seront supprimés aussi. Cette action est '
+          'définitive.',
       confirmLabel: 'Supprimer',
       destructive: true,
     );
     if (!ok) return;
+    final inspections = ref.read(inspectionRepositoryProvider);
+    for (final i in await inspections.getAll()) {
+      if (i.leaseId == widget.leaseId) await inspections.delete(i.id);
+    }
     await ref.read(leaseRepositoryProvider).delete(widget.leaseId!);
     if (mounted) context.go('/lots/${widget.propertyId}');
   }

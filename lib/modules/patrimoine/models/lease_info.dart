@@ -44,7 +44,7 @@ class FurnitureItem {
   final String label;
   final int quantity;
 
-  /// État à l'entrée (« neuf », « bon état »…).
+  /// État saisi avant les états des lieux : proposé au premier d'entre eux.
   final String condition;
 
   Map<String, Object?> toJson() => {
@@ -210,6 +210,13 @@ class DwellingInfo {
   /// Éléments d'équipement cochés (le texte libre du lot `equipment`
   /// complète la liste).
   final List<DwellingEquipment> equipmentItems;
+
+  /// Mêmes informations avec un autre inventaire du mobilier.
+  DwellingInfo withFurniture(List<FurnitureItem> furniture) =>
+      DwellingInfo.fromJson({
+        ...toJson(),
+        'furniture': [for (final f in furniture) f.toJson()],
+      });
 
   /// Installation de gaz : oui / non / null (non renseigné).
   bool? get hasGas => switch (gas) {

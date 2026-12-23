@@ -309,6 +309,7 @@ Future<Uint8List> renderPdf(DocFile source) async {
         },
         children: [
           pw.TableRow(
+            repeat: true,
             decoration: const pw.BoxDecoration(color: PdfColors.grey200),
             children: [
               for (final h in headers)

@@ -12,6 +12,7 @@ import 'depenses/models/expense.dart';
 import 'depenses/models/receipt.dart';
 import 'depenses/models/recurring_expense.dart';
 import 'financement/models/loan.dart';
+import 'location/models/inspection.dart';
 import 'location/models/lease.dart';
 import 'location/models/rent_payment.dart';
 import 'location/models/tenant.dart';
@@ -58,4 +59,6 @@ const allEntityTypes = <EntityType>[
   fixedAssetType,
   fiscalClosingType,
   bankLineType,
+  inspectionListType,
+  inspectionType,
 ];

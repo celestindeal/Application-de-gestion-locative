@@ -251,8 +251,7 @@ class LeaseDocData {
   ].join(', ');
 
   /// Mobilier de la liste minimale (décret 2015-981) présent dans
-  /// l'inventaire. Lu aujourd'hui sur le lot ; à brancher sur le futur
-  /// module inventaire / état des lieux.
+  /// l'inventaire du lot (saisi avec sa liste de contrôle).
   Set<MinimalFurniture> get minimalFurniturePresent => {
     for (final f in dwelling.furniture)
       if (f.minimal != null) f.minimal!,

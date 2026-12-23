@@ -25,8 +25,8 @@ String _surface(double s) => s == s.roundToDouble()
 String _euros(int e) => Money.format(e * 100).replaceAll(RegExp(r',00'), '');
 
 /// Contrat de location complet, suivi de la notice d'information.
-/// L'inventaire du mobilier n'y figure plus : il relèvera du module état
-/// des lieux / inventaire (le bail y renvoie).
+/// L'état des lieux et l'inventaire du mobilier sont un document séparé
+/// (`location/inspection/`) : le bail y renvoie.
 DocFile leaseDocFile(LeaseDocData d) {
   final blocks = <DocBlock>[
     ..._header(d),

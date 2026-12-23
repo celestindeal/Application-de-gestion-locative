@@ -12,6 +12,7 @@ enum FixTarget {
   contract('Contrat de bail'),
   lease('Bail'),
   lot('Lot'),
+  inventory('Liste de contrôle du lot'),
   building('Immeuble'),
   company('Société'),
   settings('Paramètres'),
@@ -408,7 +409,7 @@ List<LeaseIssue> checkLease(LeaseDocData d) {
     final missing = MinimalFurniture.values.where((m) => !present.contains(m));
     if (missing.isNotEmpty) {
       block(
-        FixTarget.lot,
+        FixTarget.inventory,
         'Inventaire du mobilier incomplet (décret 2015-981), il manque : '
         '${missing.map((m) => m.label.toLowerCase()).join(' ; ')}.',
       );
@@ -756,7 +757,7 @@ List<AnnexItem> annexChecklist(LeaseDocData d) {
       d.furnished
           ? 'État des lieux, inventaire et état détaillé du mobilier'
           : 'État des lieux',
-      detail: 'établi lors de la remise des clés',
+      detail: 'document séparé, établi lors de la remise des clés',
     ),
     if (bi.rentalPermit == RentalPermit.authorization ||
         bi.rentalPermit == RentalPermit.declaration)

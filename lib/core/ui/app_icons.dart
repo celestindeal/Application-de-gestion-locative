@@ -53,6 +53,7 @@ abstract final class AppIcons {
   static const invoice = LucideIcons300.receiptText;
   static const quote = LucideIcons300.fileText;
   static const document = LucideIcons300.fileText;
+  static const inspection = LucideIcons300.clipboardCheck;
   static const wordFile = LucideIcons300.filePen;
   static const pdf = LucideIcons300.fileDown;
   static const purchase = LucideIcons300.handshake;

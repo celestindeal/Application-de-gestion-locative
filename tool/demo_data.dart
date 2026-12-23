@@ -15,7 +15,10 @@ import 'package:gestion_locative/modules/depenses/models/expense_category.dart';
 import 'package:gestion_locative/modules/depenses/models/recurring_expense.dart';
 import 'package:gestion_locative/modules/financement/models/loan.dart';
 import 'package:gestion_locative/domain/finance/rentability.dart';
+import 'package:gestion_locative/modules/location/inspection/inspection_defaults.dart';
+import 'package:gestion_locative/modules/location/models/inspection.dart';
 import 'package:gestion_locative/modules/location/models/lease.dart';
+import 'package:gestion_locative/modules/patrimoine/models/lease_info.dart';
 import 'package:gestion_locative/modules/location/models/rent_payment.dart';
 import 'package:gestion_locative/modules/location/models/tenant.dart';
 import 'package:gestion_locative/modules/entities.dart';
@@ -120,6 +123,20 @@ Future<void> seedDemoData(ProviderContainer container, {DateTime? now}) async {
       _ => PropertyType.appartement,
     },
     surface: id == 'p4' ? null : 48,
+    address: id == '1a' ? '12 rue des Lilas' : '',
+    postalCode: id == '1a' ? '69000' : '',
+    city: id == '1a' ? 'Lyon' : '',
+    rooms: id == 'p4' ? null : 2,
+    furnished: id == '1a',
+    leaseInfo: DwellingInfo(
+      furniture: [
+        if (id == '1a') ...[
+          for (final m in MinimalFurniture.values)
+            FurnitureItem(minimal: m, label: m.label),
+          const FurnitureItem(label: 'Canapé deux places'),
+        ],
+      ],
+    ),
   );
   final lots = [
     lot('1a', 'Appartement 1A', 'lilas'),
@@ -181,7 +198,8 @@ Future<void> seedDemoData(ProviderContainer container, {DateTime? now}) async {
       propertyId: '3b',
       tenantIds: const [],
       startDate: DateTime(y - 3, 1, 1),
-      endDate: day(-22),
+      // Le mois précédent : aucun loyer attendu ce mois-ci, quel que soit le jour.
+      endDate: DateTime(y, m, 0),
       rentCents: 60000,
     ),
   ];
@@ -199,7 +217,31 @@ Future<void> seedDemoData(ProviderContainer container, {DateTime? now}) async {
         receiptNumber: '$y-$m-$lot',
         sentAt: sent ? DateTime(y, m, d, 9) : null,
       );
+  final checklist = InspectionList(
+    id: '1a',
+    content: suggestedContent(lots[0]),
+  );
+  final entryContent = contentFor(
+    kind: InspectionKind.entree,
+    lot: lots[0],
+    list: checklist,
+  )!;
   final data = <Entity>[
+    checklist,
+    Inspection(
+      id: Inspection.idFor('bail-1a', InspectionKind.entree),
+      leaseId: 'bail-1a',
+      propertyId: '1a',
+      date: DateTime(y - 2, 3, 1),
+      place: 'Lyon',
+      content: entryContent.map(
+        (i) => i.observed(
+          condition: ItemCondition.bon,
+          value: i.value,
+          note: i.label == 'Murs' ? 'Trous rebouchés' : '',
+        ),
+      ),
+    ),
     sci,
     own,
     ...buildings,
@@ -686,6 +728,8 @@ String _store(Entity e) => switch (e) {
   Property() => propertyType.store,
   Tenant() => tenantType.store,
   Lease() => leaseType.store,
+  InspectionList() => inspectionListType.store,
+  Inspection() => inspectionType.store,
   RentPayment() => paymentType.store,
   WorkProject() => workProjectType.store,
   WorkTask() => workTaskType.store,

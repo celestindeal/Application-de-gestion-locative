@@ -20,6 +20,7 @@ import 'package:gestion_locative/modules/depenses/models/receipt.dart';
 import 'package:gestion_locative/modules/depenses/models/recurring_expense.dart';
 import 'package:gestion_locative/modules/entities.dart';
 import 'package:gestion_locative/modules/financement/models/loan.dart';
+import 'package:gestion_locative/modules/location/models/inspection.dart';
 import 'package:gestion_locative/modules/location/models/lease.dart';
 import 'package:gestion_locative/modules/location/models/rent_payment.dart';
 import 'package:gestion_locative/modules/location/models/tenant.dart';
@@ -84,6 +85,43 @@ void main() {
           tenantIds: const ['t'],
           startDate: DateTime(2026),
           rentCents: 50000,
+        ),
+        inspectionListType: InspectionList(
+          id: 'p',
+          content: const InspectionContent(
+            rooms: [
+              InspectionRoom(
+                key: 'r',
+                name: 'Séjour',
+                items: [InspectionItem(key: 'i', label: 'Murs')],
+              ),
+            ],
+            meters: [InspectionItem(key: 'c', label: 'Eau', reference: '12')],
+          ),
+        ),
+        inspectionType: Inspection(
+          id: 'edl',
+          leaseId: 'l',
+          propertyId: 'p',
+          kind: InspectionKind.sortie,
+          date: DateTime(2026, 6, 30),
+          place: 'Lyon',
+          observations: 'RAS',
+          representative: 'Agence',
+          newAddress: '1 rue Neuve',
+          entryDate: DateTime(2025),
+          content: const InspectionContent(
+            furniture: [
+              InspectionItem(
+                key: 'm',
+                label: 'Chaise',
+                quantity: 4,
+                condition: ItemCondition.usage,
+                note: 'Rayée',
+              ),
+            ],
+            keys: [InspectionItem(key: 'k', label: 'Entrée', value: '2')],
+          ),
         ),
         paymentType: RentPayment(
           id: 'r',

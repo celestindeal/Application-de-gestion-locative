@@ -11,6 +11,7 @@ import '../../patrimoine/patrimoine_providers.dart';
 import '../../societes/models/company.dart';
 import '../../societes/societes_providers.dart';
 import '../location_providers.dart';
+import '../models/inspection.dart';
 import '../models/lease.dart';
 import '../models/tenant.dart';
 import 'doc_model.dart';
@@ -82,6 +83,10 @@ final leaseDocDataProvider = Provider.family<LeaseDocData?, String>((
   );
 });
 
+String inspectionUrl(Lease lease, InspectionKind kind) =>
+    '/lots/${lease.propertyId}/bail/${lease.id}/etat-des-lieux'
+    '?type=${kind.name}';
+
 /// Ouverture / téléchargement des documents du contrat.
 abstract final class LeaseDocActions {
   /// Ouvre le PDF dans un nouvel onglet. Synchrone volontairement :
@@ -119,16 +124,35 @@ abstract final class LeaseDocActions {
   }
 }
 
-/// Accès à la page « Contrat de bail » (contrôle, documents, clauses).
+/// Accès aux deux documents d'un bail : contrat et état des lieux.
 class LeaseDocButtons extends StatelessWidget {
   const LeaseDocButtons({super.key, required this.lease});
   final Lease lease;
 
   @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
-    onPressed: () =>
-        context.go('/lots/${lease.propertyId}/bail/${lease.id}/contrat'),
-    icon: const Icon(AppIcons.document),
-    label: const Text('Contrat de bail'),
+  Widget build(BuildContext context) => Wrap(
+    spacing: AppSpace.s,
+    runSpacing: AppSpace.xs,
+    children: [
+      OutlinedButton.icon(
+        onPressed: () =>
+            context.go('/lots/${lease.propertyId}/bail/${lease.id}/contrat'),
+        icon: const Icon(AppIcons.document),
+        label: const Text('Contrat de bail'),
+      ),
+      OutlinedButton.icon(
+        // Départ prévu : c'est la sortie qu'on prépare.
+        onPressed: () => context.go(
+          inspectionUrl(
+            lease,
+            lease.endDate == null
+                ? InspectionKind.entree
+                : InspectionKind.sortie,
+          ),
+        ),
+        icon: const Icon(AppIcons.inspection),
+        label: const Text('État des lieux'),
+      ),
+    ],
   );
 }

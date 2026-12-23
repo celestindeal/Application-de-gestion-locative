@@ -76,8 +76,8 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   classe (store, `SyncType(code, préfixe)`), ajoutée à `allEntityTypes`
   (`lib/modules/entities.dart`). Stockage, synchro et sauvegarde JSON sont alors
   automatiques. Préfixe serveur des nouveaux types : chiffre + lettre ; pris :
-  `0a` à `0w` (voir `allEntityTypes`) et `0z` (morceaux de fichiers), prochain
-  libre `0x`.
+  `0a` à `0y` (voir `allEntityTypes`) et `0z` (morceaux de fichiers), prochain
+  libre `1a`.
   Ajouter un échantillon dans `test/patrimoine_test.dart` (aller-retour JSON).
   Ne jamais changer un store, un code ou un préfixe existant.
 - Provider typé d'un repository : `final xRepositoryProvider = typedRepository(xType);`.
@@ -225,10 +225,21 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   Notice d'information (arrêté du 29 mai 2015) : texte officiel non modifié
   dans `assets/lease/notice_information.txt` (balisage en tête du fichier),
   jointe à la fin du bail ; sans elle, génération bloquée. L'inventaire du
-  mobilier n'est plus imprimé avec le bail (futur module état des lieux /
-  inventaire) : le bail y renvoie, et le contrôle de la liste minimale lit
+  mobilier n'est pas imprimé avec le bail (voir États des lieux) : le bail y
+  renvoie, et le contrôle de la liste minimale lit
   `LeaseDocData.minimalFurniturePresent`. Trimestre IRL : `irl.dart`.
   Baux de test : `LEASE_SAMPLES_DIR=tests/baux flutter test test/lease_contract_test.dart`.
+- **États des lieux** (`lib/modules/location/inspection/`) : document séparé du
+  bail (décret 2016-382). `InspectionList` (id = lot, page `/lots/:id/controle`)
+  = pièces, éléments, clés, compteurs, gardés d'un locataire à l'autre ; les
+  meubles restent dans `Property.leaseInfo.furniture`, saisis sur la même page.
+  `Inspection` (une entrée et une sortie par bail, `idFor`) = copie de la liste
+  avec les états constatés, page `…/bail/:leaseId/etat-des-lieux?type=` ; la
+  reprise d'une liste modifiée est demandée par l'utilisateur, jamais
+  automatique. La sortie reprend les lignes de l'entrée (`InspectionItem.key`)
+  pour comparer. Texte : `inspection_text.dart` (état vide = lettres à entourer
+  à la main). Exemples : `INSPECTION_SAMPLES_DIR=<dossier> flutter test
+  test/etat_des_lieux_test.dart`.
 - **Dossiers de présentation PDF** (`lib/modules/dossiers/`) : société,
   immeuble, projet (dossier de financement). Contenu en Dart pur
   (`report_text.dart`, testé dans `test/dossiers_test.dart`), rendu par

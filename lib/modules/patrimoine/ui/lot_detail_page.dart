@@ -7,6 +7,7 @@ import '../../../core/ui/ui.dart';
 import '../../charges/ui/annual_analysis_card.dart';
 import '../../depenses/ui/expense_links.dart';
 import '../../location/lease_document/lease_document.dart';
+import '../../location/models/inspection.dart';
 import '../../location/models/lease.dart';
 import '../models/property.dart';
 import '../../location/models/rent_payment.dart';
@@ -47,6 +48,7 @@ class LotDetailPage extends ConsumerWidget {
     );
     if (!ok) return;
     await ref.read(propertyRepositoryProvider).delete(p.id);
+    await ref.read(inspectionListRepositoryProvider).delete(p.id);
     if (context.mounted) {
       context.go(
         p.buildingId == null
@@ -157,7 +159,7 @@ class LotDetailPage extends ConsumerWidget {
                           ),
                           onTap: () => context.go('/lots/${p.id}/bail/${l.id}'),
                         ),
-                      for (final l in leases.where((l) => l.isActive))
+                      for (final l in leases.where((l) => !l.isEnded))
                         Padding(
                           padding: const EdgeInsets.only(top: AppSpace.m),
                           child: Align(
@@ -168,6 +170,7 @@ class LotDetailPage extends ConsumerWidget {
                     ],
                   ),
                 ),
+                _InspectionSection(lot: p, leases: leases, names: names),
                 if (payments.isNotEmpty)
                   AppSection(
                     title: 'Quittances',
@@ -218,6 +221,59 @@ class LotDetailPage extends ConsumerWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Liste de contrôle du lot, gardée d'un locataire à l'autre, et états des
+/// lieux déjà établis.
+class _InspectionSection extends ConsumerWidget {
+  const _InspectionSection({
+    required this.lot,
+    required this.leases,
+    required this.names,
+  });
+  final Property lot;
+  final List<Lease> leases;
+  final String Function(Lease) names;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final list = (ref.watch(inspectionListsProvider).value ?? const [])
+        .where((l) => l.id == lot.id)
+        .firstOrNull;
+    final done = [
+      for (final i in ref.watch(inspectionsProvider).value ?? const [])
+        if (leases.where((l) => l.id == i.leaseId).firstOrNull
+            case final lease?)
+          (i, lease),
+    ];
+    final furniture = lot.furnished ? lot.leaseInfo.furniture.length : 0;
+    final rooms = list?.content.rooms ?? const <InspectionRoom>[];
+    final items = rooms.fold<int>(0, (s, r) => s + r.items.length);
+    return AppSection(
+      title: 'États des lieux',
+      child: Column(
+        children: [
+          AppListRow(
+            first: true,
+            title: 'Liste de contrôle du lot',
+            subtitle: list == null
+                ? 'À préparer : pièces, éléments, meubles, clés, compteurs'
+                : '${rooms.length} pièces, $items éléments'
+                      '${furniture == 0 ? '' : ', $furniture meubles'}',
+            trailing: const Icon(AppIcons.next),
+            onTap: () => context.go('/lots/${lot.id}/controle'),
+          ),
+          for (final (i, lease) in done)
+            AppListRow(
+              title: '${i.kind.label} du ${Dates.day(i.date)}',
+              subtitle: names(lease),
+              trailing: const Icon(AppIcons.next),
+              onTap: () => context.go(inspectionUrl(lease, i.kind)),
+            ),
+        ],
+      ),
     );
   }
 }

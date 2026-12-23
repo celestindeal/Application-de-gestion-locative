@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
 import '../location_providers.dart';
+import '../models/inspection.dart';
 import '../models/lease.dart';
 import '../models/lease_contract.dart';
 import 'irl.dart';
@@ -109,6 +110,7 @@ String _fixUrl(LeaseDocData d, LeaseIssue i) {
     FixTarget.contract => '',
     FixTarget.lease => '/lots/${d.property.id}/bail/${d.lease.id}?retour=$back',
     FixTarget.lot => '/lots/${d.property.id}/modifier?retour=$back',
+    FixTarget.inventory => '/lots/${d.property.id}/controle?retour=$back',
     FixTarget.building =>
       d.building == null
           ? '/lots/${d.property.id}/modifier?retour=$back'
@@ -315,7 +317,11 @@ class _AnnexesCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final items = annexChecklist(d);
     final provided = d.lease.contract.providedAnnexes.toSet();
-    final missing = items.where((a) => !provided.contains(a.key)).length;
+    // L'état des lieux est toujours joint : c'est un document à part, avec sa
+    // propre page.
+    final missing = items
+        .where((a) => a.key != 'edl' && !provided.contains(a.key))
+        .length;
     Future<void> toggle(String key, bool on) async {
       final next = {...provided};
       on ? next.add(key) : next.remove(key);
@@ -349,12 +355,22 @@ class _AnnexesCard extends ConsumerWidget {
                       '${missing > 1 ? 's' : ''}.',
           ),
           for (final a in items)
-            AppCheck(
-              value: provided.contains(a.key),
-              onChanged: (v) => toggle(a.key, v),
-              title: a.label,
-              subtitle: a.detail.isEmpty ? null : a.detail,
-            ),
+            if (a.key == 'edl')
+              AppListRow(
+                first: true,
+                title: a.label,
+                subtitle: a.detail,
+                trailing: const Icon(AppIcons.next),
+                onTap: () =>
+                    context.go(inspectionUrl(d.lease, InspectionKind.entree)),
+              )
+            else
+              AppCheck(
+                value: provided.contains(a.key),
+                onChanged: (v) => toggle(a.key, v),
+                title: a.label,
+                subtitle: a.detail.isEmpty ? null : a.detail,
+              ),
         ],
       ),
     );

@@ -23,22 +23,22 @@ class _Row {
     this.minimal,
     String label = '',
     int quantity = 1,
-    String condition = '',
+    this.condition = '',
     this.present = true,
   }) : label = TextEditingController(text: label),
-       quantity = TextEditingController(text: '$quantity'),
-       condition = TextEditingController(text: condition);
+       quantity = TextEditingController(text: '$quantity');
 
   final MinimalFurniture? minimal;
   bool present;
   final TextEditingController label;
   final TextEditingController quantity;
-  final TextEditingController condition;
+
+  /// Ancienne saisie, conservée : l'état se note dans l'état des lieux.
+  final String condition;
 
   void dispose() {
     label.dispose();
     quantity.dispose();
-    condition.dispose();
   }
 }
 
@@ -82,7 +82,7 @@ class _FurnitureEditorState extends State<FurnitureEditor> {
       minimal: r.minimal,
       label: r.label.text.trim(),
       quantity: int.tryParse(r.quantity.text.trim()) ?? 1,
-      condition: r.condition.text.trim(),
+      condition: r.condition,
     );
     widget.onChanged([
       for (final r in _minimal)
@@ -106,7 +106,6 @@ class _FurnitureEditorState extends State<FurnitureEditor> {
             },
           ),
         Expanded(
-          flex: 5,
           child: AppTextField(
             controller: r.label,
             label: r.minimal == null ? 'Meuble' : 'Élément obligatoire',
@@ -121,15 +120,6 @@ class _FurnitureEditorState extends State<FurnitureEditor> {
             controller: r.quantity,
             label: 'Qté',
             keyboardType: TextInputType.number,
-            onChanged: (_) => _emit(),
-          ),
-        ),
-        const SizedBox(width: AppSpace.s),
-        Expanded(
-          flex: 3,
-          child: AppTextField(
-            controller: r.condition,
-            label: 'État à l’entrée',
             onChanged: (_) => _emit(),
           ),
         ),
