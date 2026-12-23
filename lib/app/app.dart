@@ -9,6 +9,7 @@ import '../data/providers.dart';
 import '../data/sync/sync_service.dart';
 import '../core/ui/ui.dart';
 import '../modules/annuaire/annuaire_providers.dart';
+import '../modules/depenses/depenses_providers.dart';
 import '../modules/patrimoine/lot_migration.dart';
 import '../modules/patrimoine/models/property.dart';
 import '../modules/patrimoine/patrimoine_providers.dart';
@@ -41,6 +42,9 @@ class _GestionLocativeAppState extends ConsumerState<GestionLocativeApp> {
     // immeuble peut arriver avant sa piste), on les relance ensuite.
     _syncSub = sync.status.listen((s) {
       if (s.state != SyncState.syncing) _migrateProjects();
+      if (s.state == SyncState.ok || s.state == SyncState.disabled) {
+        _recordRecurring();
+      }
       if (s.state == SyncState.ok) _uploadFiles();
     });
     if (AppEnv.isTest) {
@@ -102,6 +106,17 @@ class _GestionLocativeAppState extends ConsumerState<GestionLocativeApp> {
       if (remote != null) await files.upload(remote);
     } catch (e) {
       debugPrint('Justificatifs non envoyés : $e');
+    }
+  }
+
+  /// Dépenses récurrentes automatiques arrivées à échéance.
+  Future<void> _recordRecurring() async {
+    try {
+      await ref
+          .read(recurringServiceProvider)
+          .run(DateUtils.dateOnly(DateTime.now()));
+    } catch (e) {
+      debugPrint('Dépenses récurrentes non enregistrées : $e');
     }
   }
 

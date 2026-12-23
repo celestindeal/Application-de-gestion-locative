@@ -271,6 +271,8 @@ void main() {
           size: 12,
         ),
         recurringExpenseType: RecurringExpense(
+          automatic: true,
+          noReceiptReason: 'Avis annuel',
           id: 'mr',
           companyId: 'c',
           supplier: 'Assureur',

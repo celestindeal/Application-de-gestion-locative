@@ -29,6 +29,8 @@ List<Expense> findDuplicates(
 }
 
 bool _sameExpense(Expense a, Expense b) =>
+    // Deux modèles récurrents : voulu (même assureur pour deux biens).
+    (a.recurringId == null || b.recurringId == null) &&
     a.companyId == b.companyId &&
     a.totalCents == b.totalCents &&
     a.totalCents != 0 &&

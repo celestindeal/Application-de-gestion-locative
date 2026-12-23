@@ -16,6 +16,7 @@ import '../logic/missing_charges.dart';
 import '../logic/text_match.dart';
 import '../models/expense.dart';
 import '../models/expense_category.dart';
+import '../logic/recurring_due.dart';
 import '../models/recurring_expense.dart';
 import 'expense_links.dart';
 import 'expense_list.dart';
@@ -378,10 +379,8 @@ class _ChecksTab extends ConsumerWidget {
     WidgetRef ref,
     DueRecurring due,
   ) async {
-    final e = due.model.expenseFor(due.date);
-    await ref
-        .read(expenseRepositoryProvider)
-        .save(e.isComplete ? e.copyWith(state: ExpenseState.validee) : e);
+    final e = due.model.validatedExpenseFor(due.date);
+    await ref.read(expenseRepositoryProvider).save(e);
     if (!context.mounted) return;
     showMessage(
       context,
@@ -425,7 +424,8 @@ class _ChecksTab extends ConsumerWidget {
                     title: d.model.supplier,
                     subtitle:
                         '${Dates.day(d.date)} · '
-                        '${Money.format(d.model.amountCents)}',
+                        '${Money.format(d.model.amountCents)}'
+                        '${d.hold.isEmpty ? '' : ' · ${d.hold}'}',
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -610,11 +610,11 @@ class _RecurringTab extends ConsumerWidget {
         icon: AppIcons.sync,
         title: 'Aucune dépense récurrente',
         message:
-            'Assurance, internet, syndic… Chaque échéance vous est proposée, '
-            'vous confirmez.',
+            'Assurance, internet, syndic… Saisissez-la une fois : elle '
+            's’enregistre ensuite toute seule à chaque échéance.',
         action: OutlinedButton(
           onPressed: add,
-          child: const Text('Ajouter un modèle'),
+          child: const Text('Ajouter une dépense récurrente'),
         ),
       );
     }
@@ -625,7 +625,7 @@ class _RecurringTab extends ConsumerWidget {
           child: OutlinedButton.icon(
             onPressed: add,
             icon: const Icon(AppIcons.add),
-            label: const Text('Ajouter un modèle'),
+            label: const Text('Ajouter une dépense récurrente'),
           ),
         ),
         const SizedBox(height: AppSpace.l),
@@ -639,6 +639,7 @@ class _RecurringTab extends ConsumerWidget {
                   'Tous les ${r.everyMonths} mois',
               place(r.line),
               if (r.endDate != null) "jusqu'au ${Dates.day(r.endDate!)}",
+              r.automatic ? 'automatique' : 'à confirmer',
             ].join(' · '),
             trailing: AmountText(Money.format(r.amountCents)),
             onTap: () => context.go('/depenses/recurrentes/${r.id}'),

@@ -6,8 +6,8 @@ import '../../../data/entity_type.dart';
 import '../../../data/sync/sync_queue.dart';
 import 'expense.dart';
 
-/// Dépense qui revient : elle est proposée à chaque échéance, jamais créée
-/// sans confirmation.
+/// Dépense qui revient. [automatic] : enregistrée seule à chaque échéance ;
+/// sinon proposée, à confirmer.
 class RecurringExpense implements Entity {
   RecurringExpense({
     required this.id,
@@ -21,6 +21,8 @@ class RecurringExpense implements Entity {
     this.payer,
     this.payerName = '',
     this.skipped = const [],
+    this.automatic = false,
+    this.noReceiptReason = '',
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
@@ -42,6 +44,10 @@ class RecurringExpense implements Entity {
 
   /// Échéances ignorées (« aaaa-mm-jj »).
   final List<String> skipped;
+  final bool automatic;
+
+  /// Motif d'absence de justificatif, repris dans chaque dépense.
+  final String noReceiptReason;
   final DateTime createdAt;
 
   /// Échéances jusqu'au [until] inclus.
@@ -77,8 +83,15 @@ class RecurringExpense implements Entity {
     payer: payer,
     payerName: payerName,
     lines: [line.copyWith(amountCents: amountCents)],
+    noReceiptReason: noReceiptReason,
     recurringId: id,
   );
+
+  /// La même, validée si rien ne manque.
+  Expense validatedExpenseFor(DateTime date) {
+    final e = expenseFor(date);
+    return e.isComplete ? e.copyWith(state: ExpenseState.validee) : e;
+  }
 
   RecurringExpense skip(DateTime date) => RecurringExpense(
     id: id,
@@ -92,6 +105,8 @@ class RecurringExpense implements Entity {
     payer: payer,
     payerName: payerName,
     skipped: [...skipped, Dates.isoDate(date)],
+    automatic: automatic,
+    noReceiptReason: noReceiptReason,
     createdAt: createdAt,
   );
 
@@ -108,6 +123,8 @@ class RecurringExpense implements Entity {
     'payer': payer?.name,
     'payerName': payerName,
     'skipped': skipped,
+    'automatic': automatic,
+    'noReceiptReason': noReceiptReason,
     'createdAt': createdAt.toIso8601String(),
   };
 
@@ -125,6 +142,8 @@ class RecurringExpense implements Entity {
     payer: PayerKind.values.where((p) => p.name == j['payer']).firstOrNull,
     payerName: j['payerName'] as String? ?? '',
     skipped: (j['skipped'] as List?)?.cast<String>().toList() ?? const [],
+    automatic: j['automatic'] as bool? ?? false,
+    noReceiptReason: j['noReceiptReason'] as String? ?? '',
     createdAt: Dates.tryParseIso(j['createdAt']),
   );
 }

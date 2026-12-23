@@ -1,19 +1,24 @@
 import 'package:flutter/material.dart' show DateUtils;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/format.dart';
 import '../../data/providers.dart';
 import '../annuaire/annuaire_providers.dart';
 import '../charges/charges_providers.dart';
+import '../comptabilite/comptabilite_providers.dart';
+import '../comptabilite/logic/ledger_build.dart';
+import '../comptabilite/models/journal_entry.dart';
 import '../patrimoine/patrimoine_providers.dart';
+import '../societes/models/company.dart';
 import '../societes/societes_providers.dart';
 import '../travaux/travaux_providers.dart';
 import 'expense_migration.dart';
 import 'logic/duplicates.dart';
 import 'logic/missing_charges.dart';
+import 'logic/recurring_due.dart';
 import 'models/expense.dart';
 import 'models/receipt.dart';
 import 'models/recurring_expense.dart';
+import 'recurring_service.dart';
 
 final expenseRepositoryProvider = typedRepository(expenseType);
 final receiptRepositoryProvider = typedRepository(receiptType);
@@ -82,25 +87,51 @@ final toCompleteProvider = Provider<List<Expense>>(
       .toList(),
 );
 
-/// Échéances récurrentes passées, ni confirmées ni ignorées.
-typedef DueRecurring = ({RecurringExpense model, DateTime date});
+/// Exercices clos : aucune dépense ne s'y ajoute sans avis.
+bool Function(String, DateTime) _closedCheck(
+  List<JournalEntry> entries,
+  List<Company> companies,
+) => (companyId, date) {
+  final company = companies.where((c) => c.id == companyId).firstOrNull;
+  if (company == null) return false;
+  return closedYears(
+    entries,
+    companyId,
+  ).contains(fiscalYearOf(date, company.fiscalYearEndMonth));
+};
 
+/// Échéances récurrentes passées qui attendent l'utilisateur : modèles à
+/// confirmer, et automatiques retenues.
 final dueRecurringProvider = Provider<List<DueRecurring>>((ref) {
   final scope = ref.watch(scopeProvider);
   final expenses = ref.watch(expensesProvider).value;
   final models = ref.watch(recurringProvider).value;
-  if (expenses == null || models == null) return const [];
-  final ids = {for (final e in expenses) e.id};
-  final today = DateUtils.dateOnly(DateTime.now());
-  return [
-    for (final m in models)
-      if (scope == null || m.companyId == scope)
-        for (final d in m.occurrences(today))
-          if (!ids.contains(m.expenseIdFor(d)) &&
-              !m.skipped.contains(Dates.isoDate(d)))
-            (model: m, date: d),
-  ]..sort((a, b) => a.date.compareTo(b.date));
+  final entries = ref.watch(validatedEntriesProvider).value;
+  final companies = ref.watch(companiesProvider).value;
+  if (expenses == null ||
+      models == null ||
+      entries == null ||
+      companies == null) {
+    return const [];
+  }
+  return dueOccurrences(
+    models.where((m) => scope == null || m.companyId == scope),
+    expenses,
+    today: DateUtils.dateOnly(DateTime.now()),
+    isClosed: _closedCheck(entries, companies),
+  ).where((d) => !d.model.automatic || d.hold.isNotEmpty).toList();
 });
+
+final recurringServiceProvider = Provider<RecurringService>(
+  (ref) => RecurringService(
+    models: ref.watch(recurringRepositoryProvider),
+    expenses: ref.watch(expenseRepositoryProvider),
+    isClosed: () async => _closedCheck(
+      await ref.read(entryRepositoryProvider).getAll(),
+      await ref.read(companyRepositoryProvider).getAll(),
+    ),
+  ),
+);
 
 /// « Il manque peut-être », pour l'année en cours, hors alertes justifiées.
 final missingChargesProvider = Provider<List<MissingCharge>>((ref) {

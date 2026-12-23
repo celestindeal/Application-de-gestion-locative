@@ -108,6 +108,11 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   (`expenseFormUrl`). Reprise lancée par l'utilisateur
   (`expense_migration.dart` : rapport avant/après, retour arrière, originaux
   conservés) ; une dépense reprise ou importée s'annule, ne se supprime pas.
+  **Récurrentes** : `RecurringExpense.automatic` s'enregistre seule à chaque
+  échéance (`RecurringService`, lancé par `app.dart` après une synchronisation
+  réussie, jamais hors ligne). Id fixe et une échéance par mois au plus ; ce qui
+  ressemble à une saisie manuelle ou tombe dans un exercice clos attend un avis
+  (`dueOccurrences`). Pas pour un crédit : voir `LoanOperation`.
   Seuils fiscaux : table datée `domain/compta/fiscal_rules.dart`, jamais en dur.
   Une règle fiscale non prévue bloque avec un message, on ne l'invente pas.
 - **Comptabilité** (`lib/modules/comptabilite/`) : le **brouillard** n'est jamais
