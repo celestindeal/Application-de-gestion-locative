@@ -9,6 +9,7 @@ import '../patrimoine/ui/building_form_page.dart';
 import '../patrimoine/ui/lot_form_page.dart';
 import 'project_service.dart';
 import 'ui/building_rentability_tab.dart';
+import 'ui/notes_view.dart';
 import 'ui/opportunity_form_page.dart';
 import 'ui/project_page.dart';
 import 'ui/project_tab.dart';
@@ -16,6 +17,7 @@ import 'ui/prospection_page.dart';
 import 'ui/purchase_offer_page.dart';
 import 'ui/search_form_page.dart';
 import 'ui/simulator_page.dart';
+import 'ui/visit_page.dart';
 
 /// Prospection : recherches, pistes et projets d'achat.
 ///
@@ -76,6 +78,13 @@ final prospectionModule = AppModule(
               ),
             ),
             GoRoute(
+              path: 'visite',
+              builder: (_, s) => VisitPage(
+                key: ValueKey('visite-${s.pathParameters['id']}'),
+                buildingId: s.pathParameters['id']!,
+              ),
+            ),
+            GoRoute(
               path: 'lot/nouveau',
               builder: (_, s) => LotFormPage(
                 buildingId: s.pathParameters['id'],
@@ -127,6 +136,15 @@ final prospectionModule = AppModule(
       visibleWhen: (ref, b) =>
           ref.watch(opportunityOfBuildingProvider(b.id)) != null,
       builder: (_, b) => ProjectOverviewTab(building: b),
+    ),
+    BuildingTab(
+      label: 'Notes',
+      order: 7,
+      inProject: true,
+      // Une fois acquis : le carnet reste, comme l'historique de la piste.
+      visibleWhen: (ref, b) =>
+          ref.watch(opportunityOfBuildingProvider(b.id)) != null,
+      builder: (_, b) => NotesView(building: b),
     ),
     BuildingTab(
       label: 'Achat',

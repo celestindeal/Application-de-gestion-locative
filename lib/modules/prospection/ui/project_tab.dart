@@ -11,15 +11,17 @@ import '../../patrimoine/models/building.dart';
 import '../../patrimoine/patrimoine_providers.dart';
 import '../../patrimoine/ui/building_style.dart';
 import '../../travaux/travaux_providers.dart';
+import '../../travaux/ui/estimate_tab.dart';
 import '../models/opportunity.dart';
 import '../models/simulation.dart';
 import '../project_service.dart';
 import '../prospection_providers.dart';
+import 'notes_view.dart';
 import 'project_actions.dart';
 import 'prospection_actions.dart';
 
 /// Onglet « Projet » : l'avancement de la piste et tout ce qui sert à
-/// décider (chiffres, travaux envisagés, simulations, visites, annonce).
+/// décider (chiffres, travaux envisagés, simulations, carnet, annonce).
 /// Reste visible une fois l'immeuble acquis, comme historique.
 class ProjectOverviewTab extends ConsumerWidget {
   const ProjectOverviewTab({super.key, required this.building});
@@ -50,7 +52,7 @@ class ProjectOverviewTab extends ConsumerWidget {
             if (building.isProject) _WorksCard(building: building),
           ],
           right: [
-            _VisitsCard(opportunity: o),
+            NotesSummary(building: building, visits: o.visits),
             _InfoCard(opportunity: o),
           ],
         ),
@@ -227,14 +229,16 @@ class _WorksCard extends ConsumerWidget {
     return AppSection(
       title: 'Travaux envisagés',
       action: TextButton.icon(
-        onPressed: () => context.go(buildingPath(building, tab: 'travaux')),
+        onPressed: () => w.count == 0
+            ? startEstimate(context, ref, building)
+            : context.go(buildingPath(building, tab: 'travaux')),
         icon: Icon(w.count == 0 ? AppIcons.add : AppIcons.forward),
-        label: Text(w.count == 0 ? 'Planifier' : 'Ouvrir'),
+        label: Text(w.count == 0 ? 'Chiffrer' : 'Ouvrir'),
       ),
       child: w.count == 0
           ? const AppHint(
-              'Découpez les travaux en chantiers, chiffrez-les, '
-              'planifiez-les et ajoutez les devis reçus. Ils restent dans '
+              'Chiffrez les travaux poste par poste, avec des prix courants '
+              'pour démarrer, puis ajoutez les devis reçus. Ils restent dans '
               'le projet et rejoignent la rubrique Travaux à l’achat.',
             )
           : Column(
@@ -287,110 +291,8 @@ class _SimulationsCard extends ConsumerWidget {
             'rendement, cash-flow et TRI. Le budget des travaux '
             'envisagés est repris automatiquement.',
           )
-        : Column(
-            children: [
-              for (final (i, s) in simulations.indexed)
-                SimulationRow(simulation: s, first: i == 0),
-            ],
-          ),
+        : ScenarioList(simulations: simulations, opportunity: opportunity),
   );
-}
-
-class _VisitsCard extends ConsumerWidget {
-  const _VisitsCard({required this.opportunity});
-  final Opportunity opportunity;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final o = opportunity;
-    final visits = [...o.visits]..sort((a, b) => b.date.compareTo(a.date));
-    return AppSection(
-      title: 'Visites',
-      action: TextButton.icon(
-        onPressed: () => _edit(context, ref, null),
-        icon: const Icon(AppIcons.add),
-        label: const Text('Ajouter'),
-      ),
-      child: visits.isEmpty
-          ? const AppHint('Aucune visite notée.')
-          : Column(
-              children: [
-                for (final (i, v) in visits.indexed)
-                  AppListRow(
-                    first: i == 0,
-                    title: Dates.long(v.date),
-                    subtitle: v.notes,
-                    onTap: () => _edit(context, ref, v),
-                  ),
-              ],
-            ),
-    );
-  }
-
-  /// Ajoute ([visit] null) ou modifie une visite ; vide = suppression.
-  Future<void> _edit(BuildContext context, WidgetRef ref, Visit? visit) async {
-    var date = visit?.date ?? DateTime.now();
-    final notes = TextEditingController(text: visit?.notes ?? '');
-    final result = await showDialog<String>(
-      context: context,
-      builder: (dialog) => StatefulBuilder(
-        builder: (dialog, setState) => AlertDialog(
-          title: Text(visit == null ? 'Nouvelle visite' : 'Visite'),
-          content: SizedBox(
-            width: 420,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DateField(
-                  label: 'Date',
-                  value: date,
-                  onChanged: (d) => setState(() => date = d ?? date),
-                ),
-                AppTextField(
-                  controller: notes,
-                  label: 'Impressions, points à vérifier',
-                  maxLines: 5,
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            if (visit != null)
-              TextButton(
-                onPressed: () => Navigator.pop(dialog, 'delete'),
-                child: const Text('Supprimer'),
-              ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialog),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialog, 'save'),
-              child: const Text('Enregistrer'),
-            ),
-          ],
-        ),
-      ),
-    );
-    final text = notes.text.trim();
-    notes.dispose();
-    if (result == null) return;
-    final o = opportunity;
-    final others = o.visits.where((v) => !identical(v, visit));
-    final updated = o.copyWith(
-      visits: [
-        ...others,
-        if (result == 'save') Visit(date: date, notes: text),
-      ],
-    );
-    await ref.read(opportunityRepositoryProvider).save(updated);
-    // Première visite : la piste passe automatiquement à « Visité ».
-    if (o.status == OpportunityStatus.repere && result == 'save') {
-      await ref
-          .read(projectStoreProvider)
-          .setStatus(updated, OpportunityStatus.visite);
-    }
-  }
 }
 
 class _InfoCard extends StatelessWidget {

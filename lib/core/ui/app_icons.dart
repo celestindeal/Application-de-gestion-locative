@@ -47,6 +47,7 @@ abstract final class AppIcons {
   static const estimate = LucideIcons300.wandSparkles;
   static const call = LucideIcons300.phone;
   static const start = LucideIcons300.play;
+  static const photo = LucideIcons300.camera;
 
   // Notions.
   static const mail = LucideIcons300.mail;

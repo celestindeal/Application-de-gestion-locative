@@ -30,8 +30,10 @@ import 'package:gestion_locative/modules/patrimoine/lot_migration.dart';
 import 'package:gestion_locative/modules/patrimoine/models/building.dart';
 import 'package:gestion_locative/modules/patrimoine/models/property.dart';
 import 'package:gestion_locative/modules/prospection/models/opportunity.dart';
+import 'package:gestion_locative/modules/prospection/models/project_note.dart';
 import 'package:gestion_locative/modules/prospection/models/search_mandate.dart';
 import 'package:gestion_locative/modules/prospection/models/simulation.dart';
+import 'package:gestion_locative/modules/prospection/models/visit_sheet.dart';
 import 'package:gestion_locative/modules/prospection/opportunity_contacts.dart';
 import 'package:gestion_locative/modules/societes/landlord_migration.dart';
 import 'package:gestion_locative/modules/societes/models/company.dart';
@@ -149,12 +151,40 @@ void main() {
           askingPriceCents: 25000000,
           surface: 180,
           visits: [Visit(date: DateTime(2026, 12, 1), notes: 'Toiture OK')],
+          mainSimulationId: 'sim',
         ),
         simulationType: Simulation(
           id: 'sim',
           name: 'Prix affiché',
           opportunityId: 'o',
           inputs: const RentabilityInputs(priceCents: 25000000),
+          rentLines: const [
+            RentLine(label: 'T2', surface: 41.5, rentCents: 52000),
+          ],
+          workProjectIds: const ['ch'],
+        ),
+        projectNoteType: ProjectNote(
+          id: 'no',
+          buildingId: 'b',
+          kind: NoteKind.aFaire,
+          text: 'Rappeler l’agence',
+          date: DateTime(2026, 12, 2),
+          dueDate: DateTime(2026, 12, 9),
+          doneDate: DateTime(2026, 12, 8),
+          pinned: true,
+          files: const [
+            NoteFile(id: 'f', fileName: 'toit.jpg', mimeType: 'image/jpeg'),
+          ],
+        ),
+        visitSheetType: VisitSheet(
+          id: 'b',
+          answers: const {
+            'toiture': VisitAnswer(
+              state: CheckState.aReprendre,
+              note: 'Tuiles cassées',
+            ),
+          },
+          documents: const {'dpe': DocumentState.recu},
         ),
         loanType: Loan(
           bankSchedule: [
@@ -183,6 +213,7 @@ void main() {
           name: 'Rénovation T2',
           status: WorkProjectStatus.enCours,
           budgetCents: 3000000,
+          contingencyPct: 10,
           startDate: DateTime(2026, 2, 1),
           endDate: DateTime(2026, 4, 30),
         ),
@@ -196,6 +227,9 @@ void main() {
           endDate: DateTime(2026, 2, 20),
           progress: 40,
           budgetCents: 800000,
+          quantity: 1,
+          unit: 'u',
+          unitPriceCents: 800000,
         ),
         workExpenseType: WorkExpense(
           id: 'dv',

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/ui/ui.dart';
 import '../../patrimoine/models/building.dart';
 import '../travaux_providers.dart';
+import 'estimate_tab.dart';
 import 'work_projects_page.dart';
 
 /// Onglet « Travaux » de la fiche immeuble.
@@ -23,12 +24,25 @@ class BuildingWorksTab extends ConsumerWidget {
         icon: AppIcons.works,
         title: planned ? 'Aucun travaux envisagés' : 'Aucun chantier',
         message: planned
-            ? 'Imaginez les travaux du projet : chantiers, tâches et planning '
-                  '(Gantt), budget, devis des artisans. Ils servent aux '
-                  'simulations et rejoignent la rubrique Travaux à l’achat.'
+            ? 'Chiffrez les travaux poste par poste, puis planifiez-les et '
+                  'comparez les devis des artisans. Le total sert aux '
+                  'simulations ; tout rejoint la rubrique Travaux à l’achat.'
             : 'Planning, devis, factures et budget des travaux de '
                   "l'immeuble.",
-        action: FilledButton(onPressed: add, child: Text(label)),
+        action: planned
+            ? Wrap(
+                spacing: AppSpace.s,
+                runSpacing: AppSpace.s,
+                alignment: WrapAlignment.center,
+                children: [
+                  FilledButton(
+                    onPressed: () => startEstimate(context, ref, building),
+                    child: const Text('Chiffrer les travaux'),
+                  ),
+                  OutlinedButton(onPressed: add, child: Text(label)),
+                ],
+              )
+            : FilledButton(onPressed: add, child: Text(label)),
       );
     }
     return PageContent(

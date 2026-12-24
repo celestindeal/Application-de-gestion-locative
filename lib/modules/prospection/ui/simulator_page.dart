@@ -6,9 +6,15 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
+import '../../../domain/finance/analysis.dart';
 import '../../../domain/finance/rentability.dart';
+import '../../patrimoine/patrimoine_providers.dart';
+import '../../travaux/models/work_project.dart';
+import '../../travaux/travaux_providers.dart';
 import '../models/simulation.dart';
 import '../prospection_providers.dart';
+import 'project_analysis.dart';
+import 'rent_lines_dialog.dart';
 
 /// Simulateur de rentabilité : hypothèses à gauche, résultats en direct à
 /// droite (onglets sur iPhone).
@@ -94,6 +100,10 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
   Simulation? _sim;
   RentabilityInputs _inputs = const RentabilityInputs();
   TaxRegime _regime = TaxRegime.reelFoncier;
+  List<RentLine> _rentLines = const [];
+
+  /// Chantiers dont le chiffrage a donné le montant des travaux.
+  List<String> _workProjectIds = const [];
   bool _loading = true;
   bool _dirty = false;
 
@@ -115,6 +125,8 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
       _name.text = sim.name;
       _inputs = sim.inputs;
       _regime = sim.inputs.regime;
+      _rentLines = sim.rentLines;
+      _workProjectIds = sim.workProjectIds;
       final json = sim.inputs.toJson();
       for (final (_, fields) in _sections) {
         for (final f in fields) {
@@ -168,6 +180,8 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
     final updated = sim.copyWith(
       name: _name.text.trim().isEmpty ? sim.name : _name.text.trim(),
       inputs: _inputs,
+      rentLines: _rentLines,
+      workProjectIds: _workProjectIds,
     );
     await ref.read(simulationRepositoryProvider).save(updated);
     _sim = updated;
@@ -217,8 +231,137 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
     suffixText: f.kind == _Kind.money ? '€' : null,
     keyboardType: const TextInputType.numberWithOptions(decimal: true),
     inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,. ]'))],
-    onChanged: (_) => _recompute(),
+    onChanged: (_) {
+      // Montant saisi à la main : il ne suit plus le chiffrage.
+      if (f.key == 'worksCents') _workProjectIds = const [];
+      _recompute();
+    },
   );
+
+  /// Travaux : d'où vient le montant, et reprise du chiffrage.
+  Widget _worksSource(String buildingId) {
+    final projects = ref.watch(projectsOfBuildingProvider(buildingId));
+    if (projects.isEmpty) return const SizedBox.shrink();
+    final linked = projects.where((p) => _workProjectIds.contains(p.id));
+    final same =
+        linked.isNotEmpty &&
+        worksEstimate(ref, _workProjectIds) == _inputs.worksCents;
+    return AppNotice(
+      same
+          ? 'Travaux repris du chiffrage : '
+                '${linked.map((p) => p.name).join(', ')}.'
+          : 'Chiffrage des travaux : '
+                '${moneyShort(worksEstimate(ref, projects.map((p) => p.id)))}.',
+      action: same && projects.length == 1
+          ? null
+          : TextButton(
+              onPressed: () => _pickWorks(projects),
+              child: Text(same ? 'Changer' : 'Reprendre'),
+            ),
+    );
+  }
+
+  Future<void> _pickWorks(List<WorkProject> projects) async {
+    final chosen = {
+      for (final p in projects)
+        if (_workProjectIds.isEmpty || _workProjectIds.contains(p.id)) p.id,
+    };
+    if (projects.length > 1) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => StatefulBuilder(
+          builder: (dialog, setState) => AlertDialog(
+            title: const Text('Travaux de ce scénario'),
+            scrollable: true,
+            content: SizedBox(
+              width: AppSize.reading,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final p in projects)
+                    AppCheck(
+                      title: p.name,
+                      subtitle: moneyShort(
+                        ref.read(projectBudgetProvider(p.id)).plannedCents,
+                      ),
+                      value: chosen.contains(p.id),
+                      onChanged: (v) => setState(
+                        () => v ? chosen.add(p.id) : chosen.remove(p.id),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialog, false),
+                child: const Text('Annuler'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialog, true),
+                child: const Text('Reprendre'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    final ids = [
+      for (final p in projects)
+        if (chosen.contains(p.id)) p.id,
+    ];
+    _workProjectIds = ids;
+    _c['worksCents']!.text = Money.toInput(
+      ids.fold(
+        0,
+        (s, id) => s + ref.read(projectBudgetProvider(id)).plannedCents,
+      ),
+    );
+    _recompute();
+  }
+
+  /// Loyers : détail par logement, prérempli avec les lots du projet.
+  Widget _rentDetail() {
+    final total = _rentLines.fold<int>(0, (s, l) => s + l.rentCents);
+    return AppNotice(
+      _rentLines.isEmpty
+          ? 'Total saisi directement.'
+          : total == _inputs.monthlyRentCents
+          ? 'Total de ${_rentLines.length} '
+                'logement${_rentLines.length > 1 ? 's' : ''}.'
+          : 'Le détail par logement donne ${moneyShort(total)}.',
+      tone: _rentLines.isNotEmpty && total != _inputs.monthlyRentCents
+          ? AppTone.warn
+          : AppTone.neutral,
+      action: TextButton(
+        onPressed: _editRents,
+        child: Text(_rentLines.isEmpty ? 'Détailler' : 'Modifier'),
+      ),
+    );
+  }
+
+  Future<void> _editRents() async {
+    final id = _sim?.buildingId;
+    final lines = await editRentLines(
+      context,
+      _rentLines.isNotEmpty
+          ? _rentLines
+          : [
+              if (id != null)
+                for (final l in ref.read(lotsOfBuildingProvider(id)))
+                  RentLine(label: l.name, surface: l.surface),
+            ],
+    );
+    if (lines == null || !mounted) return;
+    _rentLines = lines;
+    if (lines.isNotEmpty) {
+      _c['monthlyRentCents']!.text = Money.toInput(
+        lines.fold<int>(0, (s, l) => s + l.rentCents),
+      );
+    }
+    _recompute();
+  }
 
   Widget _form() => PageContent(
     top: AppSpace.s,
@@ -247,6 +390,9 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
               if (k + 1 < fields.length) _field(fields[k + 1]),
             ],
           ),
+        if (title == 'Achat' && _sim!.buildingId != null)
+          _worksSource(_sim!.buildingId!),
+        if (title == 'Loyers') _rentDetail(),
       ],
     ],
   );
@@ -340,7 +486,8 @@ class SimulationResultView extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = result;
     final i = r.inputs;
-    final breakEven = r.breakEvenPriceCents;
+    final maxPrice = maxPriceForCashflow(i, 0);
+    final beforeTax = r.breakEvenPriceCents;
     AppTone alert(int v) => v < 0 ? AppTone.bad : AppTone.neutral;
 
     return PageContent(
@@ -391,9 +538,12 @@ class SimulationResultView extends StatelessWidget {
             caption: i.regime.label,
           ),
           Metric(
-            "Prix d'équilibre",
-            breakEven == null ? '—' : moneyShort(breakEven),
-            caption: 'Prix max. pour un cash-flow ≥ 0',
+            'Prix maximum',
+            maxPrice == null ? '—' : moneyShort(maxPrice),
+            caption: beforeTax == null
+                ? 'Pour un cash-flow à l’équilibre'
+                : 'Cash-flow à l’équilibre · avant impôt : '
+                      '${moneyShort(beforeTax)}',
           ),
         ]),
         AppSection(
@@ -434,7 +584,8 @@ class SimulationResultView extends StatelessWidget {
               const SizedBox(height: AppSpace.m),
               const AppHint(
                 'Estimation simplifiée : fiscalité sans report de déficit, '
-                'prélèvements sociaux 17,2 %, IS 15 % jusqu\'à 42 500 € puis '
+                'prélèvements sociaux 17,2 % en location nue et 18,6 % en '
+                'meublé, IS 15 % jusqu\'à 42 500 € puis '
                 '25 %, amortissements bâti 30 ans, travaux 15 ans, mobilier '
                 '7 ans.',
               ),

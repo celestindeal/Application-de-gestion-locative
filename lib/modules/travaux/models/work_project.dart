@@ -2,6 +2,7 @@ import '../../../core/format.dart';
 import '../../../data/entity.dart';
 import '../../../data/entity_type.dart';
 import '../../../data/sync/sync_queue.dart';
+import 'work_task.dart';
 
 /// Étape d'un chantier.
 enum WorkProjectStatus {
@@ -29,6 +30,7 @@ class WorkProject implements Entity {
     this.propertyId,
     this.status = WorkProjectStatus.preparation,
     this.budgetCents,
+    this.contingencyPct = 0,
     this.startDate,
     this.endDate,
     this.description = '',
@@ -44,15 +46,33 @@ class WorkProject implements Entity {
   final String name;
   final WorkProjectStatus status;
 
-  /// Budget prévu, TTC.
+  /// Budget prévu saisi à la main, TTC : il l'emporte sur le chiffrage.
   final int? budgetCents;
+
+  /// Imprévus ajoutés à la somme des postes chiffrés, en %.
+  final double contingencyPct;
   final DateTime? startDate;
   final DateTime? endDate;
   final String description;
   final DateTime createdAt;
 
+  /// Budget prévu : celui saisi à la main, sinon le chiffrage.
+  int plannedCents(Iterable<WorkTask> tasks) =>
+      budgetCents ?? estimateCents(tasks);
+
+  /// Chiffrage : somme des postes, imprévus compris.
+  int estimateCents(Iterable<WorkTask> tasks) {
+    final sum = tasks.fold<int>(0, (s, t) => s + (t.budgetCents ?? 0));
+    return sum + contingencyCents(sum);
+  }
+
+  int contingencyCents(int subtotal) =>
+      (subtotal * contingencyPct / 100).round();
+
   WorkProject copyWith({
     WorkProjectStatus? status,
+    bool clearBudget = false,
+    double? contingencyPct,
     DateTime? startDate,
     DateTime? endDate,
   }) => WorkProject(
@@ -61,7 +81,8 @@ class WorkProject implements Entity {
     propertyId: propertyId,
     name: name,
     status: status ?? this.status,
-    budgetCents: budgetCents,
+    budgetCents: clearBudget ? null : budgetCents,
+    contingencyPct: contingencyPct ?? this.contingencyPct,
     startDate: startDate ?? this.startDate,
     endDate: endDate ?? this.endDate,
     description: description,
@@ -76,6 +97,7 @@ class WorkProject implements Entity {
     'name': name,
     'status': status.name,
     'budgetCents': budgetCents,
+    'contingencyPct': contingencyPct,
     'startDate': startDate == null ? null : Dates.isoDate(startDate!),
     'endDate': endDate == null ? null : Dates.isoDate(endDate!),
     'description': description,
@@ -89,6 +111,7 @@ class WorkProject implements Entity {
     name: j['name'] as String? ?? '',
     status: WorkProjectStatus.fromName(j['status']),
     budgetCents: (j['budgetCents'] as num?)?.toInt(),
+    contingencyPct: (j['contingencyPct'] as num?)?.toDouble() ?? 0,
     startDate: Dates.tryParseIso(j['startDate']),
     endDate: Dates.tryParseIso(j['endDate']),
     description: j['description'] as String? ?? '',

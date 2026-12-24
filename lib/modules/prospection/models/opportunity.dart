@@ -69,6 +69,7 @@ class Opportunity implements Entity {
     this.notes = '',
     this.buildingId,
     this.offer,
+    this.mainSimulationId,
     DateTime? statusChangedAt,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now(),
@@ -119,6 +120,10 @@ class Opportunity implements Entity {
 
   /// Termes de la dernière offre d'achat rédigée.
   final PurchaseOffer? offer;
+
+  /// Scénario retenu : celui des comparaisons, du tableau et des dossiers
+  /// (null : le dernier modifié).
+  final String? mainSimulationId;
   final DateTime statusChangedAt;
   final DateTime createdAt;
 
@@ -153,6 +158,7 @@ class Opportunity implements Entity {
     String? notes,
     String? buildingId,
     PurchaseOffer? offer,
+    String? mainSimulationId,
   }) => Opportunity(
     id: id,
     title: title ?? this.title,
@@ -176,6 +182,7 @@ class Opportunity implements Entity {
     notes: notes ?? this.notes,
     buildingId: buildingId ?? this.buildingId,
     offer: offer ?? this.offer,
+    mainSimulationId: mainSimulationId ?? this.mainSimulationId,
     statusChangedAt: status != null && status != this.status
         ? DateTime.now()
         : statusChangedAt,
@@ -206,6 +213,7 @@ class Opportunity implements Entity {
     'notes': notes,
     'buildingId': buildingId,
     'offer': offer?.toJson(),
+    'mainSimulationId': mainSimulationId,
     'statusChangedAt': statusChangedAt.toIso8601String(),
     'createdAt': createdAt.toIso8601String(),
   };
@@ -237,6 +245,7 @@ class Opportunity implements Entity {
     offer: j['offer'] is Map
         ? PurchaseOffer.fromJson((j['offer'] as Map).cast<String, Object?>())
         : null,
+    mainSimulationId: j['mainSimulationId'] as String?,
     statusChangedAt: Dates.tryParseIso(j['statusChangedAt']),
     createdAt: Dates.tryParseIso(j['createdAt']),
   );

@@ -156,6 +156,9 @@ abstract final class AppSize {
   static const fieldRow = 520.0;
   static const bottomBar = 60.0;
 
+  /// Vignette d'une photo.
+  static const thumbnail = 80.0;
+
   /// Largeur de contenu à partir de laquelle un tableau tient sur une ligne,
   /// et deux sections côte à côte.
   static const wideContent = 960.0;

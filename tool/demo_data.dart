@@ -25,8 +25,10 @@ import 'package:gestion_locative/modules/entities.dart';
 import 'package:gestion_locative/modules/patrimoine/models/building.dart';
 import 'package:gestion_locative/modules/patrimoine/models/property.dart';
 import 'package:gestion_locative/modules/prospection/models/opportunity.dart';
+import 'package:gestion_locative/modules/prospection/models/project_note.dart';
 import 'package:gestion_locative/modules/prospection/models/search_mandate.dart';
 import 'package:gestion_locative/modules/prospection/models/simulation.dart';
+import 'package:gestion_locative/modules/prospection/models/visit_sheet.dart';
 import 'package:gestion_locative/modules/societes/models/company.dart';
 import 'package:gestion_locative/modules/travaux/models/work_expense.dart';
 import 'package:gestion_locative/modules/travaux/models/work_project.dart';
@@ -432,6 +434,100 @@ Future<void> seedDemoData(ProviderContainer container, {DateTime? now}) async {
       contactName: 'Agence du Forez',
       visits: [Visit(date: day(-12), notes: 'Toiture saine, cage à refaire.')],
     ),
+    // Carnet, grille de visite et chiffrage du projet de la gare.
+    ProjectNote(
+      id: 'note-rappel',
+      buildingId: 'projet-gare',
+      kind: NoteKind.aFaire,
+      text: 'Rappeler l’agence pour la date de réfection du toit',
+      dueDate: day(-1),
+    ),
+    ProjectNote(
+      id: 'note-devis',
+      buildingId: 'projet-gare',
+      kind: NoteKind.aFaire,
+      text: 'Demander un devis d’électricité pour le rez-de-chaussée',
+      dueDate: day(5),
+    ),
+    ProjectNote(
+      id: 'note-appel',
+      buildingId: 'projet-gare',
+      kind: NoteKind.appel,
+      date: day(-6),
+      text:
+          'Le vendeur est pressé : succession. L’agent pense qu’une offre à '
+          '270 000 € passerait si elle est rapide.\n'
+          'Deux locataires partent au printemps.',
+    ),
+    ProjectNote(
+      id: 'note-idee',
+      buildingId: 'projet-gare',
+      kind: NoteKind.idee,
+      date: day(-9),
+      pinned: true,
+      text: 'Diviser le grand T4 du premier étage en deux T2 meublés.',
+    ),
+    ProjectNote(
+      id: 'note-generale',
+      date: day(-15),
+      text: 'Secteur Bellevue : les T2 se louent en quelques jours.',
+    ),
+    VisitSheet(
+      id: 'projet-gare',
+      answers: const {
+        'toiture': VisitAnswer(
+          state: CheckState.moyen,
+          note: 'Tuiles poreuses',
+        ),
+        'facade': VisitAnswer(state: CheckState.bon),
+        'electricite': VisitAnswer(
+          state: CheckState.aReprendre,
+          note: 'Pas de terre au rez-de-chaussée',
+        ),
+        'secteur': VisitAnswer(state: CheckState.bon),
+      },
+      documents: const {
+        'dpe': DocumentState.recu,
+        'taxe': DocumentState.demande,
+      },
+    ),
+    WorkProject(
+      id: 'chantier-gare',
+      buildingId: 'projet-gare',
+      name: 'Remise en état des logements',
+      contingencyPct: 10,
+    ),
+    WorkTask(
+      id: 'gare-elec',
+      projectId: 'chantier-gare',
+      name: 'Rénovation complète (surface)',
+      trade: 'Électricité',
+      quantity: 95,
+      unit: 'm²',
+      unitPriceCents: 12000,
+      budgetCents: 1140000,
+      notes: 'Rez-de-chaussée et premier étage',
+    ),
+    WorkTask(
+      id: 'gare-sdb',
+      projectId: 'chantier-gare',
+      name: 'Salle de bains complète',
+      trade: 'Plomberie',
+      quantity: 2,
+      unit: 'u',
+      unitPriceCents: 750000,
+      budgetCents: 1500000,
+    ),
+    WorkTask(
+      id: 'gare-peinture',
+      projectId: 'chantier-gare',
+      name: 'Murs et plafonds (surface peinte)',
+      trade: 'Peinture',
+      quantity: 380,
+      unit: 'm²',
+      unitPriceCents: 3200,
+      budgetCents: 1216000,
+    ),
     Opportunity(
       id: 'halles',
       buildingId: 'projet-halles',
@@ -473,6 +569,42 @@ Future<void> seedDemoData(ProviderContainer container, {DateTime? now}) async {
         monthlyRentCents: 265000,
         propertyTaxCents: 280000,
         insuranceCents: 60000,
+      ),
+    ),
+    Simulation(
+      id: 'simulation-meuble',
+      name: 'Deux T2 meublés',
+      opportunityId: 'gare',
+      buildingId: 'projet-gare',
+      workProjectIds: const ['chantier-gare'],
+      rentLines: const [
+        RentLine(label: 'T2 meublé A', surface: 42, rentCents: 56000),
+        RentLine(label: 'T2 meublé B', surface: 40, rentCents: 54000),
+        RentLine(label: 'Trois autres logements', rentCents: 180000),
+      ],
+      inputs: const RentabilityInputs(
+        priceCents: 27000000,
+        worksCents: 4500000,
+        furnitureCents: 800000,
+        downPaymentCents: 4000000,
+        monthlyRentCents: 290000,
+        propertyTaxCents: 280000,
+        insuranceCents: 60000,
+        regime: TaxRegime.lmnpReel,
+      ),
+      updatedAt: day(-2),
+    ),
+    Simulation(
+      id: 'simulation-halles',
+      name: 'Prix affiché',
+      opportunityId: 'halles',
+      buildingId: 'projet-halles',
+      inputs: const RentabilityInputs(
+        priceCents: 9800000,
+        downPaymentCents: 1500000,
+        monthlyRentCents: 62000,
+        propertyTaxCents: 90000,
+        insuranceCents: 15000,
       ),
     ),
     Acquisition(
@@ -743,6 +875,8 @@ String _store(Entity e) => switch (e) {
   SearchMandate() => searchMandateType.store,
   Opportunity() => opportunityType.store,
   Simulation() => simulationType.store,
+  ProjectNote() => projectNoteType.store,
+  VisitSheet() => visitSheetType.store,
   AccountingBook() => accountingBookType.store,
   LoanOperation() => loanOperationType.store,
   FixedAsset() => fixedAssetType.store,

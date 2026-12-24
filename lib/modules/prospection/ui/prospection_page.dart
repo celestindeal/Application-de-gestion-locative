@@ -7,13 +7,17 @@ import 'package:go_router/go_router.dart';
 import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
 import '../models/opportunity.dart';
+import '../models/project_note.dart';
 import '../models/search_mandate.dart';
 import '../models/simulation.dart';
 import '../prospection_providers.dart';
+import 'compare_view.dart';
+import 'notes_view.dart';
 import 'project_actions.dart';
 import 'prospection_actions.dart';
 
-/// Prospection : tableau des pistes, recherches, simulations.
+/// Prospection : tableau des pistes, comparatif, carnet, recherches,
+/// simulations.
 class ProspectionPage extends ConsumerStatefulWidget {
   const ProspectionPage({super.key, this.initialTab});
   final String? initialTab;
@@ -23,7 +27,13 @@ class ProspectionPage extends ConsumerStatefulWidget {
 }
 
 class _ProspectionPageState extends ConsumerState<ProspectionPage> {
-  static const _tabs = ['pistes', 'recherches', 'simulations'];
+  static const _tabs = [
+    'pistes',
+    'comparer',
+    'carnet',
+    'recherches',
+    'simulations',
+  ];
 
   /// Filtre par recherche (null = toutes).
   String? _searchId;
@@ -62,7 +72,13 @@ class _ProspectionPageState extends ConsumerState<ProspectionPage> {
           label: 'Nouvelle piste',
           onPressed: newOpportunity,
         ),
-        tabs: const ['Pistes', 'Recherches', 'Simulations'],
+        tabs: const [
+          'Pistes',
+          'Comparer',
+          'Carnet',
+          'Recherches',
+          'Simulations',
+        ],
         body: TabBarView(
           children: [
             Column(
@@ -83,6 +99,8 @@ class _ProspectionPageState extends ConsumerState<ProspectionPage> {
                 ),
               ],
             ),
+            const CompareProjectsView(),
+            const NotesView(),
             const _SearchesView(),
             const _SimulationsView(),
           ],
@@ -156,6 +174,10 @@ class _Board extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final all = ref.watch(listedOpportunitiesProvider);
     final sims = ref.watch(simulationsProvider).value ?? const <Simulation>[];
+    final todos = [
+      for (final n in ref.watch(activeNotesProvider))
+        if (n.isOpen) n,
+    ]..sort(ProjectNote.byDueDate);
     return AsyncView(
       value: all,
       builder: (list) {
@@ -216,6 +238,7 @@ class _Board extends ConsumerWidget {
                       status: c.status,
                       items: c.items,
                       simulations: sims,
+                      todos: todos,
                       width: c.items.isEmpty ? emptyWidth : width,
                       touch: !context.isWide,
                     ),
@@ -271,6 +294,7 @@ class _Column extends ConsumerWidget {
     required this.status,
     required this.items,
     required this.simulations,
+    required this.todos,
     required this.width,
     required this.touch,
   });
@@ -278,6 +302,9 @@ class _Column extends ConsumerWidget {
   final OpportunityStatus status;
   final List<Opportunity> items;
   final List<Simulation> simulations;
+
+  /// Choses à faire de tous les projets, la plus urgente d'abord.
+  final List<ProjectNote> todos;
   final double width;
   final bool touch;
 
@@ -336,8 +363,14 @@ class _Column extends ConsumerWidget {
                   items[i],
                   OpportunityCard(
                     opportunity: items[i],
-                    simulation: simulations
-                        .where((s) => s.opportunityId == items[i].id)
+                    simulation: mainFirst(
+                      simulations
+                          .where((s) => s.opportunityId == items[i].id)
+                          .toList(),
+                      items[i].mainSimulationId,
+                    ).firstOrNull,
+                    next: todos
+                        .where((n) => n.buildingId == items[i].buildingId)
                         .firstOrNull,
                   ),
                 ),
@@ -373,15 +406,19 @@ class _Column extends ConsumerWidget {
   }
 }
 
-/// Carte d'une piste : prix, surface, rentabilité simulée.
+/// Carte d'une piste : prix, surface, rentabilité simulée, chose à faire.
 class OpportunityCard extends StatelessWidget {
   const OpportunityCard({
     super.key,
     required this.opportunity,
     this.simulation,
+    this.next,
   });
   final Opportunity opportunity;
   final Simulation? simulation;
+
+  /// Prochaine chose à faire.
+  final ProjectNote? next;
 
   @override
   Widget build(BuildContext context) {
@@ -431,6 +468,20 @@ class OpportunityCard extends StatelessWidget {
               ),
               style: small,
             ),
+          if (next case final n?) ...[
+            const SizedBox(height: AppSpace.s),
+            Text(
+              [
+                n.headline,
+                if (n.dueDate != null) Dates.dayMonth(n.dueDate!),
+              ].join(' · '),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: small?.copyWith(
+                color: n.isLateAt(DateTime.now()) ? context.colors.bad : null,
+              ),
+            ),
+          ],
           if (o.rating > 0 || o.visits.isNotEmpty) ...[
             const SizedBox(height: AppSpace.s),
             Row(

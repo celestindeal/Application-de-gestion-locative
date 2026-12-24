@@ -91,15 +91,13 @@ final expensesOfProjectProvider = Provider.family<List<WorkExpense>, String>(
       .toList(),
 );
 
-/// Budget d'un chantier (prévu : budget du chantier, sinon somme des
-/// budgets des tâches).
+/// Budget d'un chantier (prévu : budget du chantier, sinon chiffrage des
+/// tâches, imprévus compris).
 final projectBudgetProvider = Provider.family<WorkBudget, String>((ref, id) {
   final p = ref.watch(workProjectProvider(id));
   final tasks = ref.watch(tasksOfProjectProvider(id));
-  final planned =
-      p?.budgetCents ?? tasks.fold<int>(0, (s, t) => s + (t.budgetCents ?? 0));
   return WorkBudget(
-    plannedCents: planned,
+    plannedCents: p?.plannedCents(tasks) ?? 0,
     expenses: ref.watch(expensesOfProjectProvider(id)),
   );
 });

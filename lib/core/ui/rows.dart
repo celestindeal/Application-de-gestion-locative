@@ -395,12 +395,16 @@ class AppDataTable extends StatelessWidget {
     required this.columns,
     required this.rows,
     this.selected,
+    this.onColumnTap,
   });
   final List<String> columns;
   final List<List<AppCell>> rows;
 
   /// Ligne à mettre en avant (échéance en cours…).
   final int? selected;
+
+  /// Titres de colonnes cliquables (sauf le premier) : ouvre ce qu'ils nomment.
+  final ValueChanged<int>? onColumnTap;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -411,7 +415,20 @@ class AppDataTable extends StatelessWidget {
         child: DataTable(
           columns: [
             for (final (i, c) in columns.indexed)
-              DataColumn(label: Text(c), numeric: i > 0),
+              DataColumn(
+                numeric: i > 0,
+                label: i > 0 && onColumnTap != null
+                    ? TextButton(
+                        onPressed: () => onColumnTap!(i),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            maxWidth: AppSize.statusColumn,
+                          ),
+                          child: Text(c, overflow: TextOverflow.ellipsis),
+                        ),
+                      )
+                    : Text(c),
+              ),
           ],
           rows: [
             for (final (i, r) in rows.indexed)

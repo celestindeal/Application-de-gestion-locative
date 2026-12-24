@@ -76,11 +76,14 @@ Projets (de la recherche à la mise en location) :
    pistes en tableau Kanban (glisser une carte d'une étape à l'autre ; appui long
    sur iPhone). **Chaque piste est un projet** : un immeuble et ses lots sont
    créés dès la saisie, hors patrimoine. La page du projet regroupe :
-   *Projet* (avancement, visites, annonce), *Lots*, *Achat* (jalons de l'offre à
+   *Projet* (avancement, annonce), *Notes* (carnet avec photos, appels, choses à
+   faire, **grille de visite**), *Lots*, *Achat* (jalons de l'offre à
    l'acte, échéances calculées depuis le compromis, prix, frais, intervenants),
-   *Emprunts*, *Travaux* envisagés (chantiers, planning, devis) et
-   *Rentabilité* (**simulateur** : rendements, cash-flow avant/après impôt, TRI ;
-   le budget des travaux envisagés y est repris).
+   *Emprunts*, *Travaux* envisagés (**chiffrage** poste par poste, planning,
+   devis) et *Rentabilité* (plusieurs scénarios **comparés**, prix maximum à
+   offrir, effet d'un changement d'hypothèse, **simulateur** : rendements,
+   cash-flow avant/après impôt, TRI). Les projets se comparent entre eux dans
+   Prospection › *Comparer*.
 7. **Passer en acquis** (bouton du projet, colonne « Acquis » du Kanban ou jalon
    « Acte signé ») : choix de la société, date d'acte, prix et frais. L'immeuble
    rejoint le patrimoine avec tout ce qui a été saisi, ses travaux apparaissent

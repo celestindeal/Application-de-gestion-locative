@@ -104,6 +104,7 @@ class _WorkProjectFormPageState extends ConsumerState<WorkProjectFormPage> {
       name: _name.text.trim(),
       status: _status,
       budgetCents: Money.parse(_budget.text),
+      contingencyPct: _existing?.contingencyPct ?? 0,
       startDate: _start,
       endDate: _end,
       description: _description.text.trim(),
@@ -202,7 +203,8 @@ class _WorkProjectFormPageState extends ConsumerState<WorkProjectFormPage> {
                       ),
                       MoneyField(
                         controller: _budget,
-                        label: 'Budget prévu TTC',
+                        // Vide : la somme des postes chiffrés.
+                        label: 'Budget prévu TTC (vide = chiffrage)',
                       ),
                     ],
                   ),

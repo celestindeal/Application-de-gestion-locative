@@ -59,7 +59,7 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   `<module>_module.dart`). Le module se déclare (`AppModule` : entrée de
   navigation, routes, onglets de la fiche immeuble) et s'ajoute à `appModules`
   dans `lib/app/modules.dart` ; le routeur et la navigation en découlent.
-  Onglets de la fiche immeuble triés par `BuildingTab.order` (Synthèse 0, Projet 5,
+  Onglets de la fiche immeuble triés par `BuildingTab.order` (Synthèse 0, Projet 5, Notes 7,
   Lots 10, Achat 20, Emprunts 30, Travaux 40, Location 50, Dépenses 55, Rentabilité 60) ;
   `?onglet=` = libellé en minuscules. Chaque onglet dit s'il apparaît pendant un
   projet (`inProject`) et/ou au patrimoine (`inPortfolio`, défaut), plus
@@ -76,8 +76,8 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   classe (store, `SyncType(code, préfixe)`), ajoutée à `allEntityTypes`
   (`lib/modules/entities.dart`). Stockage, synchro et sauvegarde JSON sont alors
   automatiques. Préfixe serveur des nouveaux types : chiffre + lettre ; pris :
-  `0a` à `0y` (voir `allEntityTypes`) et `0z` (morceaux de fichiers), prochain
-  libre `1a`.
+  `0a` à `0y` (voir `allEntityTypes`), `0z` (morceaux de fichiers), `1a` et
+  `1b`, prochain libre `1c`.
   Ajouter un échantillon dans `test/patrimoine_test.dart` (aller-retour JSON).
   Ne jamais changer un store, un code ou un préfixe existant.
 - Provider typé d'un repository : `final xRepositoryProvider = typedRepository(xType);`.
@@ -100,6 +100,20 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   emprunts, travaux, achat) sont masquées hors de sa fiche : lister via
   `activeSimulationsProvider`, `projectBuildingsProvider`,
   `abandonedBuildingIdsProvider` (`prospection_providers.dart`).
+- **Analyse d'un projet** : `ProjectNote` (carnet : note, appel, idée, à faire ;
+  photos et PDF dans `FileStore`) et `VisitSheet` (grille de visite, id =
+  immeuble, points dans `prospection/logic/visit_catalog.dart`, clés stables).
+  Un projet a plusieurs scénarios (`Simulation`) ; le retenu est
+  `Opportunity.mainSimulationId`, toujours premier de
+  `simulationsOfBuildingProvider` : ne pas trier les scénarios ailleurs.
+  Comparaison : `logic/comparison.dart` ; prix maximum et « et si » :
+  `domain/finance/analysis.dart` (Dart pur, `test/analyse_test.dart`).
+- **Chiffrage des travaux** : un `WorkTask` mesuré = quantité × prix unitaire
+  (`measuredCents`), aléas = `WorkProject.contingencyPct`, total =
+  `WorkProject.plannedCents`. `travaux/works_catalog.dart` donne des
+  fourchettes TTC **indicatives**, toujours affichées comme telles. Un scénario
+  qui reprend un chiffrage garde l'id des chantiers (`workProjectIds`) ; un
+  montant devenu périmé est signalé, jamais changé tout seul.
 - **Dépenses** (`lib/modules/depenses/`) : `Expense` est la seule source des
   charges et des factures (les devis restent des `WorkExpense`). Les anciens
   écrans lisent des **vues** : `chargesProvider` et `workExpensesProvider`

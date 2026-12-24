@@ -15,17 +15,19 @@ import '../models/work_expense.dart';
 import '../models/work_project.dart';
 import '../models/work_task.dart';
 import '../travaux_providers.dart';
+import 'estimate_tab.dart';
 import 'gantt_chart.dart';
 import 'task_editor.dart';
 import 'work_projects_page.dart';
 
-/// Fiche chantier : chiffres clés, planning, devis et factures, budget.
+/// Fiche chantier : chiffres clés, chiffrage, planning, devis et factures,
+/// budget.
 class WorkProjectPage extends ConsumerWidget {
   const WorkProjectPage({super.key, required this.projectId, this.tab});
   final String projectId;
   final String? tab;
 
-  static const _tabs = ['planning', 'devis', 'budget'];
+  static const _tabs = ['chiffrage', 'planning', 'devis', 'budget'];
 
   Future<void> _delete(
     BuildContext context,
@@ -81,9 +83,15 @@ class WorkProjectPage extends ConsumerWidget {
     final index = _tabs.indexOf(tab ?? '');
 
     return DefaultTabController(
-      key: ValueKey(tab),
+      // Recréé quand l'immeuble est connu : l'onglet par défaut en dépend.
+      key: ValueKey('$tab|${building?.isProject}'),
       length: _tabs.length,
-      initialIndex: index < 0 ? 0 : index,
+      // Avant l'achat on chiffre, ensuite on suit le planning.
+      initialIndex: index >= 0
+          ? index
+          : _tabs.indexOf(
+              building?.isProject ?? false ? 'chiffrage' : 'planning',
+            ),
       child: PageScaffold(
         title: p.name,
         // Travaux envisagés d'un projet : ils restent dans Prospection
@@ -169,9 +177,10 @@ class WorkProjectPage extends ConsumerWidget {
             ),
           ]),
         ),
-        tabs: const ['Planning', 'Devis et factures', 'Budget'],
+        tabs: const ['Chiffrage', 'Planning', 'Devis et factures', 'Budget'],
         body: TabBarView(
           children: [
+            EstimateTab(project: p),
             _PlanningTab(project: p),
             _ExpensesTab(project: p),
             _BudgetTab(project: p),
@@ -587,6 +596,22 @@ class _BudgetTab extends ConsumerWidget {
                   ),
                   AppCell(Money.format(r.budget.paidCents)),
                   AppCell(Money.format(r.budget.pendingQuotesCents)),
+                ],
+              if (project.budgetCents == null && project.contingencyPct > 0)
+                [
+                  AppCell(
+                    'Imprévus (${Pct.toInput(project.contingencyPct)} %)',
+                  ),
+                  AppCell(
+                    Money.format(
+                      project.contingencyCents(
+                        tasks.fold(0, (s, t) => s + (t.budgetCents ?? 0)),
+                      ),
+                    ),
+                  ),
+                  const AppCell('—'),
+                  const AppCell('—'),
+                  const AppCell('—'),
                 ],
               [
                 const AppCell('Total', strong: true),

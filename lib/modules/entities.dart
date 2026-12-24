@@ -19,8 +19,10 @@ import 'location/models/tenant.dart';
 import 'patrimoine/models/building.dart';
 import 'patrimoine/models/property.dart';
 import 'prospection/models/opportunity.dart';
+import 'prospection/models/project_note.dart';
 import 'prospection/models/search_mandate.dart';
 import 'prospection/models/simulation.dart';
+import 'prospection/models/visit_sheet.dart';
 import 'societes/models/company.dart';
 import 'travaux/models/work_expense.dart';
 import 'travaux/models/work_project.dart';
@@ -61,4 +63,6 @@ const allEntityTypes = <EntityType>[
   bankLineType,
   inspectionListType,
   inspectionType,
+  projectNoteType,
+  visitSheetType,
 ];

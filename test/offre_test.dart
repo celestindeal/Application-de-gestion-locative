@@ -10,6 +10,8 @@ import 'package:gestion_locative/modules/location/lease_document/doc_model.dart'
 import 'package:gestion_locative/modules/patrimoine/models/building.dart';
 import 'package:gestion_locative/modules/patrimoine/models/property.dart';
 import 'package:gestion_locative/modules/prospection/models/opportunity.dart';
+import 'package:gestion_locative/modules/prospection/models/project_note.dart';
+import 'package:gestion_locative/modules/prospection/models/visit_sheet.dart';
 import 'package:gestion_locative/modules/prospection/models/purchase_offer.dart';
 import 'package:gestion_locative/modules/prospection/models/simulation.dart';
 import 'package:gestion_locative/modules/prospection/offer/offer_text.dart';
@@ -310,6 +312,16 @@ void main() {
         ),
         expenses: SembastRepository(db, expenseType.store, Expense.fromJson),
         loans: SembastRepository(db, loanType.store, Loan.fromJson),
+        notes: SembastRepository(
+          db,
+          projectNoteType.store,
+          ProjectNote.fromJson,
+        ),
+        visitSheets: SembastRepository(
+          db,
+          visitSheetType.store,
+          VisitSheet.fromJson,
+        ),
       );
     });
 

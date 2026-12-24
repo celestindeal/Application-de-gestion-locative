@@ -35,7 +35,7 @@ class UpcomingItem {
 }
 
 /// « À suivre » : prochains jalons d'achat, tâches de chantier en retard ou
-/// qui démarrent, factures de travaux à payer.
+/// qui démarrent, factures de travaux à payer, choses à faire du carnet.
 final upcomingItemsProvider = Provider.autoDispose<List<UpcomingItem>>((ref) {
   // Immeubles du périmètre et projets en cours (jalons d'achat).
   final buildings = [
@@ -55,6 +55,21 @@ final upcomingItemsProvider = Provider.autoDispose<List<UpcomingItem>>((ref) {
   final soon = DateUtils.addDaysToDate(today, 7);
 
   return <UpcomingItem>[
+    for (final n in ref.watch(activeNotesProvider))
+      if (n.isOpen &&
+          n.dueDate != null &&
+          !n.dueDate!.isAfter(soon) &&
+          (n.buildingId == null || byId[n.buildingId] != null))
+        UpcomingItem(
+          icon: AppIcons.todo,
+          title: n.headline,
+          subtitle: byId[n.buildingId]?.name ?? 'Carnet de prospection',
+          route: byId[n.buildingId] == null
+              ? '/prospection?onglet=carnet'
+              : buildingPath(byId[n.buildingId]!, tab: 'notes'),
+          date: n.dueDate,
+          late: n.isLateAt(today),
+        ),
     for (final a in acquisitions)
       if (byId[a.buildingId] != null && a.nextStep != null)
         () {

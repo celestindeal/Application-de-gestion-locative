@@ -16,8 +16,10 @@ import '../travaux/models/work_project.dart';
 import '../travaux/models/work_task.dart';
 import '../travaux/travaux_providers.dart';
 import 'models/opportunity.dart';
+import 'models/project_note.dart';
 import 'models/purchase_offer.dart';
 import 'models/simulation.dart';
+import 'models/visit_sheet.dart';
 import 'prospection_providers.dart';
 
 // Cycle de vie d'un projet d'achat (voir docs/CYCLE_DE_VIE.md) :
@@ -129,6 +131,8 @@ class ProjectStore {
     required this.workExpenses,
     required this.expenses,
     required this.loans,
+    required this.notes,
+    required this.visitSheets,
   });
 
   final Repository<Opportunity> opportunities;
@@ -141,6 +145,8 @@ class ProjectStore {
   final Repository<WorkExpense> workExpenses;
   final Repository<Expense> expenses;
   final Repository<Loan> loans;
+  final Repository<ProjectNote> notes;
+  final Repository<VisitSheet> visitSheets;
 
   Future<Opportunity?> opportunityOf(String buildingId) async =>
       (await opportunities.getAll())
@@ -392,7 +398,8 @@ class ProjectStore {
   }
 
   /// Supprime un projet et tout ce qui s'y rattache : piste, lots,
-  /// simulations, suivi d'achat, travaux envisagés (tâches, devis), emprunts.
+  /// simulations, suivi d'achat, travaux envisagés (tâches, devis), emprunts,
+  /// notes et grille de visite.
   /// Refusé pour un immeuble du patrimoine.
   Future<void> deleteProject(Building b) async {
     if (!b.isProject) {
@@ -432,6 +439,10 @@ class ProjectStore {
     for (final l in await loans.getAll()) {
       if (l.buildingId == b.id) await loans.delete(l.id);
     }
+    for (final n in await notes.getAll()) {
+      if (n.buildingId == b.id) await notes.delete(n.id);
+    }
+    await visitSheets.delete(b.id);
     for (final p in await lots.getAll()) {
       if (p.buildingId == b.id) await lots.delete(p.id);
     }
@@ -502,6 +513,8 @@ final projectStoreProvider = Provider<ProjectStore>(
     workExpenses: ref.watch(workExpenseRepositoryProvider),
     expenses: ref.watch(expenseRepositoryProvider),
     loans: ref.watch(loanRepositoryProvider),
+    notes: ref.watch(projectNoteRepositoryProvider),
+    visitSheets: ref.watch(visitSheetRepositoryProvider),
   ),
 );
 

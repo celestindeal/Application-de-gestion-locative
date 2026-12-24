@@ -15,6 +15,9 @@ class WorkTask implements Entity {
     this.endDate,
     this.progress = 0,
     this.budgetCents,
+    this.quantity,
+    this.unit = '',
+    this.unitPriceCents,
     this.notes = '',
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
@@ -35,10 +38,25 @@ class WorkTask implements Entity {
   /// Avancement, de 0 à 100.
   final int progress;
   final int? budgetCents;
+
+  /// Chiffrage : quantité, unité (« m² », « u »…) et prix unitaire TTC.
+  /// Quand les deux sont connus, [budgetCents] en est le produit.
+  final double? quantity;
+  final String unit;
+  final int? unitPriceCents;
   final String notes;
   final DateTime createdAt;
 
   bool get done => progress >= 100;
+
+  /// Budget issu d'une quantité et d'un prix unitaire.
+  bool get isMeasured => quantity != null && unitPriceCents != null;
+
+  /// Quantité × prix unitaire, au centime.
+  static int? measuredCents(double? quantity, int? unitPriceCents) =>
+      quantity == null || unitPriceCents == null
+      ? null
+      : (quantity * unitPriceCents).round();
 
   /// En retard : fin prévue dépassée et pas terminée.
   bool isLateAt(DateTime at) =>
@@ -57,6 +75,9 @@ class WorkTask implements Entity {
         endDate: endDate ?? this.endDate,
         progress: progress ?? this.progress,
         budgetCents: budgetCents,
+        quantity: quantity,
+        unit: unit,
+        unitPriceCents: unitPriceCents,
         notes: notes,
         createdAt: createdAt,
       );
@@ -72,6 +93,9 @@ class WorkTask implements Entity {
     'endDate': endDate == null ? null : Dates.isoDate(endDate!),
     'progress': progress,
     'budgetCents': budgetCents,
+    'quantity': quantity,
+    'unit': unit,
+    'unitPriceCents': unitPriceCents,
     'notes': notes,
     'createdAt': createdAt.toIso8601String(),
   };
@@ -86,6 +110,9 @@ class WorkTask implements Entity {
     endDate: Dates.tryParseIso(j['endDate']),
     progress: ((j['progress'] as num?)?.toInt() ?? 0).clamp(0, 100),
     budgetCents: (j['budgetCents'] as num?)?.toInt(),
+    quantity: (j['quantity'] as num?)?.toDouble(),
+    unit: j['unit'] as String? ?? '',
+    unitPriceCents: (j['unitPriceCents'] as num?)?.toInt(),
     notes: j['notes'] as String? ?? '',
     createdAt: Dates.tryParseIso(j['createdAt']),
   );

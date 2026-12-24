@@ -4,12 +4,16 @@ import '../../data/providers.dart';
 import '../patrimoine/models/building.dart';
 import '../patrimoine/patrimoine_providers.dart';
 import 'models/opportunity.dart';
+import 'models/project_note.dart';
 import 'models/search_mandate.dart';
 import 'models/simulation.dart';
+import 'models/visit_sheet.dart';
 
 final searchRepositoryProvider = typedRepository(searchMandateType);
 final opportunityRepositoryProvider = typedRepository(opportunityType);
 final simulationRepositoryProvider = typedRepository(simulationType);
+final projectNoteRepositoryProvider = typedRepository(projectNoteType);
+final visitSheetRepositoryProvider = typedRepository(visitSheetType);
 
 final searchesProvider = StreamProvider<List<SearchMandate>>(
   (ref) => ref
@@ -118,8 +122,49 @@ final simulationsOfOpportunityProvider =
               .toList(),
     );
 
+/// Scénarios d'un immeuble, le scénario retenu en premier.
 final simulationsOfBuildingProvider = Provider.family<List<Simulation>, String>(
-  (ref, id) => (ref.watch(simulationsProvider).value ?? const <Simulation>[])
-      .where((s) => s.buildingId == id)
+  (ref, id) => mainFirst(
+    (ref.watch(simulationsProvider).value ?? const <Simulation>[])
+        .where((s) => s.buildingId == id)
+        .toList(),
+    (ref.watch(opportunitiesProvider).value ?? const <Opportunity>[])
+        .where((o) => o.buildingId == id)
+        .firstOrNull
+        ?.mainSimulationId,
+  ),
+);
+
+// ---- Carnet et grille de visite --------------------------------------------
+
+/// Notes, les plus récentes en premier.
+final projectNotesProvider = StreamProvider<List<ProjectNote>>(
+  (ref) => ref
+      .watch(projectNoteRepositoryProvider)
+      .watchAll()
+      .map((l) => l..sort(ProjectNote.newestFirst)),
+);
+
+/// Notes à lister hors d'une fiche : sans celles des projets abandonnés.
+final activeNotesProvider = Provider<List<ProjectNote>>((ref) {
+  final abandoned = ref.watch(abandonedBuildingIdsProvider);
+  return (ref.watch(projectNotesProvider).value ?? const <ProjectNote>[])
+      .where((n) => !abandoned.contains(n.buildingId))
+      .toList();
+});
+
+final notesOfBuildingProvider = Provider.family<List<ProjectNote>, String>(
+  (ref, id) => (ref.watch(projectNotesProvider).value ?? const <ProjectNote>[])
+      .where((n) => n.buildingId == id)
       .toList(),
+);
+
+final visitSheetsProvider = StreamProvider<List<VisitSheet>>(
+  (ref) => ref.watch(visitSheetRepositoryProvider).watchAll(),
+);
+
+final visitSheetProvider = Provider.family<VisitSheet?, String>(
+  (ref, id) => (ref.watch(visitSheetsProvider).value ?? const <VisitSheet>[])
+      .where((s) => s.id == id)
+      .firstOrNull,
 );

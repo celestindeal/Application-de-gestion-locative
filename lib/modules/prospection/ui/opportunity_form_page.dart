@@ -157,6 +157,7 @@ class _OpportunityFormPageState extends ConsumerState<OpportunityFormPage> {
       notes: _notes.text.trim(),
       buildingId: e?.buildingId,
       offer: e?.offer,
+      mainSimulationId: e?.mainSimulationId,
       statusChangedAt: e == null || e.status != _status
           ? DateTime.now()
           : e.statusChangedAt,

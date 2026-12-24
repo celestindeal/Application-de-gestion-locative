@@ -64,6 +64,9 @@ class BuildingReportData {
             (a.startDate ?? a.createdAt).compareTo(b.startDate ?? b.createdAt),
       );
     final projectIds = projects.map((p) => p.id).toSet();
+    final opportunity = opportunities
+        .where((o) => o.buildingId == id)
+        .firstOrNull;
     return BuildingReportData(
       building: building,
       today: today,
@@ -80,9 +83,13 @@ class BuildingReportData {
           .toList(),
       charges: charges.where((c) => c.buildingId == id).toList(),
       acquisition: acquisitions.where((a) => a.buildingId == id).firstOrNull,
-      opportunity: opportunities.where((o) => o.buildingId == id).firstOrNull,
-      // Ordre reçu conservé : le premier est le scénario principal.
-      simulations: simulations.where((s) => s.buildingId == id).toList(),
+      opportunity: opportunity,
+      // Le premier est le scénario principal : celui retenu, sinon l'ordre
+      // reçu.
+      simulations: mainFirst(
+        simulations.where((s) => s.buildingId == id).toList(),
+        opportunity?.mainSimulationId,
+      ),
       contactNames: contactNames,
     );
   }
@@ -118,12 +125,10 @@ class BuildingReportData {
       expenses.where((e) => e.projectId == p.id).toList()
         ..sort((a, b) => a.date.compareTo(b.date));
 
-  /// Budget d'un chantier : prévu (budget du chantier, sinon somme des
-  /// budgets des tâches), engagé, payé.
+  /// Budget d'un chantier : prévu (budget du chantier, sinon chiffrage des
+  /// tâches, imprévus compris), engagé, payé.
   WorkBudget budgetOf(WorkProject p) => WorkBudget(
-    plannedCents:
-        p.budgetCents ??
-        tasksOf(p).fold<int>(0, (s, t) => s + (t.budgetCents ?? 0)),
+    plannedCents: p.plannedCents(tasksOf(p)),
     expenses: expensesOf(p),
   );
 

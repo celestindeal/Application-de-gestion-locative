@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
@@ -11,12 +12,17 @@ import '../../patrimoine/cost_basis_providers.dart';
 import '../../patrimoine/patrimoine_providers.dart';
 import '../../patrimoine/ui/cost_breakdown_card.dart';
 import '../../patrimoine/ui/building_style.dart';
+import '../logic/comparison.dart';
+import '../models/search_mandate.dart';
 import '../project_service.dart';
 import '../prospection_providers.dart';
+import 'compare_view.dart';
+import 'project_analysis.dart';
 import 'prospection_actions.dart';
 
-/// Onglet « Rentabilité » de la fiche immeuble : prévisionnel (simulations)
-/// comparé au réel (baux en cours, prix d'achat).
+/// Onglet « Rentabilité » de la fiche immeuble. Avant l'achat, l'analyse :
+/// prix à ne pas dépasser, sensibilité, comparaison des scénarios. Ensuite, le
+/// prévisionnel comparé au réel (baux en cours, prix d'achat).
 class BuildingRentabilityTab extends ConsumerWidget {
   const BuildingRentabilityTab({super.key, required this.building});
   final Building building;
@@ -32,6 +38,7 @@ class BuildingRentabilityTab extends ConsumerWidget {
     final cost = basis.totalCents == 0 ? null : basis.totalCents;
     final realYield = basis.grossYield(stats.monthlyRentCents);
     final plan = sims.firstOrNull?.result;
+    final o = ref.watch(opportunityOfBuildingProvider(b.id));
     String delta(int real, int planned) {
       if (planned == 0) return '';
       final d = real - planned;
@@ -39,35 +46,33 @@ class BuildingRentabilityTab extends ConsumerWidget {
     }
 
     final simulations = AppSection(
-      title: 'Simulations (prévisionnel)',
+      title: b.isProject ? 'Scénarios' : 'Simulations (prévisionnel)',
       action: TextButton.icon(
-        onPressed: () => openNewSimulation(
-          context,
-          ref,
-          building: b,
-          opportunity: ref.read(opportunityOfBuildingProvider(b.id)),
-        ),
+        onPressed: () =>
+            openNewSimulation(context, ref, building: b, opportunity: o),
         icon: const Icon(AppIcons.add),
         label: const Text('Simuler'),
       ),
       child: sims.isEmpty
           ? AppHint(
               b.isProject
-                  ? 'Aucune simulation. Le budget des travaux envisagés est '
-                        'repris dans chaque nouvelle simulation.'
+                  ? 'Simulez une première idée : vous verrez le prix à ne pas '
+                        'dépasser et ce qui pèse le plus. Le chiffrage des '
+                        'travaux est repris automatiquement.'
                   : 'Aucune simulation rattachée. Celles du projet y restent '
                         'attachées après l\'achat.',
             )
-          : Column(
-              children: [
-                for (final (i, s) in sims.indexed)
-                  SimulationRow(simulation: s, first: i == 0),
-              ],
-            ),
+          : ScenarioList(simulations: sims, opportunity: o),
     );
 
     if (b.isProject) {
-      // Avant l'achat, pas de réel : le prévisionnel du scénario principal.
+      // Avant l'achat, pas de réel : l'analyse du scénario retenu (sinon le
+      // dernier modifié).
+      final main = sims.firstOrNull;
+      final search =
+          (ref.watch(searchesProvider).value ?? const <SearchMandate>[])
+              .where((s) => s.id == o?.searchId)
+              .firstOrNull;
       return PageContent(
         top: AppSpace.xl,
         spacing: context.sectionGap,
@@ -97,7 +102,24 @@ class BuildingRentabilityTab extends ConsumerWidget {
                 caption: '« ${sims.first.name} »',
               ),
             ]),
+          if (main != null && StaleWorksNotice.applies(ref, main))
+            StaleWorksNotice(simulation: main),
           simulations,
+          if (sims.length > 1)
+            AppSection(
+              title: 'Comparer les scénarios',
+              child: CompareTable(
+                titles: [for (final s in sims) s.name],
+                rows: compareScenarios(sims),
+                onOpen: (i) =>
+                    context.go('/prospection/simulations/${sims[i].id}'),
+              ),
+            ),
+          if (main != null) ...[
+            if (main.inputs.priceCents > 0)
+              MaxPriceSection(simulation: main, search: search),
+            WhatIfSection(simulation: main),
+          ],
         ],
       );
     }

@@ -34,7 +34,7 @@ vide : la société est choisie au passage en acquis.
  Nouvelle piste ──► immeuble « projet » + N lots (d'après l'annonce)
       │              piste.buildingId = immeuble
       │
-      ├─ visites, simulations, travaux envisagés (chantiers, tâches, devis),
+      ├─ notes, grille de visite, scénarios, travaux chiffrés (chantiers, devis),
       │  emprunt envisagé, lots détaillés…            (tout sur l'immeuble)
       │
       ├─ Offre ─────► immeuble en `acquisition`, suivi d'achat créé
@@ -52,7 +52,8 @@ vide : la société est choisie au passage en acquis.
   jusqu'à « Compromis » coche le jalon (date modifiable).
 - **Abandon** : la piste passe en « Abandonné », l'immeuble reste hors
   patrimoine ; « Reprendre le projet » le relance.
-- **Suppression d'un projet** : piste, lots, simulations, suivi d'achat,
+- **Suppression d'un projet** : piste, lots, notes, grille de visite,
+  simulations, suivi d'achat,
   chantiers (tâches, devis, factures) et emprunts. Refusée pour un immeuble
   du patrimoine.
 - Une piste acquise ne revient plus en arrière : son immeuble vit au
@@ -83,10 +84,11 @@ comme historique. Il contient :
 
 | Adresse | Page |
 | --- | --- |
-| `/prospection` | Kanban des pistes, recherches, simulations |
+| `/prospection` | Kanban des pistes, comparateur, carnet, recherches, simulations |
 | `/prospection/pistes/nouvelle` | Nouvelle piste (crée le projet) |
 | `/prospection/pistes/:id` | Redirige vers le projet de la piste |
 | `/prospection/projets/:immeuble` | **Page projet** |
+| `/prospection/projets/:immeuble/visite` | Grille de visite |
 | `/prospection/projets/:immeuble/immeuble` | Caractéristiques de l'immeuble |
 | `/prospection/projets/:immeuble/lot/…` | Lots du projet |
 | `/prospection/achats/:id/modifier` | Prix, frais et intervenants de l'achat |
@@ -100,6 +102,7 @@ onglet déclare s'il apparaît pendant le projet (`inProject`), au patrimoine
 | --- | --- | --- |
 | Synthèse (0) | | ✓ |
 | Projet (5) | ✓ | ✓ s'il vient d'une piste |
+| Notes (7) | ✓ | ✓ s'il vient d'une piste |
 | Lots (10) | ✓ (ouverture en formulaire) | ✓ |
 | Achat (20) | ✓ | ✓ |
 | Emprunts (30) | ✓ | ✓ |
@@ -118,7 +121,7 @@ en cours d'achat sans piste (créé avant ce changement) reçoit sa piste.
 ## 5. Structure de données à long terme
 
 État actuel (✅) et briques à venir (proposées). Préfixes serveur libres :
-`0w` et suivants. Tout se rattache à l'immeuble, au lot ou à la société, ce
+`1c` et suivants. Tout se rattache à l'immeuble, au lot ou à la société, ce
 qui permet de filtrer partout par périmètre.
 
 ```
@@ -128,6 +131,7 @@ Company ─┬─ FiscalYear* ── JournalEntry* ── lignes (compte, débit
          ├─ Loan ✅ (échéancier calculé)
          └─ Building ✅ (étape = projet / patrimoine)
               ├─ Opportunity ✅ (piste, visites, annonce) ── Simulation ✅
+              ├─ ProjectNote ✅ (carnet) · VisitSheet ✅ (grille de visite)
               ├─ Acquisition ✅ (jalons, prix, frais)
               ├─ Property ✅ (lots) ── Lease ✅ ── RentPayment ✅
               ├─ WorkProject ✅ ── WorkTask ✅ (planning) ── WorkExpense ✅

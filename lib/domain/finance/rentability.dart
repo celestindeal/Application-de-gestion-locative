@@ -105,8 +105,12 @@ class RentabilityInputs {
   /// Part du terrain (non amortissable), en % du prix.
   final double landSharePct;
 
-  /// Prélèvements sociaux sur les revenus du patrimoine.
+  /// Prélèvements sociaux des revenus fonciers (location nue).
   static const socialTaxPct = 17.2;
+
+  /// Prélèvements sociaux de la location meublée, revenus 2025 et suivants
+  /// (même taux que `FiscalRules.socialRate`).
+  static const furnishedSocialTaxPct = 18.6;
 
   int get effectiveNotaryFeesCents =>
       notaryFeesCents ?? (priceCents * 0.08).round();
@@ -378,17 +382,19 @@ class RentabilityResult {
 
   int _tax(int rents, int charges, int interest, int insurance, int amort) {
     final irRate = (i.marginalTaxPct + RentabilityInputs.socialTaxPct) / 100;
+    final furnishedRate =
+        (i.marginalTaxPct + RentabilityInputs.furnishedSocialTaxPct) / 100;
     switch (i.regime) {
       case TaxRegime.microFoncier:
         return (rents * 0.7 * irRate).round();
       case TaxRegime.lmnpMicro:
-        return (rents * 0.5 * irRate).round();
+        return (rents * 0.5 * furnishedRate).round();
       case TaxRegime.reelFoncier:
         final base = rents - charges - interest - insurance;
         return base <= 0 ? 0 : (base * irRate).round();
       case TaxRegime.lmnpReel:
         final base = rents - charges - interest - insurance - amort;
-        return base <= 0 ? 0 : (base * irRate).round();
+        return base <= 0 ? 0 : (base * furnishedRate).round();
       case TaxRegime.sciIs:
         final base = rents - charges - interest - insurance - amort;
         if (base <= 0) return 0;

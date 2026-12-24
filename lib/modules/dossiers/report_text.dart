@@ -1438,7 +1438,10 @@ List<ReportBlock> _simulationDetail(Simulation s) {
         '${_m(i.loanCents)} sur ${_years(i.loanYears)} à ${_rate(i.loanRatePct)}, assurance ${_rate(i.loanInsurancePct)}',
       ),
       if (r.breakEvenPriceCents != null)
-        ('Prix d’équilibre (cash-flow nul)', _m(r.breakEvenPriceCents!)),
+        (
+          'Prix d’équilibre (cash-flow nul avant impôt)',
+          _m(r.breakEvenPriceCents!),
+        ),
     ]),
     const RSub('Projection annuelle'),
     RTable(

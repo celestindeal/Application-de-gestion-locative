@@ -8,6 +8,8 @@ import 'package:gestion_locative/modules/financement/models/loan.dart';
 import 'package:gestion_locative/modules/patrimoine/models/building.dart';
 import 'package:gestion_locative/modules/patrimoine/models/property.dart';
 import 'package:gestion_locative/modules/prospection/models/opportunity.dart';
+import 'package:gestion_locative/modules/prospection/models/project_note.dart';
+import 'package:gestion_locative/modules/prospection/models/visit_sheet.dart';
 import 'package:gestion_locative/modules/prospection/models/simulation.dart';
 import 'package:gestion_locative/modules/prospection/project_service.dart';
 import 'package:gestion_locative/modules/prospection/prospection_providers.dart';
@@ -67,6 +69,12 @@ void main() {
       ),
       expenses: SembastRepository(db, expenseType.store, Expense.fromJson),
       loans: SembastRepository(db, loanType.store, Loan.fromJson),
+      notes: SembastRepository(db, projectNoteType.store, ProjectNote.fromJson),
+      visitSheets: SembastRepository(
+        db,
+        visitSheetType.store,
+        VisitSheet.fromJson,
+      ),
     );
   });
 
@@ -294,6 +302,8 @@ void main() {
           startDate: DateTime(2027),
         ),
       );
+      await store.notes.save(ProjectNote(id: 'n1', buildingId: id));
+      await store.visitSheets.save(VisitSheet(id: id));
       final b = (await store.buildings.getById(id))!;
       await store.ensureAcquisition(b);
       await store.deleteProject(b);
@@ -306,6 +316,8 @@ void main() {
       expect(await store.workTasks.getAll(), isEmpty);
       expect(await store.workExpenses.getAll(), isEmpty);
       expect(await store.loans.getAll(), isEmpty);
+      expect(await store.notes.getAll(), isEmpty);
+      expect(await store.visitSheets.getAll(), isEmpty);
     });
 
     test('la migration lancée pendant la suppression ne recrée rien', () async {
@@ -323,6 +335,8 @@ void main() {
         workExpenses: store.workExpenses,
         expenses: store.expenses,
         loans: store.loans,
+        notes: store.notes,
+        visitSheets: store.visitSheets,
       );
       final o = await racing.createProject(Opportunity(id: 'o1', title: 'A'));
       await racing.deleteProject(

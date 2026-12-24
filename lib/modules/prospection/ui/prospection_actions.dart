@@ -29,12 +29,20 @@ class SimulationRow extends StatelessWidget {
     required this.simulation,
     this.detail,
     this.first = false,
+    this.chosen = false,
+    this.menu,
   });
   final Simulation simulation;
 
   /// Piste de rattachement, si la liste en mélange plusieurs.
   final String? detail;
   final bool first;
+
+  /// Scénario retenu pour le projet.
+  final bool chosen;
+
+  /// Actions sur la ligne.
+  final Widget? menu;
 
   @override
   Widget build(BuildContext context) {
@@ -44,25 +52,122 @@ class SimulationRow extends StatelessWidget {
       first: first,
       title: simulation.name,
       subtitle: [
+        if (chosen) 'Retenu',
         ?detail,
         '${moneyShort(simulation.inputs.totalCostCents)} tout compris',
         'brut ${Pct.ratio(r.grossYield)}',
         'net ${Pct.ratio(r.netYield)}',
         'TRI ${Pct.ratio(r.irr)}',
       ].join(' · '),
-      trailing: AmountText(
-        '${Money.format(cf)}/mois',
-        style: context.text.titleSmall?.copyWith(
-          color: cashflowTone(cf).color(context),
-        ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AmountText(
+            '${Money.format(cf)}/mois',
+            style: context.text.titleSmall?.copyWith(
+              color: cashflowTone(cf).color(context),
+            ),
+          ),
+          ?menu,
+        ],
       ),
       onTap: () => context.go('/prospection/simulations/${simulation.id}'),
     );
   }
 }
 
+/// Scénarios d'un projet : les ouvrir, retenir celui qui fait foi, décliner
+/// une idée en variante.
+class ScenarioList extends ConsumerWidget {
+  const ScenarioList({super.key, required this.simulations, this.opportunity});
+  final List<Simulation> simulations;
+  final Opportunity? opportunity;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final o = opportunity;
+    return Column(
+      children: [
+        for (final (i, s) in simulations.indexed)
+          SimulationRow(
+            simulation: s,
+            first: i == 0,
+            chosen: s.id == o?.mainSimulationId,
+            menu: AppMenuButton<String>(
+              onSelected: (v) => switch (v) {
+                'retenir' =>
+                  ref
+                      .read(opportunityRepositoryProvider)
+                      .save(o!.copyWith(mainSimulationId: s.id)),
+                _ => createVariant(context, ref, s),
+              },
+              items: [
+                if (o != null && s.id != o.mainSimulationId)
+                  AppMenuItem(
+                    value: 'retenir',
+                    icon: AppIcons.check,
+                    label: 'Retenir ce scénario',
+                  ),
+                AppMenuItem(
+                  value: 'variante',
+                  icon: AppIcons.copy,
+                  label: 'Créer une variante',
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Copie un scénario sous un autre nom (« Colocation », « 3 studios »…) et
+/// l'ouvre.
+Future<void> createVariant(
+  BuildContext context,
+  WidgetRef ref,
+  Simulation from,
+) async {
+  final name = TextEditingController();
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      title: const Text('Nouvelle variante'),
+      content: SizedBox(
+        width: AppSize.reading,
+        child: AppTextField(
+          controller: name,
+          label: 'Idée à tester',
+          hint: 'Ex. Meublé, colocation, division en trois studios',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialog, false),
+          child: const Text('Annuler'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialog, true),
+          child: const Text('Créer'),
+        ),
+      ],
+    ),
+  );
+  final text = name.text.trim();
+  name.dispose();
+  if (ok != true) return;
+  final copy = from.duplicate(
+    id: const Uuid().v4(),
+    name: text.isEmpty ? null : text,
+  );
+  await ref.read(simulationRepositoryProvider).save(copy);
+  if (context.mounted) context.go('/prospection/simulations/${copy.id}');
+}
+
 /// Crée une simulation pré-remplie et l'ouvre : prix de la piste (offre,
-/// sinon prix affiché), loyers actuels, budget des travaux envisagés.
+/// sinon prix affiché), loyers actuels, chiffrage des travaux envisagés. Prêt
+/// et fiscalité viennent de la dernière simulation du projet, sinon de la
+/// dernière tout court : des pistes comparées le sont à conditions égales.
 Future<void> openNewSimulation(
   BuildContext context,
   WidgetRef ref, {
@@ -74,6 +179,18 @@ Future<void> openNewSimulation(
   final works = buildingId == null
       ? 0
       : ref.read(buildingWorksSummaryProvider(buildingId)).plannedCents;
+  final all = await ref.read(simulationRepositoryProvider).getAll()
+    ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+  if (!context.mounted) return;
+  final model =
+      (all
+                  .where(
+                    (s) => buildingId != null && s.buildingId == buildingId,
+                  )
+                  .firstOrNull ??
+              all.firstOrNull)
+          ?.inputs ??
+      const RentabilityInputs();
   final sim = Simulation(
     id: const Uuid().v4(),
     name: o == null && building == null
@@ -81,7 +198,25 @@ Future<void> openNewSimulation(
         : 'Scénario ${o?.offerPriceCents != null ? 'offre' : 'prix affiché'}',
     opportunityId: o?.id,
     buildingId: buildingId,
+    workProjectIds: works == 0
+        ? const []
+        : [
+            for (final p in ref.read(projectsOfBuildingProvider(buildingId!)))
+              p.id,
+          ],
     inputs: RentabilityInputs(
+      loanRatePct: model.loanRatePct,
+      loanYears: model.loanYears,
+      loanInsurancePct: model.loanInsurancePct,
+      vacancyPct: model.vacancyPct,
+      managementPct: model.managementPct,
+      regime: model.regime,
+      marginalTaxPct: model.marginalTaxPct,
+      rentIndexPct: model.rentIndexPct,
+      chargesIndexPct: model.chargesIndexPct,
+      appreciationPct: model.appreciationPct,
+      holdYears: model.holdYears,
+      landSharePct: model.landSharePct,
       priceCents:
           o?.offerPriceCents ??
           o?.askingPriceCents ??
