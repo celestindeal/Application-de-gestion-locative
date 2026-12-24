@@ -59,7 +59,7 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   `<module>_module.dart`). Le module se déclare (`AppModule` : entrée de
   navigation, routes, onglets de la fiche immeuble) et s'ajoute à `appModules`
   dans `lib/app/modules.dart` ; le routeur et la navigation en découlent.
-  Onglets de la fiche immeuble triés par `BuildingTab.order` (Synthèse 0, Projet 5, Notes 7,
+  Onglets de la fiche immeuble triés par `BuildingTab.order` (Synthèse 0, Projet 5,
   Lots 10, Achat 20, Emprunts 30, Travaux 40, Location 50, Dépenses 55, Rentabilité 60) ;
   `?onglet=` = libellé en minuscules. Chaque onglet dit s'il apparaît pendant un
   projet (`inProject`) et/ou au patrimoine (`inPortfolio`, défaut), plus
@@ -101,7 +101,8 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   `activeSimulationsProvider`, `projectBuildingsProvider`,
   `abandonedBuildingIdsProvider` (`prospection_providers.dart`).
 - **Analyse d'un projet** : `ProjectNote` (carnet : note, appel, idée, à faire ;
-  photos et PDF dans `FileStore`) et `VisitSheet` (grille de visite, id =
+  photos et PDF dans `FileStore`), saisies sur la page de la piste (onglet
+  *Projet*, `NotesView(building:)`, à côté de l'étude), et `VisitSheet` (grille de visite, id =
   immeuble, points dans `prospection/logic/visit_catalog.dart`, clés stables).
   Un projet a plusieurs scénarios (`Simulation`) ; le retenu est
   `Opportunity.mainSimulationId`, toujours premier de

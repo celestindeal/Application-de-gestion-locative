@@ -8,7 +8,6 @@ import '../../../core/ui/ui.dart';
 import '../../../data/providers.dart';
 import '../../patrimoine/models/building.dart';
 import '../../patrimoine/patrimoine_providers.dart';
-import '../../patrimoine/ui/building_style.dart';
 import '../models/opportunity.dart';
 import '../models/project_note.dart';
 import '../project_service.dart';
@@ -18,8 +17,9 @@ import 'visit_page.dart';
 
 /// Carnet : saisie rapide, choses à faire, notes et visites par date.
 ///
-/// Avec [building], celui d'un projet ; sans, celui de toute la prospection
-/// (notes générales comprises), dans l'onglet *Carnet*.
+/// Avec [building], les notes d'un projet, à poser sur sa page (onglet
+/// *Projet*) ; sans, celles de toute la prospection (notes générales
+/// comprises), page entière de l'onglet *Carnet*.
 class NotesView extends ConsumerStatefulWidget {
   const NotesView({super.key, this.building});
   final Building? building;
@@ -30,7 +30,11 @@ class NotesView extends ConsumerStatefulWidget {
 
 class _NotesViewState extends ConsumerState<NotesView>
     with AutomaticKeepAliveClientMixin {
+  /// Notes affichées avant « Voir les … notes », sur la page d'un projet.
+  static const _shown = 5;
+
   final _search = TextEditingController();
+  bool _expanded = false;
 
   /// Une note en cours de saisie survit au changement d'onglet.
   @override
@@ -84,19 +88,103 @@ class _NotesViewState extends ConsumerState<NotesView>
         ? 'Général'
         : buildings[n.buildingId]?.name;
 
+    final searchField = all.length > _shown || query.isNotEmpty
+        ? AppSearchField(
+            controller: _search,
+            hint: 'Rechercher dans les notes',
+            onChanged: () => setState(() {}),
+          )
+        : null;
+    // Sur la page d'un projet, l'étude suit les notes : la liste reste courte.
+    final visible = b == null || _expanded || query.isNotEmpty
+        ? journal
+        : journal.take(_shown).toList();
+    List<Widget> rows({required bool first}) => [
+      for (final (i, e) in visible.indexed)
+        if (e.note case final n?)
+          _JournalRow(
+            first: first && i == 0,
+            head: [
+              if (n.pinned) 'Épinglée',
+              n.kind == NoteKind.aFaire ? 'Fait' : n.kind.label,
+              Dates.long(n.doneDate ?? n.date),
+              ?projectOf(n),
+            ],
+            text: n.text,
+            files: n.files,
+            onTap: () => editNote(context, ref, n),
+          )
+        else if (e.visit case final v?)
+          _JournalRow(
+            first: first && i == 0,
+            head: ['Visite', Dates.long(v.date)],
+            text: v.notes,
+            onTap: () => editVisit(context, ref, opportunity!, visit: v),
+          ),
+    ];
+    final empty = AppHint(
+      query.isNotEmpty
+          ? 'Aucune note ne correspond.'
+          : b == null
+          ? 'Vos notes sur les projets, les secteurs, les agences '
+                'apparaîtront ici.'
+          : 'Impressions, échanges avec l’agence, idées de travaux ou de '
+                'découpage : tout ce que vous notez reste avec la piste.',
+    );
+
+    if (b != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppSection(
+            title: 'Notes',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Composer(building: b),
+                const SizedBox(height: AppSpace.l),
+                if (searchField != null) ...[
+                  searchField,
+                  const SizedBox(height: AppSpace.m),
+                ],
+                for (final (i, n) in todos.indexed)
+                  TodoRow(note: n, first: i == 0),
+                ...rows(first: todos.isEmpty),
+                if (todos.isEmpty && journal.isEmpty) empty,
+                if (visible.length < journal.length)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: () => setState(() => _expanded = true),
+                      child: Text('Voir les ${journal.length} notes'),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          SizedBox(height: context.sectionGap),
+          AppSection(
+            title: 'Visite',
+            action: opportunity == null
+                ? null
+                : TextButton.icon(
+                    onPressed: () => editVisit(context, ref, opportunity),
+                    icon: const Icon(AppIcons.visit),
+                    label: const Text('Ajouter une visite'),
+                  ),
+            child: _VisitSheetRow(building: b),
+          ),
+        ],
+      );
+    }
+
     return PageContent(
       top: AppSpace.l,
       spacing: context.sectionGap,
       maxWidth: AppTokens.formWidth,
       children: [
-        _Composer(building: b),
-        if (b != null) _VisitSheetRow(building: b),
-        if (all.length > 5 || query.isNotEmpty)
-          AppSearchField(
-            controller: _search,
-            hint: 'Rechercher dans le carnet',
-            onChanged: () => setState(() {}),
-          ),
+        const _Composer(),
+        ?searchField,
         if (todos.isNotEmpty)
           AppSection(
             title: 'À faire',
@@ -109,50 +197,11 @@ class _NotesViewState extends ConsumerState<NotesView>
           ),
         AppSection(
           title: 'Carnet',
-          action: opportunity == null
-              ? null
-              : TextButton.icon(
-                  onPressed: () => editVisit(context, ref, opportunity),
-                  icon: const Icon(AppIcons.visit),
-                  label: const Text('Ajouter une visite'),
-                ),
           child: journal.isEmpty
-              ? AppHint(
-                  query.isNotEmpty
-                      ? 'Aucune note ne correspond.'
-                      : b == null
-                      ? 'Vos notes sur les projets, les secteurs, les agences '
-                            'apparaîtront ici.'
-                      : 'Impressions, échanges avec l’agence, idées de '
-                            'travaux ou de découpage : tout ce que vous notez '
-                            'reste avec le projet.',
-                )
+              ? empty
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final (i, e) in journal.indexed)
-                      if (e.note case final n?)
-                        _JournalRow(
-                          first: i == 0,
-                          head: [
-                            if (n.pinned) 'Épinglée',
-                            n.kind == NoteKind.aFaire ? 'Fait' : n.kind.label,
-                            Dates.long(n.doneDate ?? n.date),
-                            ?projectOf(n),
-                          ],
-                          text: n.text,
-                          files: n.files,
-                          onTap: () => editNote(context, ref, n),
-                        )
-                      else if (e.visit case final v?)
-                        _JournalRow(
-                          first: i == 0,
-                          head: ['Visite', Dates.long(v.date)],
-                          text: v.notes,
-                          onTap: () =>
-                              editVisit(context, ref, opportunity!, visit: v),
-                        ),
-                  ],
+                  children: rows(first: true),
                 ),
         ),
       ],
@@ -284,18 +333,12 @@ class _ComposerState extends ConsumerState<_Composer> {
       ],
       Row(
         children: [
-          // Dans le carnet général, le bouton plein de la page est « Nouvelle
-          // piste » : un seul par écran.
-          if (widget.building == null)
-            OutlinedButton(
-              onPressed: _saving ? null : _add,
-              child: const Text('Ajouter'),
-            )
-          else
-            FilledButton(
-              onPressed: _saving ? null : _add,
-              child: const Text('Ajouter'),
-            ),
+          // Le bouton plein de la page est ailleurs (« Nouvelle piste »,
+          // étape suivante du projet) : un seul par écran.
+          OutlinedButton(
+            onPressed: _saving ? null : _add,
+            child: const Text('Ajouter'),
+          ),
           const SizedBox(width: AppSpace.s),
           OutlinedButton.icon(
             onPressed: () async {
@@ -646,51 +689,5 @@ Future<void> editVisit(
     await ref
         .read(projectStoreProvider)
         .setStatus(updated, OpportunityStatus.visite);
-  }
-}
-
-/// Résumé du carnet sur l'onglet Projet : choses à faire, grille de visite,
-/// dernières notes.
-class NotesSummary extends ConsumerWidget {
-  const NotesSummary({super.key, required this.building, required this.visits});
-  final Building building;
-  final List<Visit> visits;
-
-  static const _max = 3;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final b = building;
-    final notes = ref.watch(notesOfBuildingProvider(b.id));
-    final todos = notes.where((n) => n.isOpen).toList()
-      ..sort(ProjectNote.byDueDate);
-    final latest = <(DateTime, String, String)>[
-      for (final n in notes)
-        if (!n.isOpen) (n.date, n.kind.label, n.headline),
-      for (final v in visits)
-        (v.date, 'Visite', v.notes.trim().split('\n').first),
-    ]..sort((x, y) => y.$1.compareTo(x.$1));
-    void open() => context.go(buildingPath(b, tab: 'notes'));
-    return AppSection(
-      title: 'Carnet',
-      action: TextButton.icon(
-        onPressed: open,
-        icon: const Icon(AppIcons.edit),
-        label: const Text('Noter'),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _VisitSheetRow(building: b),
-          for (final n in todos.take(_max)) TodoRow(note: n),
-          for (final (date, kind, text) in latest.take(_max))
-            AppListRow(
-              title: text.isEmpty ? kind : text,
-              subtitle: '$kind · ${Dates.day(date)}',
-              onTap: open,
-            ),
-        ],
-      ),
-    );
   }
 }

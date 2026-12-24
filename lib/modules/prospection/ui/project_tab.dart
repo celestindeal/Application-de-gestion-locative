@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/format.dart';
 import '../../../core/platform/file_io.dart';
 import '../../../core/ui/ui.dart';
+import '../../../domain/finance/analysis.dart';
 import '../../acquisition/acquisition_providers.dart';
 import '../../acquisition/ui/acquisition_actions.dart';
 import '../../patrimoine/models/building.dart';
@@ -18,10 +19,12 @@ import '../project_service.dart';
 import '../prospection_providers.dart';
 import 'notes_view.dart';
 import 'project_actions.dart';
+import 'project_analysis.dart';
 import 'prospection_actions.dart';
 
-/// Onglet « Projet » : l'avancement de la piste et tout ce qui sert à
-/// décider (chiffres, travaux envisagés, simulations, carnet, annonce).
+/// Onglet « Projet », ouvert quand on clique sur une piste : l'avancement, puis
+/// les notes et l'étude côte à côte (chiffres, rentabilité, travaux, annonce).
+/// Sur un téléphone, les notes viennent d'abord.
 /// Reste visible une fois l'immeuble acquis, comme historique.
 class ProjectOverviewTab extends ConsumerWidget {
   const ProjectOverviewTab({super.key, required this.building});
@@ -39,20 +42,12 @@ class ProjectOverviewTab extends ConsumerWidget {
       spacing: context.sectionGap,
       children: [
         _StageCard(opportunity: o, building: building),
-        _FiguresCard(opportunity: o, building: building),
         SideBySide(
-          leftFlex: 3,
-          rightFlex: 2,
-          left: [
-            _SimulationsCard(
-              opportunity: o,
-              building: building,
-              simulations: sims,
-            ),
-            if (building.isProject) _WorksCard(building: building),
-          ],
+          left: [NotesView(building: building)],
           right: [
-            NotesSummary(building: building, visits: o.visits),
+            _FiguresCard(opportunity: o, building: building),
+            _StudyCard(opportunity: o, building: building, simulations: sims),
+            if (building.isProject) _WorksCard(building: building),
             _InfoCard(opportunity: o),
           ],
         ),
@@ -262,8 +257,9 @@ class _WorksCard extends ConsumerWidget {
   }
 }
 
-class _SimulationsCard extends ConsumerWidget {
-  const _SimulationsCard({
+/// L'étude : les scénarios, et jusqu'où monter d'après celui retenu.
+class _StudyCard extends ConsumerWidget {
+  const _StudyCard({
     required this.opportunity,
     required this.building,
     required this.simulations,
@@ -274,7 +270,7 @@ class _SimulationsCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => AppSection(
-    title: 'Simulations de rentabilité',
+    title: 'Étude de rentabilité',
     action: TextButton.icon(
       onPressed: () => openNewSimulation(
         context,
@@ -291,7 +287,31 @@ class _SimulationsCard extends ConsumerWidget {
             'rendement, cash-flow et TRI. Le budget des travaux '
             'envisagés est repris automatiquement.',
           )
-        : ScenarioList(simulations: simulations, opportunity: opportunity),
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (StaleWorksNotice.applies(ref, simulations.first)) ...[
+                StaleWorksNotice(simulation: simulations.first),
+                const SizedBox(height: AppSpace.s),
+              ],
+              ScenarioList(simulations: simulations, opportunity: opportunity),
+              AppListRow(
+                title: switch (maxPriceForCashflow(
+                  simulations.first.inputs,
+                  0,
+                )) {
+                  final max? => 'Prix à ne pas dépasser : ${moneyShort(max)}',
+                  null => 'Étude complète',
+                },
+                subtitle:
+                    'Cash-flow à l’équilibre après impôt. Comparer les '
+                    'scénarios, tester les hypothèses',
+                trailing: const Icon(AppIcons.chevron),
+                onTap: () =>
+                    context.go(buildingPath(building, tab: 'rentabilité')),
+              ),
+            ],
+          ),
   );
 }
 
@@ -321,7 +341,7 @@ class _InfoCard extends StatelessWidget {
           ),
           if (o.rating > 0) InfoRow('Appréciation', '${o.rating} sur 5'),
           InfoRow('Ajoutée le', Dates.long(o.createdAt)),
-          InfoRow('Notes', o.notes),
+          InfoRow('Description', o.notes),
           if (o.contactId != null || o.url.isNotEmpty) ...[
             const SizedBox(height: AppSpace.s),
             Wrap(

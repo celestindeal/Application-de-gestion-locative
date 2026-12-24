@@ -76,8 +76,8 @@ Projets (de la recherche à la mise en location) :
    pistes en tableau Kanban (glisser une carte d'une étape à l'autre ; appui long
    sur iPhone). **Chaque piste est un projet** : un immeuble et ses lots sont
    créés dès la saisie, hors patrimoine. La page du projet regroupe :
-   *Projet* (avancement, annonce), *Notes* (carnet avec photos, appels, choses à
-   faire, **grille de visite**), *Lots*, *Achat* (jalons de l'offre à
+   *Projet* (avancement, **notes** avec photos, appels et choses à faire, grille
+   de visite, résumé de l'étude, annonce), *Lots*, *Achat* (jalons de l'offre à
    l'acte, échéances calculées depuis le compromis, prix, frais, intervenants),
    *Emprunts*, *Travaux* envisagés (**chiffrage** poste par poste, planning,
    devis) et *Rentabilité* (plusieurs scénarios **comparés**, prix maximum à

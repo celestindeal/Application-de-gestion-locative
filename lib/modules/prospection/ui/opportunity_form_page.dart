@@ -384,7 +384,11 @@ class _OpportunityFormPageState extends ConsumerState<OpportunityFormPage> {
                     _rating,
                     onChanged: (v) => setState(() => _rating = v),
                   ),
-                  AppTextField(controller: _notes, label: 'Notes', maxLines: 5),
+                  AppTextField(
+                    controller: _notes,
+                    label: 'Description',
+                    maxLines: 5,
+                  ),
                 ],
               ),
             ),

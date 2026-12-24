@@ -101,8 +101,7 @@ onglet déclare s'il apparaît pendant le projet (`inProject`), au patrimoine
 | Onglet | Projet | Patrimoine |
 | --- | --- | --- |
 | Synthèse (0) | | ✓ |
-| Projet (5) | ✓ | ✓ s'il vient d'une piste |
-| Notes (7) | ✓ | ✓ s'il vient d'une piste |
+| Projet (5) : notes et étude | ✓ | ✓ s'il vient d'une piste |
 | Lots (10) | ✓ (ouverture en formulaire) | ✓ |
 | Achat (20) | ✓ | ✓ |
 | Emprunts (30) | ✓ | ✓ |

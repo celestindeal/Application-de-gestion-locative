@@ -121,7 +121,7 @@ class _VisitPageState extends ConsumerState<VisitPage> {
       title: 'Grille de visite',
       breadcrumbs: [
         const ('Prospection', '/prospection'),
-        if (b != null) (b.name, buildingPath(b, tab: 'notes')),
+        if (b != null) (b.name, buildingPath(b, tab: 'projet')),
       ],
       body: s == null || b == null
           ? s != null && ref.watch(buildingsProvider).hasValue

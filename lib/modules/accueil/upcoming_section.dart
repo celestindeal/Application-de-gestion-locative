@@ -66,7 +66,7 @@ final upcomingItemsProvider = Provider.autoDispose<List<UpcomingItem>>((ref) {
           subtitle: byId[n.buildingId]?.name ?? 'Carnet de prospection',
           route: byId[n.buildingId] == null
               ? '/prospection?onglet=carnet'
-              : buildingPath(byId[n.buildingId]!, tab: 'notes'),
+              : buildingPath(byId[n.buildingId]!, tab: 'projet'),
           date: n.dueDate,
           late: n.isLateAt(today),
         ),
