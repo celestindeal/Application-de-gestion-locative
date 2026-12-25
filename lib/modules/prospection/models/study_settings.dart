@@ -3,6 +3,7 @@ import '../../../data/entity.dart';
 import '../../../data/entity_type.dart';
 import '../../../data/sync/sync_queue.dart';
 import '../../../domain/finance/quick_study.dart';
+import 'listing_checks.dart';
 
 enum StudySection {
   goals('Objectifs'),
@@ -368,6 +369,7 @@ class StudySettings implements Entity {
     this.values = const {},
     this.withAccounting = true,
     this.rents = const [],
+    this.rules = const [],
     this.usablePct = const {},
     this.dictionary = const {},
     this.priceGridUrl = '',
@@ -385,6 +387,9 @@ class StudySettings implements Entity {
   /// Compter les frais de comptabilité (première acquisition d'une société).
   final bool withAccounting;
   final List<RentReference> rents;
+
+  /// Règles d'urbanisme lues, par commune et par zone.
+  final List<CommuneRule> rules;
 
   /// Part utilisable modifiée, par type d'espace, en %.
   final Map<String, double> usablePct;
@@ -428,6 +433,7 @@ class StudySettings implements Entity {
     Map<String, num>? values,
     bool? withAccounting,
     List<RentReference>? rents,
+    List<CommuneRule>? rules,
     Map<String, double>? usablePct,
     Map<String, List<String>>? dictionary,
     String? priceGridUrl,
@@ -435,6 +441,7 @@ class StudySettings implements Entity {
     values: values ?? this.values,
     withAccounting: withAccounting ?? this.withAccounting,
     rents: rents ?? this.rents,
+    rules: rules ?? this.rules,
     usablePct: usablePct ?? this.usablePct,
     dictionary: dictionary ?? this.dictionary,
     priceGridUrl: priceGridUrl ?? this.priceGridUrl,
@@ -446,6 +453,7 @@ class StudySettings implements Entity {
     'values': values,
     'withAccounting': withAccounting,
     'rents': [for (final r in rents) r.toJson()],
+    'rules': [for (final r in rules) r.toJson()],
     'usablePct': usablePct,
     'dictionary': dictionary,
     'priceGridUrl': priceGridUrl,
@@ -461,6 +469,10 @@ class StudySettings implements Entity {
     rents: [
       for (final r in (j['rents'] as List?) ?? const [])
         RentReference.fromJson((r as Map).cast<String, Object?>()),
+    ],
+    rules: [
+      for (final r in (j['rules'] as List?) ?? const [])
+        CommuneRule.fromJson((r as Map).cast<String, Object?>()),
     ],
     usablePct: {
       for (final e in ((j['usablePct'] as Map?) ?? const {}).entries)

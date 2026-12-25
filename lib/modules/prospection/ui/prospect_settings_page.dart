@@ -17,6 +17,7 @@ import '../logic/zone.dart';
 import '../models/prospect_settings.dart';
 import '../models/study_settings.dart';
 import '../models/travel_table.dart';
+import 'commune_rules_page.dart';
 import 'dictionary_page.dart';
 import 'study_settings_page.dart';
 import 'zone_bar.dart';
@@ -75,6 +76,12 @@ class ProspectSettingsPage extends ConsumerWidget {
                 title: 'Dictionnaire de lecture',
                 subtitle: 'Expressions cherchées dans les annonces',
                 onTap: () => context.go(dictionaryPath),
+              ),
+              AppListRow(
+                icon: AppIcons.map,
+                title: 'Règles par commune',
+                subtitle: 'Division et stationnement, zone par zone',
+                onTap: () => context.go(communeRulesPath),
               ),
             ],
           ),

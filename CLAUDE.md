@@ -141,6 +141,15 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   garde que les ventes d'un seul logement ; `marketFor` élargit dans un ordre
   fixe et dit toujours ce qui a été élargi. Trop peu de ventes : pas de repère,
   jamais une estimation.
+- **Urbanisme et risques** : `Listing.checks` (zone du PLU par l'IGN, risques
+  par Géorisques, `LandService`), valables pour un lieu (`checksKey`) et refaits
+  après six mois ou à la demande (`ListingStore.checkPlace`). `logic/urban.dart`
+  (Dart pur, `test/urbanisme_test.dart`) lit le zonage : le rouge vient
+  **seulement** d'une `CommuneRule` « confirmée par écrit », jamais d'une
+  déduction ; position approximative = toutes les zones possibles, sans
+  choisir. Règles par commune : `StudySettings.rules`, saisies ou importées,
+  aucune dans le code. Dates limites du DPE : `domain/dpe_rules.dart`, commune
+  avec le bail.
 - **Analyse d'un projet** : `ProjectNote` (carnet : note, appel, idée, à faire ;
   photos et PDF dans `FileStore`), saisies sur la page de la piste (onglet
   *Projet*, `NotesView(building:)`, à côté de l'étude), et `VisitSheet` (grille de visite, id =

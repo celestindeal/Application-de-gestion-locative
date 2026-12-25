@@ -32,6 +32,7 @@ import 'package:gestion_locative/modules/patrimoine/models/property.dart';
 import 'package:gestion_locative/modules/prospection/models/listing.dart';
 import 'package:gestion_locative/modules/prospection/models/opportunity.dart';
 import 'package:gestion_locative/modules/prospection/models/prospect_settings.dart';
+import 'package:gestion_locative/modules/prospection/models/listing_checks.dart';
 import 'package:gestion_locative/modules/prospection/models/market_sales.dart';
 import 'package:gestion_locative/modules/prospection/models/public_rents.dart';
 import 'package:gestion_locative/modules/prospection/models/received_mail.dart';
@@ -474,6 +475,18 @@ void main() {
           ],
         ),
         studySettingsType: StudySettings(
+          rules: [
+            CommuneRule(
+              city: 'Aigremont',
+              zones: 'UA',
+              extraUnit: ExtraUnitRule.refuse,
+              note: 'n',
+              parking: 'p',
+              source: 's',
+              readAt: DateTime(2026, 12, 25),
+              confirmed: true,
+            ),
+          ],
           values: const {'loanRate': 4.1, 'targetYield': 8},
           withAccounting: false,
           rents: [
@@ -546,6 +559,19 @@ void main() {
           worksClues: const [ListingClue(type: 'fioul', confirmed: true)],
           removedFindings: const ['espace:cave'],
           notSameAs: const ['autre'],
+          checks: ListingChecks(
+            key: 'insee:99001',
+            zones: const [
+              PluZone(code: 'UA', label: 'Centre', kind: 'U', url: 'https://a'),
+            ],
+            risks: const [
+              PlaceRisk(key: 'radon', label: 'Radon', status: 'Faible'),
+            ],
+            risksUrl: 'https://b',
+            chosenZone: 'UA',
+            verified: true,
+            at: DateTime(2026, 12, 25),
+          ),
           dismissedAt: DateTime(2026, 12, 25),
           study: const ListingStudy(
             units: {

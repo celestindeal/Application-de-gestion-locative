@@ -30,6 +30,7 @@ import 'package:gestion_locative/modules/prospection/models/project_note.dart';
 import 'package:gestion_locative/modules/prospection/models/prospect_settings.dart';
 import 'package:gestion_locative/modules/prospection/models/search_mandate.dart';
 import 'package:gestion_locative/modules/prospection/models/simulation.dart';
+import 'package:gestion_locative/modules/prospection/models/listing_checks.dart';
 import 'package:gestion_locative/modules/prospection/models/market_sales.dart';
 import 'package:gestion_locative/modules/prospection/models/public_rents.dart';
 import 'package:gestion_locative/modules/prospection/models/received_mail.dart';
@@ -942,6 +943,22 @@ List<Entity> _demoListings(DateTime now) {
           date: DateTime(now.year, now.month - 1, 21),
         ),
       ],
+      rules: [
+        CommuneRule(
+          city: 'Aigremont',
+          zones: 'UA, UB',
+          extraUnit: ExtraUnitRule.libre,
+          parking: '1 place par logement créé',
+          source: 'Règlement du PLU',
+          readAt: DateTime(now.year, now.month - 1, 20),
+        ),
+        CommuneRule(
+          city: 'Aigremont',
+          zones: 'A, N',
+          extraUnit: ExtraUnitRule.refuse,
+          readAt: DateTime(now.year, now.month - 1, 20),
+        ),
+      ],
     ),
     PublicRents(
       year: 2025,
@@ -1076,7 +1093,37 @@ List<Entity> _demoListings(DateTime now) {
       price: 18500000,
       area: 210,
       stage: ListingStage.aCreuser,
-    ),
+    ).withValues({
+      'address': 'rue du Moulin',
+      'dpe': 'G',
+      'place': const ListingPlace(
+        query: 'rue du Moulin 99101 Fontbelle',
+        lon: lon,
+        lat: lat,
+        label: 'Rue du Moulin 99101 Fontbelle',
+        precision: PlacePrecision.approchee,
+      ).toJson(),
+      'checks': ListingChecks(
+        key: '$lon,$lat,approchee',
+        zones: const [
+          PluZone(code: 'N', label: 'Zone naturelle', kind: 'N'),
+          PluZone(
+            code: 'UA',
+            label: 'Centre ancien',
+            kind: 'U',
+            url: 'https://www.example.com/reglement.pdf',
+          ),
+        ],
+        risks: const [
+          PlaceRisk(
+            key: 'inondation',
+            label: 'Inondation',
+            status: 'Risque existant',
+          ),
+        ],
+        at: now,
+      ).toJson(),
+    }),
     listing(
       'annonce-suivie',
       ListingType.maison,

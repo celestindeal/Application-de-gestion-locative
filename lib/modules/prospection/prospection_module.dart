@@ -8,6 +8,7 @@ import '../acquisition/ui/building_purchase_tab.dart';
 import '../patrimoine/ui/building_form_page.dart';
 import '../patrimoine/ui/lot_form_page.dart';
 import 'project_service.dart';
+import 'ui/commune_rules_page.dart';
 import 'ui/building_rentability_tab.dart';
 import 'ui/dictionary_page.dart';
 import 'ui/listing_form_page.dart';
@@ -60,6 +61,10 @@ final prospectionModule = AppModule(
         GoRoute(
           path: 'annonces/hypotheses',
           builder: (_, _) => const StudySettingsPage(),
+        ),
+        GoRoute(
+          path: 'annonces/regles',
+          builder: (_, _) => const CommuneRulesPage(),
         ),
         GoRoute(
           path: 'annonces/dictionnaire',

@@ -2,6 +2,7 @@ import '../../../core/format.dart';
 import '../../../data/entity.dart';
 import '../../../data/entity_type.dart';
 import '../../../data/sync/sync_queue.dart';
+import 'listing_checks.dart';
 
 /// Nature du bien d'une annonce. Le nom est la valeur du format `annonce-v1`.
 enum ListingType {
@@ -466,6 +467,7 @@ class Listing implements Entity {
     this.notSameAs = const [],
     this.dismissedAt,
     this.study = const ListingStudy(),
+    this.checks,
     this.sources = const [],
     this.notes = '',
     this.stage = ListingStage.nouvelle,
@@ -529,6 +531,9 @@ class Listing implements Entity {
 
   /// Ce que l'utilisateur a changé dans l'étude.
   final ListingStudy study;
+
+  /// Urbanisme et risques, null tant qu'ils n'ont pas été cherchés.
+  final ListingChecks? checks;
   final List<ListingSource> sources;
   final String notes;
   final ListingStage stage;
@@ -668,6 +673,7 @@ class Listing implements Entity {
     'notSameAs': notSameAs,
     'dismissedAt': dismissedAt?.toIso8601String(),
     'study': study.toJson(),
+    'checks': checks?.toJson(),
     'sources': [for (final s in sources) s.toJson()],
     'notes': notes,
     'stage': stage.name,
@@ -725,6 +731,9 @@ class Listing implements Entity {
           .cast<String>()
           .toList(),
       dismissedAt: Dates.tryParseIso(j['dismissedAt']),
+      checks: j['checks'] == null
+          ? null
+          : ListingChecks.fromJson((j['checks']! as Map).cast()),
       study: ListingStudy.fromJson(
         ((j['study'] as Map?) ?? const {}).cast<String, Object?>(),
       ),

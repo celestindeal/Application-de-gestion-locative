@@ -1,3 +1,4 @@
+import '../../../domain/dpe_rules.dart';
 import '../../../core/format.dart';
 import '../../patrimoine/models/lease_info.dart';
 import '../models/lease_contract.dart';
@@ -329,13 +330,15 @@ List<LeaseIssue> checkLease(LeaseDocData d) {
   } else if (dpe == 'G') {
     block(
       FixTarget.lot,
-      'DPE classé G : logement non décent depuis le 1er janvier 2025, '
+      'DPE classé G : logement non décent depuis le 1er janvier '
+      '${dpeRentalEnd['G']!.year}, '
       'nouvelle location impossible en l’état.',
     );
   } else if (dpe == 'F') {
     warn(
       FixTarget.lot,
-      'DPE classé F : logement non décent à partir du 1er janvier 2028. '
+      'DPE classé F : logement non décent à partir du 1er janvier '
+      '${dpeRentalEnd['F']!.year}. '
       'Le loyer ne peut être ni révisé ni majoré.',
     );
   }

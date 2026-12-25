@@ -11,6 +11,7 @@ const publicServiceHosts = {
   'data.geopf.fr',
   'www.data.gouv.fr',
   'tabular-api.data.gouv.fr',
+  'georisques.gouv.fr',
 };
 
 /// Client HTTP qui refuse toute adresse hors de [publicServiceHosts], pour que

@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../data/repository.dart';
 import '../../services/geo_service.dart';
+import '../../services/land_service.dart';
 import '../../services/open_data_service.dart';
 import '../../services/public_http.dart';
 import '../patrimoine/models/building.dart';
@@ -14,8 +15,10 @@ import 'listing_providers.dart';
 import 'logic/listing_merge.dart';
 import 'logic/listing_reader.dart';
 import 'logic/market.dart';
+import 'logic/urban.dart';
 import 'logic/zone.dart';
 import 'models/listing.dart';
+import 'models/listing_checks.dart';
 import 'models/market_sales.dart';
 import 'models/opportunity.dart';
 import 'models/prospect_settings.dart';
@@ -39,6 +42,7 @@ class ListingStore {
     required this.publicRents,
     required this.openData,
     required this.marketSales,
+    required this.land,
   });
 
   final Repository<Listing> listings;
@@ -50,6 +54,7 @@ class ListingStore {
   final Repository<PublicRents> publicRents;
   final OpenDataService openData;
   final Repository<MarketSales> marketSales;
+  final LandService land;
 
   /// Zone actuelle (réglages et table des trajets).
   final Future<Zone> Function() zone;
@@ -114,8 +119,84 @@ class ListingStore {
     final located = await locate(id);
     final rents = await _loadRents(id);
     final market = await loadMarket(id);
-    return located && rents && market;
+    final checked = await checkPlace(id);
+    return located && rents && market && checked;
   }
+
+  /// Autour d'une rue, le bien peut être dans plusieurs zones du PLU.
+  static const _streetRadiusM = 300.0;
+
+  /// Zone du PLU et risques du lieu, refaits après six mois ou si [force].
+  /// Une panne est notée « à refaire ». Vrai si tout a répondu.
+  Future<bool> checkPlace(String id, {bool force = false}) async {
+    final l = await listings.getById(id);
+    if (l == null) return true;
+    final code = (await zone()).communeOf(l)?.code ?? l.inseeCode;
+    final key = checksKey(l, code);
+    if (key.isEmpty) return true;
+    final known = l.checks?.key == key ? l.checks : null;
+    final now = DateTime.now();
+    if (!force &&
+        known?.at != null &&
+        !known!.zonesFailed &&
+        !known.risksFailed &&
+        now.difference(known.at!).inDays < 180) {
+      return true;
+    }
+    final place = l.currentPlace;
+    final point = place != null && place.hasPoint
+        ? (place.lon!, place.lat!)
+        : null;
+    Future<T?> attempt<T>(Future<T> Function() call) async {
+      try {
+        return await call();
+      } on ServiceException {
+        return null;
+      }
+    }
+
+    final (zones, risks) = await (
+      attempt(
+        () async => point == null
+            ? const <PluZone>[]
+            : await land.zones(
+                point,
+                radiusM: place!.precision == PlacePrecision.exacte
+                    ? 0
+                    : _streetRadiusM,
+              ),
+      ),
+      attempt(() => land.risks(at: point, cityCode: code)),
+    ).wait;
+    // La fiche a pu changer pendant l'appel.
+    final latest = await listings.getById(id);
+    if (latest == null || checksKey(latest, code) != key) return false;
+    final before = latest.checks?.key == key ? latest.checks : null;
+    final found = point == null ? null : zones ?? before?.zones;
+    await listings.save(
+      latest.withValues({
+        'checks': ListingChecks(
+          key: key,
+          zones: found,
+          zonesFailed: zones == null,
+          risks: risks?.risks ?? before?.risks,
+          risksUrl: risks?.url ?? before?.risksUrl ?? '',
+          risksFailed: risks == null,
+          // Un choix ne vaut que si la zone existe toujours.
+          chosenZone: found?.any((z) => z.code == before?.chosenZone) ?? false
+              ? before!.chosenZone
+              : '',
+          verified: before?.verified ?? false,
+          at: now,
+        ).toJson(),
+      }),
+    );
+    return zones != null && risks != null;
+  }
+
+  /// Choix de l'utilisateur sur les contrôles (zone retenue, « vérifié »).
+  Future<void> changeChecks(String id, Map<String, Object?> values) =>
+      change(id, (l) => {'checks': l.checks?.withValues(values).toJson()});
 
   /// Ventes de la commune, relues tous les six mois (deux livraisons par an),
   /// et des communes proches s'il y en a trop peu. Vrai si tout a répondu.
@@ -395,6 +476,7 @@ final listingStoreProvider = Provider<ListingStore>(
     publicRents: ref.watch(publicRentsRepositoryProvider),
     openData: ref.watch(openDataServiceProvider),
     marketSales: ref.watch(marketSalesRepositoryProvider),
+    land: ref.watch(landServiceProvider),
     zone: () => loadZone(
       ref.read(prospectSettingsRepositoryProvider),
       ref.read(travelTableRepositoryProvider),

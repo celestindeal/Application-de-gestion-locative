@@ -16,6 +16,7 @@ import 'listing_actions.dart';
 import 'listing_findings.dart';
 import 'listing_market_view.dart';
 import 'listing_study_view.dart';
+import 'listing_urban_view.dart';
 import 'listings_view.dart';
 
 /// Fiche d'une annonce : ce qu'on en sait, d'où ça vient, et la décision.
@@ -182,6 +183,7 @@ class _ListingPageState extends ConsumerState<ListingPage> {
           left: [ListingFindings(l), _Summary(l)],
           right: [
             ListingMarketView(l),
+            ListingUrbanView(l),
             _Travel(l),
             if (l.prices.length > 1) _Prices(l),
             if (l.notes.isNotEmpty)

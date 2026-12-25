@@ -8,6 +8,7 @@ import '../models/public_rents.dart';
 import '../models/study_settings.dart';
 import 'listing_catalog.dart';
 import 'market.dart';
+import 'urban.dart';
 import 'zone.dart';
 
 /// Loyer au m² retenu, avec sa source. Hors charges.
@@ -62,7 +63,9 @@ class StudyContext {
         (f[key] as Map?)?.cast<String, Object?>();
     final m = map('market'), r = map('publicRents');
     return StudyContext(
-      settings: StudySettings.fromJson(map('settings') ?? const {}),
+      // Une règle d'urbanisme lue depuis vaut aussi pour une étude figée.
+      settings: StudySettings.fromJson(map('settings') ?? const {})
+          .copyWith(rules: settings.rules),
       publicRents: r == null ? null : PublicRents.fromJson(r),
       market: m == null ? null : MarketReference.fromJson(m),
       frozenAt: Dates.tryParseIso(f['at']) ?? l.updatedAt,
@@ -216,9 +219,14 @@ class ListingAnalysis {
 
   StudySettings get settings => context.settings;
 
-  bool get _hasRedAlert => listing.alerts.any(
-    (c) => !c.confirmed && alertLevel(c) == FindingLevel.rouge,
-  );
+  /// Zone du PLU, règle de la commune et risques.
+  late final UrbanView urban = UrbanView(listing, settings.rules, cityCode);
+
+  bool get _hasRedAlert =>
+      urban.refused ||
+      listing.alerts.any(
+        (c) => !c.confirmed && alertLevel(c) == FindingLevel.rouge,
+      );
 
   double get extraArea =>
       listing.spaces.fold(0, (sum, s) => sum + usableArea(s, settings));
@@ -554,6 +562,7 @@ class ListingAnalysis {
       for (final c in listing.alerts)
         if (!c.confirmed && alertLevel(c) == FindingLevel.rouge)
           findingType(FindingFamily.alerte, c.type)?.label ?? c.type,
+      if (urban.refused) 'logement supplémentaire refusé par la commune',
       switch (zone.stateOf(listing)) {
         ZoneState.excluded => 'commune exclue',
         ZoneState.outside => 'hors zone',
@@ -578,6 +587,7 @@ class ListingAnalysis {
       );
     }
     final doubts = [
+      ...urban.doubts,
       for (final c in listing.alerts)
         if (!c.confirmed && alertLevel(c) != FindingLevel.rouge)
           findingType(FindingFamily.alerte, c.type)?.label ?? c.type,
