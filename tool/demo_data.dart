@@ -986,7 +986,11 @@ List<Entity> _demoListings(DateTime now) {
     ReceivedMail(
       id: 'mail-alerte',
       from: 'Alertes <alerte@example.com>',
-      subject: 'Votre recherche : 2 nouvelles annonces',
+      subject: 'Votre recherche : 4 nouvelles annonces',
+      readerVersion: 1,
+      listingIds: const ['annonce-maison'],
+      others: 3,
+      moreUrl: 'https://www.example.com/recherche',
       receivedAt: now.subtract(const Duration(hours: 3)),
       text:
           'Maison 5 pièces 110 m²\n145 000 €\nAigremont 99102\n'

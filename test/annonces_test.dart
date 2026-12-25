@@ -584,7 +584,15 @@ void main() {
           expect(network, contains(path));
         }
         if (sites.hasMatch(source.toLowerCase())) {
-          expect(path, endsWith('logic/listing_text.dart'));
+          // Lecture de textes déjà reçus : aucune connexion possible ici.
+          expect(
+            path,
+            anyOf(
+              endsWith('logic/listing_text.dart'),
+              endsWith('logic/mail_reader.dart'),
+            ),
+          );
+          expect(source, isNot(contains('services/')));
         }
       }
     });

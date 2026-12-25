@@ -8,8 +8,10 @@ import '../../../core/platform/file_io.dart';
 import '../../../core/ui/ui.dart';
 import '../listing_providers.dart';
 import '../listing_service.dart';
+import '../logic/listing_import.dart';
 import '../logic/listing_text.dart';
 import '../logic/mail_inbox.dart';
+import '../logic/mail_reader.dart';
 import '../models/listing.dart';
 import '../models/received_mail.dart';
 import 'listing_actions.dart';
@@ -57,6 +59,9 @@ List<String> mailboxProblems(
   if (status != null && status.error.isNotEmpty) status.error,
   if (status != null && now.difference(status.checkedAt).inHours >= 24)
     'Boîte mail non relevée depuis le ${Dates.day(status.checkedAt)}.',
+  for (final s in unreadableSites(mails))
+    'Les 3 derniers mails de $s n’ont donné aucune annonce : le site a '
+        'peut-être changé leur présentation.',
   for (final s in silentSites(mails, now))
     'Aucun mail reçu de ${s.site} depuis ${s.days} jours.',
 ];
@@ -87,6 +92,7 @@ class MailboxPage extends ConsumerWidget {
                   subtitle: [
                     mailSite(m).isEmpty ? m.from : mailSite(m),
                     Dates.day(m.receivedAt),
+                    if (mailOutcome(m).isNotEmpty) mailOutcome(m),
                   ].join(' · '),
                   onTap: () => context.go('$mailboxPath/${m.id}'),
                 ),
@@ -181,6 +187,9 @@ class _MailPageState extends ConsumerState<MailPage> {
       );
     }
     _text ??= TextEditingController(text: readableMail(m));
+    final read = [
+      for (final id in m.listingIds) ?ref.watch(listingProvider(id)),
+    ];
     final links = {
       for (final l in m.text.split('\n'))
         if (l.trimLeft().startsWith('→')) l.trimLeft().substring(1).trim(),
@@ -207,6 +216,41 @@ class _MailPageState extends ConsumerState<MailPage> {
       ),
       children: [
         AppHint('${m.from}, le ${Dates.day(m.receivedAt)}'),
+        if (m.others > 0)
+          AppNotice(
+            m.others == 1
+                ? 'Une autre annonce n’est pas dans la liste : elle se voit '
+                      'sur le site.'
+                : '${m.others} autres annonces ne sont pas dans la liste : '
+                      'elles se voient sur le site.',
+            action: webLink(m.moreUrl) == null
+                ? null
+                : TextButton(
+                    onPressed: () => FileIO.openUrl(m.moreUrl),
+                    child: const Text('Voir'),
+                  ),
+          ),
+        if (read.isNotEmpty)
+          AppSection(
+            title: 'Annonces reprises',
+            child: Column(
+              children: [
+                for (final (i, l) in read.indexed)
+                  AppListRow(
+                    first: i == 0,
+                    icon: listingIcon(l.type),
+                    title: l.title,
+                    subtitle: [
+                      if (l.priceCents != null) moneyShort(l.priceCents!),
+                      if (l.livingArea != null) areaText(l.livingArea!),
+                      if (l.landArea != null)
+                        'terrain ${areaText(l.landArea!)}',
+                    ].join(' · '),
+                    onTap: () => context.go(listingPath(l.id)),
+                  ),
+              ],
+            ),
+          ),
         AppTextField(
           controller: _text!,
           label: 'Texte du mail',

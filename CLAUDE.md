@@ -131,9 +131,14 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   réunit jamais seul (`maybeSame`, `mergeListings`). Les mails arrivent par le
   module du serveur (`serveur/pb_hooks/courrier.pb.js`, IMAP par `curl` toutes
   les 30 min, décodage dans `courrier.js`, sans dépendance : test
-  `node tool/test_courrier.mjs`) sous le type `courrier` ; tant qu'aucun
-  lecteur n'est écrit pour un expéditeur (à partir de vrais mails, jamais
-  deviné), l'utilisateur en fait une annonce à la main (`MailPage`).
+  `node tool/test_courrier.mjs`) sous le type `courrier`. `MailImporter`
+  (lancé par `app.dart` après une synchronisation réussie) en fait des annonces
+  avec `logic/mail_reader.dart` : lecteurs Leboncoin et Jinka, écrits d'après de
+  vrais mails (`tests/reels/mails`, hors Git), jamais devinés. Au moindre doute
+  l'annonce n'est pas lue ; un mail incomplet ou d'un autre site reste « à
+  lire » (`ReceivedMail.others`, `MailPage`). Lecteur modifié : augmenter
+  `mailReaderVersion`. Même numéro d'annonce = même fiche, une saisie n'est
+  jamais remplacée. Tests : `test/mails_annonces_test.dart`.
   Partage depuis un téléphone : `…/?texte=` (`web/index.html`).
 - **Ventes réelles** (DVF) : `MarketSales`, une fiche par commune, relue tous
   les six mois (`ListingStore.loadMarket`). `logic/market.dart` (Dart pur,

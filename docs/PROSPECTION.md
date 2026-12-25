@@ -57,6 +57,21 @@ Tout est avant impôt et sert à trier, pas à décider d'un achat.
 Une panne d'un service laisse l'annonce enregistrée : relancez le contrôle
 depuis la fiche.
 
+## Mails d'alerte lus automatiquement
+
+Les alertes de vente de Leboncoin et de Jinka deviennent des annonces toutes
+seules, après la synchronisation. Une annonce déjà connue est mise à jour (prix,
+date), jamais créée deux fois.
+
+- Ces mails ne détaillent pas tout : au plus 5 annonces chez Leboncoin et 3 chez
+  Jinka dans ceux étudiés. Le mail reste alors « à lire », avec le nombre
+  d'annonces restantes et un bouton vers le site.
+- Un mail d'un autre site reste « à lire » : l'annonce se crée à la main.
+- Jinka ne donne ni le type de bien ni le numéro de l'annonce. Le même bien vu
+  sur deux sites est proposé en doublon, jamais réuni seul.
+- L'application prévient si un site se tait depuis 10 jours, ou si ses trois
+  derniers mails n'ont rien donné.
+
 ## Pas de service payant
 
 Décision du 25/12/2026 : aucune API d'annonces payante. L'application n'utilise

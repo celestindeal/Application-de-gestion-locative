@@ -528,6 +528,10 @@ void main() {
           subject: 'Nouvelle annonce',
           text: 'Maison',
           handled: true,
+          readerVersion: 1,
+          listingIds: ['an'],
+          others: 2,
+          moreUrl: 'https://www.example.com/recherche',
           receivedAt: DateTime(2026, 12, 25, 10),
         ),
         mailboxStatusType: MailboxStatus(

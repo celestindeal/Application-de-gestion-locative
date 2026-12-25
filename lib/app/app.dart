@@ -13,6 +13,7 @@ import '../modules/depenses/depenses_providers.dart';
 import '../modules/patrimoine/lot_migration.dart';
 import '../modules/patrimoine/models/property.dart';
 import '../modules/patrimoine/patrimoine_providers.dart';
+import '../modules/prospection/mail_importer.dart';
 import '../modules/prospection/opportunity_contacts.dart';
 import '../modules/prospection/project_service.dart';
 import '../modules/prospection/prospection_providers.dart';
@@ -45,7 +46,10 @@ class _GestionLocativeAppState extends ConsumerState<GestionLocativeApp> {
       if (s.state == SyncState.ok || s.state == SyncState.disabled) {
         _recordRecurring();
       }
-      if (s.state == SyncState.ok) _uploadFiles();
+      if (s.state == SyncState.ok) {
+        _uploadFiles();
+        _readMails();
+      }
     });
     if (AppEnv.isTest) {
       ref.read(gmailServiceProvider).testGuard = (message, self) async {
@@ -117,6 +121,15 @@ class _GestionLocativeAppState extends ConsumerState<GestionLocativeApp> {
           .run(DateUtils.dateOnly(DateTime.now()));
     } catch (e) {
       debugPrint('Dépenses récurrentes non enregistrées : $e');
+    }
+  }
+
+  /// Annonces des mails d'alerte reçus par la synchronisation.
+  Future<void> _readMails() async {
+    try {
+      await ref.read(mailImporterProvider).run();
+    } catch (e) {
+      debugPrint('Mails d’alerte non lus : $e');
     }
   }
 

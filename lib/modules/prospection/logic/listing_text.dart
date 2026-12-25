@@ -61,13 +61,18 @@ String knownSite(String host) {
 }
 
 /// Les deux liens mènent-ils à la même annonce ? Les paramètres de suivi sont
-/// ignorés quand le chemin contient déjà un numéro.
+/// ignorés quand le chemin contient déjà un numéro. Leboncoin a deux adresses
+/// pour une annonce (`/vi/123.htm` dans ses mails, `/ad/…/123` sur le site).
 bool sameLink(String a, String b) {
   String? key(String url) {
     final u = webLink(url);
     if (u == null) return null;
     final path = u.path.replaceFirst(RegExp(r'/+$'), '');
     final host = u.host.toLowerCase().replaceFirst(RegExp(r'^(www|m)\.'), '');
+    final ad = host == 'leboncoin.fr'
+        ? RegExp(r'/(\d{8,})(?:\.htm)?$').firstMatch(path)?.group(1)
+        : null;
+    if (ad != null) return '$host/$ad';
     return RegExp(r'\d{4,}').hasMatch(path)
         ? '$host$path'
         : '$host$path?${u.query}';

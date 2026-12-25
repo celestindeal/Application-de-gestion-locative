@@ -16,6 +16,15 @@ String readableMail(ReceivedMail m) => m.text
     .replaceAll(RegExp(r'\n{3,}'), '\n\n')
     .trim();
 
+/// « 5 annonces reprises, 2 à voir sur le site » ; vide si rien n'a été lu.
+String mailOutcome(ReceivedMail m) {
+  final n = m.listingIds.length;
+  return [
+    if (n > 0) '$n annonce${n > 1 ? 's' : ''} reprise${n > 1 ? 's' : ''}',
+    if (m.others > 0) '${m.others} à voir sur le site',
+  ].join(', ');
+}
+
 /// Sites qui ont déjà écrit mais se taisent depuis [days] jours : l'alerte a
 /// peut-être été coupée.
 List<({String site, int days})> silentSites(

@@ -18,8 +18,9 @@ bool sameSource(Listing a, Listing b) => a.sources.any(
 );
 
 /// Peut-être le même bien vu sur deux sites : même commune, même type, surface
-/// à 3 % près, prix à 5 % près, terrain identique s'il est connu. Sans
-/// surface ni prix, on ne suppose rien.
+/// à 3 % près, prix à 5 % près, terrain identique s'il est connu. Si un site ne
+/// dit pas le type, il faut exactement le même prix. Sans surface ni prix, on
+/// ne suppose rien.
 bool maybeSame(Listing a, Listing b) {
   if (a.id == b.id ||
       a.notSameAs.contains(b.id) ||
@@ -33,8 +34,9 @@ bool maybeSame(Listing a, Listing b) {
   bool close(num? x, num? y, double share) =>
       x != null && y != null && (x - y).abs() <= share * (x > y ? x : y);
   return sameCity &&
-      a.type == b.type &&
-      a.type != ListingType.inconnu &&
+      (a.type == ListingType.inconnu || b.type == ListingType.inconnu
+          ? a.priceCents == b.priceCents
+          : a.type == b.type) &&
       close(a.livingArea, b.livingArea, 0.03) &&
       close(a.priceCents, b.priceCents, 0.05) &&
       (a.landArea == null || b.landArea == null || a.landArea == b.landArea);
