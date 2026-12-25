@@ -12,6 +12,8 @@ import 'package:gestion_locative/modules/prospection/logic/listing_text.dart';
 import 'package:gestion_locative/modules/prospection/logic/zone.dart';
 import 'package:gestion_locative/modules/prospection/models/listing.dart';
 import 'package:gestion_locative/modules/prospection/models/prospect_settings.dart';
+import 'package:gestion_locative/modules/prospection/models/public_rents.dart';
+import 'package:gestion_locative/modules/prospection/models/study_settings.dart';
 import 'package:gestion_locative/modules/prospection/models/travel_table.dart';
 import 'package:gestion_locative/modules/prospection/prospection_providers.dart';
 import 'package:gestion_locative/services/geo_service.dart';
@@ -495,15 +497,29 @@ void main() {
   group('Réglages', () {
     test('export puis import, refus d’un autre fichier', () {
       final s = _settings(max: 15, correction: 1.1);
-      final back = importSettings(exportSettings(s), ProspectSettings());
+      final back = importSettings(
+        exportSettings(
+          s,
+          StudySettings().withParams({StudyParam.targetYield: 8}),
+        ),
+        ProspectSettings(),
+        StudySettings(),
+      );
       expect(
-        back.toJson()..remove('updatedAt'),
+        back.zone.toJson()..remove('updatedAt'),
         s.toJson()..remove('updatedAt'),
       );
+      expect(back.study.values, {'targetYield': 8});
       expect(ProspectSettings().maxMinutes, 25);
       expect(ProspectSettings().hasOrigin, isFalse);
-      expect(() => importSettings('{}', s), throwsFormatException);
-      expect(() => importSettings('texte', s), throwsFormatException);
+      expect(
+        () => importSettings('{}', s, StudySettings()),
+        throwsFormatException,
+      );
+      expect(
+        () => importSettings('texte', s, StudySettings()),
+        throwsFormatException,
+      );
     });
   });
 
@@ -538,7 +554,11 @@ void main() {
       for (final f in Directory('lib').listSync(recursive: true)) {
         if (f is! File || !f.path.endsWith('.dart')) continue;
         final path = f.path.replaceAll(r'\', '/');
-        final source = f.readAsStringSync();
+        // La mention obligatoire de l'ANIL cite leboncoin.
+        final source = f.readAsStringSync().replaceAll(
+          PublicRents.credit.split(', à partir ').last,
+          '',
+        );
         if (source.contains("import 'package:http/")) {
           expect(network, contains(path));
         }

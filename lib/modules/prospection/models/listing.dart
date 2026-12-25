@@ -186,6 +186,9 @@ class ListingSpace {
     this.surfaceSource = 'inconnue',
     this.height,
     this.excerpt = '',
+    this.usablePct,
+    this.inLiving = false,
+    this.confirmed = false,
   });
 
   /// `dependance`, `grange`, `garage`… (format `annonce-v1`).
@@ -199,12 +202,41 @@ class ListingSpace {
   /// Mots exacts de l'annonce.
   final String excerpt;
 
+  /// Part utilisable saisie, en % ; null : valeur par défaut du type.
+  final double? usablePct;
+
+  /// Déjà compté dans la surface habitable ; null : à préciser, l'espace ne
+  /// compte pas en attendant.
+  final bool? inLiving;
+
+  /// Vérifié par l'utilisateur.
+  final bool confirmed;
+
+  ListingSpace copyWith({
+    double? surface,
+    String? surfaceSource,
+    double? height,
+    String? excerpt,
+  }) => ListingSpace(
+    type: type,
+    surface: surface ?? this.surface,
+    surfaceSource: surfaceSource ?? this.surfaceSource,
+    height: height ?? this.height,
+    excerpt: excerpt ?? this.excerpt,
+    usablePct: usablePct,
+    inLiving: inLiving,
+    confirmed: confirmed,
+  );
+
   Map<String, Object?> toJson() => {
     'type': type,
     'surface': surface,
     'surfaceSource': surfaceSource,
     'height': height,
     'excerpt': excerpt,
+    'usablePct': usablePct,
+    'inLiving': inLiving,
+    'confirmed': confirmed,
   };
 
   factory ListingSpace.fromJson(Map<String, Object?> j) => ListingSpace(
@@ -213,20 +245,128 @@ class ListingSpace {
     surfaceSource: j['surfaceSource'] as String? ?? 'inconnue',
     height: (j['height'] as num?)?.toDouble(),
     excerpt: j['excerpt'] as String? ?? '',
+    usablePct: (j['usablePct'] as num?)?.toDouble(),
+    inLiving: j.containsKey('inLiving') ? j['inLiving'] as bool? : false,
+    confirmed: j['confirmed'] as bool? ?? false,
   );
 }
 
-/// Indice de division ou alerte, avec les mots de l'annonce.
+/// Poste de travaux, indice de division ou alerte, avec les mots de l'annonce.
 class ListingClue {
-  const ListingClue({required this.type, this.excerpt = ''});
+  const ListingClue({
+    required this.type,
+    this.excerpt = '',
+    this.confirmed = false,
+  });
   final String type;
   final String excerpt;
 
-  Map<String, Object?> toJson() => {'type': type, 'excerpt': excerpt};
+  /// Indice vérifié, ou alerte traitée : elle ne bloque plus.
+  final bool confirmed;
+
+  Map<String, Object?> toJson() => {
+    'type': type,
+    'excerpt': excerpt,
+    'confirmed': confirmed,
+  };
 
   factory ListingClue.fromJson(Map<String, Object?> j) => ListingClue(
     type: j['type'] as String? ?? '',
     excerpt: j['excerpt'] as String? ?? '',
+    confirmed: j['confirmed'] as bool? ?? false,
+  );
+}
+
+/// Un logement du projet : surface, et loyer s'il est saisi.
+class StudyUnit {
+  const StudyUnit({required this.area, this.rentCents});
+  final double area;
+
+  /// Loyer mensuel hors charges ; null : calculé au m².
+  final int? rentCents;
+
+  Map<String, Object?> toJson() => {'area': area, 'rentCents': rentCents};
+
+  factory StudyUnit.fromJson(Map<String, Object?> j) => StudyUnit(
+    area: (j['area'] as num?)?.toDouble() ?? 0,
+    rentCents: (j['rentCents'] as num?)?.toInt(),
+  );
+}
+
+/// Poste de travaux ajouté à la main.
+class StudyExtra {
+  const StudyExtra({required this.label, required this.cents});
+  final String label;
+  final int cents;
+
+  Map<String, Object?> toJson() => {'label': label, 'cents': cents};
+
+  factory StudyExtra.fromJson(Map<String, Object?> j) => StudyExtra(
+    label: j['label'] as String? ?? '',
+    cents: (j['cents'] as num?)?.toInt() ?? 0,
+  );
+}
+
+/// Saisies de l'étude d'une annonce. Tout le reste est recalculé.
+class ListingStudy {
+  const ListingStudy({
+    this.units = const {},
+    this.rentCentsPerSqm,
+    this.renovationCentsPerSqm,
+    this.extras = const [],
+    this.withAccounting,
+    this.frozen,
+  });
+
+  /// Logements modifiés, par scénario (`A`, `B`, `C`).
+  final Map<String, List<StudyUnit>> units;
+
+  /// Loyer au m² saisi pour ce bien.
+  final int? rentCentsPerSqm;
+
+  /// Prix de rénovation au m² choisi ; null : selon l'état.
+  final int? renovationCentsPerSqm;
+  final List<StudyExtra> extras;
+
+  /// Frais de comptabilité comptés ; null : comme dans les réglages.
+  final bool? withAccounting;
+
+  /// Hypothèses figées avec l'analyse (`StudyContext.toJson`) ; null : l'étude
+  /// suit les réglages.
+  final Map<String, Object?>? frozen;
+
+  Map<String, Object?> toJson() => {
+    'units': {
+      for (final e in units.entries)
+        e.key: [for (final u in e.value) u.toJson()],
+    },
+    'rentCentsPerSqm': rentCentsPerSqm,
+    'renovationCentsPerSqm': renovationCentsPerSqm,
+    'extras': [for (final e in extras) e.toJson()],
+    'withAccounting': withAccounting,
+    'frozen': frozen,
+  };
+
+  /// Copie avec des valeurs remplacées, par clé JSON (null compris).
+  ListingStudy withValues(Map<String, Object?> values) =>
+      ListingStudy.fromJson({...toJson(), ...values});
+
+  factory ListingStudy.fromJson(Map<String, Object?> j) => ListingStudy(
+    units: {
+      for (final e in ((j['units'] as Map?) ?? const {}).entries)
+        '${e.key}': [
+          for (final u in e.value as List)
+            StudyUnit.fromJson((u as Map).cast<String, Object?>()),
+        ],
+    },
+    rentCentsPerSqm: (j['rentCentsPerSqm'] as num?)?.toInt(),
+    renovationCentsPerSqm: (j['renovationCentsPerSqm'] as num?)?.toInt(),
+    extras: [
+      for (final e in (j['extras'] as List?) ?? const [])
+        StudyExtra.fromJson((e as Map).cast<String, Object?>()),
+    ],
+    withAccounting: j['withAccounting'] as bool?,
+    frozen: (j['frozen'] as Map?)?.cast<String, Object?>(),
   );
 }
 
@@ -321,6 +461,9 @@ class Listing implements Entity {
     this.divisionClues = const [],
     this.alerts = const [],
     this.toCheck = const [],
+    this.worksClues = const [],
+    this.removedFindings = const [],
+    this.study = const ListingStudy(),
     this.sources = const [],
     this.notes = '',
     this.stage = ListingStage.nouvelle,
@@ -368,6 +511,16 @@ class Listing implements Entity {
   final List<ListingClue> divisionClues;
   final List<ListingClue> alerts;
   final List<String> toCheck;
+
+  /// Postes de travaux cités (toiture, électricité, fioul…).
+  final List<ListingClue> worksClues;
+
+  /// Éléments retirés par l'utilisateur (`famille:type`) : une relecture du
+  /// texte ne les remet pas.
+  final List<String> removedFindings;
+
+  /// Ce que l'utilisateur a changé dans l'étude.
+  final ListingStudy study;
   final List<ListingSource> sources;
   final String notes;
   final ListingStage stage;
@@ -440,7 +593,9 @@ class Listing implements Entity {
         json[e.key] = e.value;
       }
       if (origin != null) {
-        if (_isUnknown(e.value)) {
+        // Un champ vidé à la main garde son origine : la lecture du texte ne
+        // le remplit pas de nouveau.
+        if (_isUnknown(e.value) && origin != ValueOrigin.utilisateur) {
           from.remove(e.key);
         } else {
           from[e.key] = origin.name;
@@ -500,6 +655,9 @@ class Listing implements Entity {
     'divisionClues': [for (final c in divisionClues) c.toJson()],
     'alerts': [for (final c in alerts) c.toJson()],
     'toCheck': toCheck,
+    'worksClues': [for (final c in worksClues) c.toJson()],
+    'removedFindings': removedFindings,
+    'study': study.toJson(),
     'sources': [for (final s in sources) s.toJson()],
     'notes': notes,
     'stage': stage.name,
@@ -549,6 +707,13 @@ class Listing implements Entity {
       divisionClues: list('divisionClues', ListingClue.fromJson),
       alerts: list('alerts', ListingClue.fromJson),
       toCheck: ((j['toCheck'] as List?) ?? const []).cast<String>().toList(),
+      worksClues: list('worksClues', ListingClue.fromJson),
+      removedFindings: ((j['removedFindings'] as List?) ?? const [])
+          .cast<String>()
+          .toList(),
+      study: ListingStudy.fromJson(
+        ((j['study'] as Map?) ?? const {}).cast<String, Object?>(),
+      ),
       sources: list('sources', ListingSource.fromJson),
       notes: text('notes'),
       stage: ListingStage.fromName(j['stage']),

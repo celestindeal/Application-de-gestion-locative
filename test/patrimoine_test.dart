@@ -32,6 +32,8 @@ import 'package:gestion_locative/modules/patrimoine/models/property.dart';
 import 'package:gestion_locative/modules/prospection/models/listing.dart';
 import 'package:gestion_locative/modules/prospection/models/opportunity.dart';
 import 'package:gestion_locative/modules/prospection/models/prospect_settings.dart';
+import 'package:gestion_locative/modules/prospection/models/public_rents.dart';
+import 'package:gestion_locative/modules/prospection/models/study_settings.dart';
 import 'package:gestion_locative/modules/prospection/models/travel_table.dart';
 import 'package:gestion_locative/modules/prospection/models/project_note.dart';
 import 'package:gestion_locative/modules/prospection/models/search_mandate.dart';
@@ -469,6 +471,30 @@ void main() {
             ),
           ],
         ),
+        studySettingsType: StudySettings(
+          values: const {'loanRate': 4.1, 'targetYield': 8},
+          withAccounting: false,
+          rents: [
+            RentReference(
+              city: 'Aigremont',
+              centsPerSqm: 950,
+              house: false,
+              minArea: 30,
+              date: DateTime(2026, 12, 1),
+            ),
+          ],
+          usablePct: const {'garage': 60},
+          dictionary: const {
+            'espace:cave': ['cave'],
+          },
+          priceGridUrl: 'https://example.com/prix',
+        ),
+        publicRentsType: PublicRents(
+          year: 2025,
+          communes: const {
+            '99001': {'house': 800},
+          },
+        ),
         listingType: Listing(
           id: 'an',
           type: ListingType.maison,
@@ -481,7 +507,26 @@ void main() {
           coOwnership: false,
           existingUnits: 0,
           condition: ListingCondition.aRenover,
-          spaces: const [ListingSpace(type: 'grange', excerpt: 'grange')],
+          spaces: const [
+            ListingSpace(
+              type: 'grange',
+              excerpt: 'grange',
+              usablePct: 40,
+              inLiving: null,
+              confirmed: true,
+            ),
+          ],
+          worksClues: const [ListingClue(type: 'fioul', confirmed: true)],
+          removedFindings: const ['espace:cave'],
+          study: const ListingStudy(
+            units: {
+              'A': [StudyUnit(area: 40, rentCents: 45000)],
+            },
+            rentCentsPerSqm: 1000,
+            extras: [StudyExtra(label: 'Toiture', cents: 100000)],
+            withAccounting: false,
+            frozen: {'at': '2026-12-25T00:00:00.000'},
+          ),
           divisionClues: const [ListingClue(type: 'compteurs', excerpt: 'x')],
           toCheck: const ['Assainissement'],
           sources: [

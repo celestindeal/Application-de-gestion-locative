@@ -6,9 +6,13 @@ import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
 import '../listing_providers.dart';
 import '../logic/listing_import.dart';
+import '../logic/study.dart';
 import '../logic/zone.dart';
 import '../models/listing.dart';
+import '../models/study_settings.dart';
 import 'listing_actions.dart';
+import 'listing_queue_page.dart';
+import 'listing_study_view.dart';
 import 'prospection_actions.dart';
 import 'zone_bar.dart';
 
@@ -24,6 +28,7 @@ class ListingsView extends ConsumerStatefulWidget {
 class _ListingsViewState extends ConsumerState<ListingsView> {
   ListingStage _stage = ListingStage.nouvelle;
   bool _showOutside = false;
+  bool _showWeakMargin = false;
 
   @override
   Widget build(BuildContext context) => AsyncView(
@@ -60,11 +65,23 @@ class _ListingsViewState extends ConsumerState<ListingsView> {
   Widget _content(BuildContext context, List<Listing> all) {
     final zone = ref.watch(zoneProvider);
     final minutes = ref.watch(zoneMinutesProvider);
+    final analyses = ref.watch(analysesProvider);
+    final incomplete = ref.watch(incompleteListingsProvider).length;
+    // Une fiche trop incomplète n'a pas de note comparable.
+    double score(Listing l) => switch (analyses[l.id]) {
+      final a? when a.opinion.verdict != Verdict.completer => a.score ?? -1,
+      _ => -1,
+    };
     final active = [
       for (final l in all)
         if (l.stage != ListingStage.ecartee) l,
     ];
-    final shown = all.where((l) => l.stage == _stage).toList();
+    // La mieux notée d'abord ; à note égale, la plus récente.
+    final shown = all.where((l) => l.stage == _stage).toList()
+      ..sort((a, b) {
+        final c = score(b).compareTo(score(a));
+        return c != 0 ? c : b.createdAt.compareTo(a.createdAt);
+      });
     // Une annonce déjà choisie ou écartée se montre quelle que soit la zone.
     final byZone =
         zone.table != null &&
@@ -74,7 +91,16 @@ class _ListingsViewState extends ConsumerState<ListingsView> {
         if (states.contains(zone.stateOf(l, maxMinutes: minutes))) l,
     ];
     final inside = byZone ? of({ZoneState.inside}) : shown;
-    final margin = byZone ? of({ZoneState.margin}) : const <Listing>[];
+    final nearby = byZone ? of({ZoneState.margin}) : const <Listing>[];
+    final goodScore =
+        (ref.watch(studySettingsProvider).value ??
+        StudySettings())[StudyParam.marginScore];
+    final margin = _showWeakMargin
+        ? nearby
+        : [
+            for (final l in nearby)
+              if (score(l) > goodScore) l,
+          ];
     final unknown = byZone ? of({ZoneState.unknown}) : const <Listing>[];
     final outside = byZone
         ? of({ZoneState.outside, ZoneState.excluded})
@@ -103,6 +129,12 @@ class _ListingsViewState extends ConsumerState<ListingsView> {
                   selected: _stage == s,
                   onSelected: (_) => setState(() => _stage = s),
                 ),
+              if (incomplete > 0)
+                TextButton.icon(
+                  onPressed: () => context.go(listingQueuePath),
+                  icon: const Icon(AppIcons.edit),
+                  label: Text('À compléter $incomplete'),
+                ),
               if (zone.table != null)
                 TextButton.icon(
                   onPressed: () => context.go('/prospection/annonces/carte'),
@@ -128,6 +160,20 @@ class _ListingsViewState extends ConsumerState<ListingsView> {
               style: context.text.bodySmall,
             ),
             child: rows(margin),
+          ),
+        if (nearby.length > margin.length || _showWeakMargin)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () =>
+                  setState(() => _showWeakMargin = !_showWeakMargin),
+              child: Text(
+                _showWeakMargin
+                    ? 'Masquer les moins bien notées juste à côté'
+                    : 'Voir ${nearby.length - margin.length} juste à côté, '
+                          'sous ${goodScore.round()} points',
+              ),
+            ),
           ),
         if (unknown.isNotEmpty)
           AppSection(title: 'Temps inconnu', child: rows(unknown)),
@@ -172,14 +218,25 @@ class ListingRow extends ConsumerWidget {
         ? ref.watch(opportunityOfListingProvider(l.id))
         : null;
     final excluded = zone.stateOf(l) == ZoneState.excluded;
+    final a = ref.watch(analysesProvider)[l.id];
+    final open =
+        l.stage == ListingStage.nouvelle || l.stage == ListingStage.aCreuser;
     final facts = [
       if (excluded) ZoneState.excluded.label,
       if (!excluded && zone.table != null) travelLabel(zone.travelOf(l)),
-      if (l.livingArea != null) areaText(l.livingArea!),
+      if (l.livingArea != null)
+        a != null && a.extraArea > 0
+            ? '${areaText(l.livingArea!)} + ${areaText(a.extraArea)} possibles'
+            : areaText(l.livingArea!),
       if (l.landArea != null) 'terrain ${areaText(l.landArea!)}',
       if (l.condition != ListingCondition.inconnu) l.condition.label,
     ];
     final notes = [
+      if (a?.maxPriceCents != null)
+        a!.maxPriceCents! <= 0
+            ? 'Aucun prix ne convient'
+            : 'Prix max ${roundPrice(a.maxPriceCents!)}',
+      if (a?.reliesOnPotential ?? false) 'Repose sur le potentiel',
       if (l.dismissalReason != null) l.dismissalReason!.label,
       if (l.stage == ListingStage.nouvelle && l.missing.isNotEmpty)
         'À compléter : ${l.missing.join(', ')}',
@@ -195,9 +252,17 @@ class ListingRow extends ConsumerWidget {
         facts.join(' · '),
         notes.join(' · '),
       ].where((s) => s.isNotEmpty).join('\n'),
-      below: o == null
+      below: o != null
+          ? StatusText(o.status.label, tone: opportunityTone(o.status))
+          : !open || a == null
           ? null
-          : StatusText(o.status.label, tone: opportunityTone(o.status)),
+          : StatusText(
+              a.opinion.verdict.label,
+              tone: verdictTone(a.opinion.verdict),
+              detail: a.score == null || a.opinion.verdict == Verdict.completer
+                  ? null
+                  : 'score ${a.score!.round()}',
+            ),
       trailing: AmountStack(
         l.priceCents == null ? 'Prix inconnu' : moneyShort(l.priceCents!),
         detail: l.pricePerSqmCents == null

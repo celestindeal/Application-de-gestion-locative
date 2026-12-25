@@ -6,14 +6,19 @@ import 'package:uuid/uuid.dart';
 
 import '../../data/repository.dart';
 import '../../services/geo_service.dart';
+import '../../services/open_data_service.dart';
+import '../../services/public_http.dart';
 import '../patrimoine/models/building.dart';
 import '../patrimoine/patrimoine_providers.dart';
 import 'listing_providers.dart';
+import 'logic/listing_reader.dart';
 import 'logic/listing_text.dart';
 import 'logic/zone.dart';
 import 'models/listing.dart';
 import 'models/opportunity.dart';
 import 'models/prospect_settings.dart';
+import 'models/public_rents.dart';
+import 'models/study_settings.dart';
 import 'models/travel_table.dart';
 import 'project_service.dart';
 import 'prospection_providers.dart';
@@ -28,6 +33,9 @@ class ListingStore {
     required this.projects,
     required this.geo,
     required this.zone,
+    required this.studySettings,
+    required this.publicRents,
+    required this.openData,
   });
 
   final Repository<Listing> listings;
@@ -35,6 +43,9 @@ class ListingStore {
   final Repository<Building> buildings;
   final ProjectStore projects;
   final GeoService geo;
+  final Repository<StudySettings> studySettings;
+  final Repository<PublicRents> publicRents;
+  final OpenDataService openData;
 
   /// Zone actuelle (réglages et table des trajets).
   final Future<Zone> Function() zone;
@@ -47,12 +58,30 @@ class ListingStore {
           )
           .firstOrNull;
 
-  /// Enregistre la fiche. Aucun service extérieur n'est attendu : une panne
-  /// ne bloque jamais l'ajout. Lancer [locate] ensuite.
+  /// Lit le texte et enregistre la fiche. Aucun service extérieur n'est
+  /// attendu : une panne ne bloque jamais l'ajout. Lancer [refresh] ensuite.
   Future<Listing> save(Listing l) async {
-    final saved = withCommune(l, await zone());
+    final study = await studySettings.getById(StudySettings.settingsId);
+    final z = await zone();
+    final read = withReading(
+      l,
+      dictionary: study?.dictionary ?? const {},
+      communes: z.table?.communes ?? const [],
+    );
+    final saved = withCommune(read, z);
     await listings.save(saved);
     return saved;
+  }
+
+  /// Change une fiche à partir de sa version enregistrée. [origin] nul pour ce
+  /// qui n'est pas une donnée du bien (étude, éléments retirés).
+  Future<void> change(
+    String id,
+    Map<String, Object?> Function(Listing l) values, {
+    ValueOrigin? origin,
+  }) async {
+    final l = await listings.getById(id);
+    if (l != null) await save(l.withValues(values(l), origin: origin));
   }
 
   /// Complète ou corrige le code INSEE d'après le nom de la commune, qui fait
@@ -77,6 +106,58 @@ class ListingStore {
           found.postalCodes.length == 1)
         'postalCode': found.postalCodes.first,
     }, origin: ValueOrigin.calcul);
+  }
+
+  /// Contrôles extérieurs d'une fiche enregistrée. Vrai si tous ont répondu.
+  Future<bool> refresh(String id) async {
+    final located = await locate(id);
+    final rents = await _loadRents(id);
+    return located && rents;
+  }
+
+  /// Loyers de la commune, si elle n'est pas déjà dans la table.
+  Future<bool> _loadRents(String id) async {
+    final l = await listings.getById(id);
+    if (l == null) return true;
+    final code = (await zone()).communeOf(l)?.code ?? l.inseeCode;
+    final known = await publicRents.getById(PublicRents.fixedId);
+    if (code.isEmpty || (known?.communes.containsKey(code) ?? false)) {
+      return true;
+    }
+    try {
+      await _addRents(await openData.rents(cityCode: code));
+      return true;
+    } on ServiceException {
+      return false;
+    }
+  }
+
+  /// Charge les loyers des [departments], limités aux communes de la zone.
+  Future<void> loadAreaRents(List<String> departments) async {
+    final codes = {
+      for (final c in (await zone()).table?.communes ?? const <CommuneTravel>[])
+        c.code,
+    };
+    final all = await openData.rents(departments: departments);
+    await _addRents({
+      // Une commune sans loyer publié est notée aussi : inutile de la
+      // redemander.
+      for (final c in codes) c: all[c] ?? const {},
+    });
+  }
+
+  Future<void> _addRents(Map<String, Map<String, int>> found) async {
+    final known = await publicRents.getById(PublicRents.fixedId);
+    await publicRents.save(
+      PublicRents(
+        year: OpenDataService.rentsYear,
+        communes: {
+          // Un nouveau millésime remplace l'ancien.
+          if (known?.year == OpenDataService.rentsYear) ...known!.communes,
+          ...found,
+        },
+      ),
+    );
   }
 
   /// Situe l'adresse et calcule le trajet exact. En cas de panne, le contrôle
@@ -113,7 +194,7 @@ class ListingStore {
           km: t.km,
         );
       }
-    } on GeoException {
+    } on ServiceException {
       place = ListingPlace(query: l.placeQuery, failed: true);
     }
     // La fiche a pu changer pendant l'appel.
@@ -228,6 +309,9 @@ final listingStoreProvider = Provider<ListingStore>(
     buildings: ref.watch(buildingRepositoryProvider),
     projects: ref.watch(projectStoreProvider),
     geo: ref.watch(geoServiceProvider),
+    studySettings: ref.watch(studySettingsRepositoryProvider),
+    publicRents: ref.watch(publicRentsRepositoryProvider),
+    openData: ref.watch(openDataServiceProvider),
     zone: () => loadZone(
       ref.read(prospectSettingsRepositoryProvider),
       ref.read(travelTableRepositoryProvider),
@@ -252,17 +336,24 @@ Future<Zone> loadZone(
 
 // ---- Réglages --------------------------------------------------------------
 
-String exportSettings(ProspectSettings s) => const JsonEncoder.withIndent('  ')
-    .convert({
-      'format': ProspectSettings.format,
-      ...s.toJson()
-        ..remove('id')
-        ..remove('updatedAt'),
-    });
+String exportSettings(ProspectSettings s, StudySettings study) {
+  Map<String, Object?> bare(Map<String, Object?> json) => json
+    ..remove('id')
+    ..remove('updatedAt');
+  return const JsonEncoder.withIndent('  ').convert({
+    'format': ProspectSettings.format,
+    ...bare(s.toJson()),
+    'study': bare(study.toJson()),
+  });
+}
 
-/// Réglages d'un fichier ; ce qu'il ne contient pas reste inchangé dans
-/// [current]. Lève [FormatException] si le fichier n'est pas le bon.
-ProspectSettings importSettings(String content, ProspectSettings current) {
+/// Réglages d'un fichier ; ce qu'il ne contient pas reste inchangé. Lève
+/// [FormatException] si le fichier n'est pas le bon.
+({ProspectSettings zone, StudySettings study}) importSettings(
+  String content,
+  ProspectSettings zone,
+  StudySettings study,
+) {
   final Object? data;
   try {
     data = jsonDecode(content);
@@ -274,12 +365,20 @@ ProspectSettings importSettings(String content, ProspectSettings current) {
       'Ce fichier ne contient pas de réglages de prospection.',
     );
   }
+  final now = {'updatedAt': DateTime.now().toIso8601String()};
   try {
-    return ProspectSettings.fromJson({
-      ...current.toJson(),
-      ...data.cast<String, Object?>(),
-      'updatedAt': DateTime.now().toIso8601String(),
-    });
+    return (
+      zone: ProspectSettings.fromJson({
+        ...zone.toJson(),
+        ...data.cast<String, Object?>(),
+        ...now,
+      }),
+      study: StudySettings.fromJson({
+        ...study.toJson(),
+        ...((data['study'] as Map?) ?? const {}).cast<String, Object?>(),
+        ...now,
+      }),
+    );
   } catch (_) {
     throw const FormatException('Ce fichier contient une valeur invalide.');
   }
@@ -329,7 +428,7 @@ class TravelNotifier extends Notifier<TravelProgress> {
             : 'À refaire : $failures calcul${failures > 1 ? 's' : ''} sans '
                   'réponse. Relancez pour compléter.',
       );
-    } on GeoException catch (e) {
+    } on ServiceException catch (e) {
       state = TravelProgress(
         done: state.done,
         total: state.total,
@@ -348,10 +447,10 @@ class TravelNotifier extends Notifier<TravelProgress> {
         .read(prospectSettingsRepositoryProvider)
         .getById(ProspectSettings.settingsId);
     if (s == null || !s.hasOrigin) {
-      throw const GeoException('Choisissez d’abord un point de départ.');
+      throw const ServiceException('Choisissez d’abord un point de départ.');
     }
     if (s.departments.isEmpty) {
-      throw const GeoException('Indiquez au moins un département.');
+      throw const ServiceException('Indiquez au moins un département.');
     }
     final origin = (s.originLon!, s.originLat!);
     final before = await tables.getById(TravelTable.idOf(origin.$1, origin.$2));
@@ -373,7 +472,7 @@ class TravelNotifier extends Notifier<TravelProgress> {
           )).compareTo(distanceKm(origin, (b.lon, b.lat))),
         );
     if (near.isEmpty) {
-      throw const GeoException(
+      throw const ServiceException(
         'Aucune commune trouvée : vérifiez les départements et le rayon.',
       );
     }
@@ -428,7 +527,7 @@ class TravelNotifier extends Notifier<TravelProgress> {
       progress('Calcul des temps de trajet…');
       if (streak >= _parallel * 2) {
         await tables.save(table.copyWith(communes: List.of(communes)));
-        throw const GeoException(
+        throw const ServiceException(
           'Le service de l’IGN ne répond pas. Ce qui est calculé est gardé : '
           'relancez plus tard pour compléter.',
         );
@@ -456,7 +555,7 @@ class TravelNotifier extends Notifier<TravelProgress> {
         table = table.copyWith(
           outlines: {...table.outlines, m: await geo.outline(origin, m)},
         );
-      } on GeoException {
+      } on ServiceException {
         failures++;
       }
     }
@@ -466,8 +565,22 @@ class TravelNotifier extends Notifier<TravelProgress> {
       if (t.id != table.id) await tables.delete(t.id);
     }
 
+    final store = ref.read(listingStoreProvider);
+    progress('Loyers par commune…');
+    try {
+      final rents = await ref.read(publicRentsRepositoryProvider).getAll();
+      final known = rents.firstOrNull;
+      if (restart ||
+          known?.year != OpenDataService.rentsYear ||
+          communes.any((c) => !known!.communes.containsKey(c.code))) {
+        await store.loadAreaRents(s.departments);
+      }
+    } on ServiceException {
+      failures++;
+    }
+
     progress('Adresses des annonces…');
-    return failures + await ref.read(listingStoreProvider).locateAll();
+    return failures + await store.locateAll();
   }
 
   /// Contour manquant pour une position du curseur, à la demande.
@@ -485,7 +598,7 @@ class TravelNotifier extends Notifier<TravelProgress> {
         latest.copyWith(outlines: {...latest.outlines, minutes: points}),
       );
       return null;
-    } on GeoException catch (e) {
+    } on ServiceException catch (e) {
       return e.message;
     }
   }

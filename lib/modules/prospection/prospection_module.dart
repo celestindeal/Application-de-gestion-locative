@@ -9,8 +9,10 @@ import '../patrimoine/ui/building_form_page.dart';
 import '../patrimoine/ui/lot_form_page.dart';
 import 'project_service.dart';
 import 'ui/building_rentability_tab.dart';
+import 'ui/dictionary_page.dart';
 import 'ui/listing_form_page.dart';
 import 'ui/listing_page.dart';
+import 'ui/listing_queue_page.dart';
 import 'ui/listings_map_page.dart';
 import 'ui/opportunity_form_page.dart';
 import 'ui/project_page.dart';
@@ -20,6 +22,7 @@ import 'ui/prospection_page.dart';
 import 'ui/purchase_offer_page.dart';
 import 'ui/search_form_page.dart';
 import 'ui/simulator_page.dart';
+import 'ui/study_settings_page.dart';
 import 'ui/visit_page.dart';
 
 /// Prospection : annonces à trier, recherches, pistes et projets d'achat.
@@ -52,6 +55,18 @@ final prospectionModule = AppModule(
         GoRoute(
           path: 'annonces/reglages',
           builder: (_, _) => const ProspectSettingsPage(),
+        ),
+        GoRoute(
+          path: 'annonces/hypotheses',
+          builder: (_, _) => const StudySettingsPage(),
+        ),
+        GoRoute(
+          path: 'annonces/dictionnaire',
+          builder: (_, _) => const DictionaryPage(),
+        ),
+        GoRoute(
+          path: 'annonces/completer',
+          builder: (_, _) => const ListingQueuePage(),
         ),
         // Avant `annonces/:id`, qui prendrait sinon ces adresses.
         GoRoute(

@@ -2,10 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
 import '../../data/repository.dart';
+import 'logic/study.dart';
 import 'logic/zone.dart';
 import 'models/listing.dart';
 import 'models/opportunity.dart';
 import 'models/prospect_settings.dart';
+import 'models/public_rents.dart';
+import 'models/study_settings.dart';
 import 'models/travel_table.dart';
 import 'prospection_providers.dart';
 
@@ -14,6 +17,40 @@ final prospectSettingsRepositoryProvider = typedRepository(
   prospectSettingsType,
 );
 final travelTableRepositoryProvider = typedRepository(travelTableType);
+final studySettingsRepositoryProvider = typedRepository(studySettingsType);
+final publicRentsRepositoryProvider = typedRepository(publicRentsType);
+
+final studySettingsProvider = StreamProvider<StudySettings>(
+  (ref) => ref
+      .watch(studySettingsRepositoryProvider)
+      .watchAll()
+      .map((l) => l.firstOrNull ?? StudySettings()),
+);
+
+final publicRentsProvider = StreamProvider<PublicRents?>(
+  (ref) => ref
+      .watch(publicRentsRepositoryProvider)
+      .watchAll()
+      .map((l) => l.firstOrNull),
+);
+
+/// Hypothèses actuelles de l'étude des annonces.
+final studyContextProvider = Provider<StudyContext>(
+  (ref) => StudyContext(
+    settings: ref.watch(studySettingsProvider).value ?? StudySettings(),
+    publicRents: ref.watch(publicRentsProvider).value,
+  ),
+);
+
+/// Étude de chaque annonce, par identifiant.
+final analysesProvider = Provider<Map<String, ListingAnalysis>>((ref) {
+  final context = ref.watch(studyContextProvider);
+  final zone = ref.watch(zoneProvider);
+  return {
+    for (final l in ref.watch(listingsProvider).value ?? const <Listing>[])
+      l.id: ListingAnalysis(l, context, zone),
+  };
+});
 
 /// Annonces, les plus récentes en premier.
 final listingsProvider = StreamProvider<List<Listing>>(
@@ -27,6 +64,17 @@ final listingProvider = Provider.family<Listing?, String>(
   (ref, id) => (ref.watch(listingsProvider).value ?? const <Listing>[])
       .where((l) => l.id == id)
       .firstOrNull,
+);
+
+/// Annonces encore à trier dont le texte manque, les plus récentes d'abord.
+final incompleteListingsProvider = Provider<List<Listing>>(
+  (ref) => [
+    for (final l in ref.watch(listingsProvider).value ?? const <Listing>[])
+      if (!l.hasText &&
+          (l.stage == ListingStage.nouvelle ||
+              l.stage == ListingStage.aCreuser))
+        l,
+  ],
 );
 
 final prospectSettingsProvider = StreamProvider<ProspectSettings>(
@@ -113,4 +161,11 @@ Future<void> updateProspectSettings(
   change(
     await repository.getById(ProspectSettings.settingsId) ?? ProspectSettings(),
   ),
+);
+
+Future<void> updateStudySettings(
+  Repository<StudySettings> repository,
+  StudySettings Function(StudySettings s) change,
+) async => repository.save(
+  change(await repository.getById(StudySettings.settingsId) ?? StudySettings()),
 );

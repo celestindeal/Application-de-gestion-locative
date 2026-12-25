@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../../core/format.dart';
 import '../models/listing.dart';
+import 'listing_catalog.dart';
 import 'listing_text.dart';
 
 /// Format d'échange `annonce-v1`, rempli par Claude à partir du texte ou de
@@ -28,6 +29,11 @@ const listingTemplate = '''
   "a_verifier": []
 }''';
 
+String _codes(FindingFamily family) => [
+  for (final t in findingCatalog)
+    if (t.family == family) t.code,
+].join(', ');
+
 /// Consigne à coller dans Claude, avec le texte de l'annonce s'il est connu.
 String claudeRequest({String url = '', String text = ''}) => [
   'Lis l’annonce immobilière ci-dessous (texte ou captures) et réponds '
@@ -40,6 +46,8 @@ String claudeRequest({String url = '', String text = ''}) => [
       '- Dans « espaces », liste ce qui n’est pas compté dans la surface '
       'habitable : dependance, grange, garage, atelier, combles, sous_sol, '
       'veranda, cave, exterieur.\n'
+      '- Types d’indices de division : ${_codes(FindingFamily.division)}.\n'
+      '- Types d’alertes : ${_codes(FindingFamily.alerte)}.\n'
       '- Chaque « extrait » recopie les mots exacts de l’annonce.\n'
       '- Dans « a_verifier », note ce qui est ambigu ou manquant.\n'
       '- Ne recopie ni nom ni téléphone d’un particulier.',
@@ -136,32 +144,34 @@ const listingFieldLabels = {
   'spaces': 'Espaces en plus',
   'divisionClues': 'Indices de division',
   'alerts': 'Alertes',
+  'worksClues': 'Travaux cités',
   'toCheck': 'À vérifier',
 };
 
-const spaceLabels = {
-  'dependance': 'Dépendance',
-  'grange': 'Grange',
-  'garage': 'Garage',
-  'atelier': 'Atelier',
-  'combles': 'Combles',
-  'sous_sol': 'Sous-sol',
-  'veranda': 'Véranda',
-  'cave': 'Cave',
-  'exterieur': 'Extérieur',
-};
-
-/// « escalier_exterieur » → « Escalier exterieur ».
-String clueLabel(String type) {
-  final s = type.replaceAll('_', ' ').trim();
-  return s.isEmpty ? 'Indice' : s[0].toUpperCase() + s.substring(1);
+/// Nom d'un élément relevé ; un type hors catalogue s'affiche tel quel.
+String findingLabel(FindingFamily family, String code) {
+  if (family == FindingFamily.travaux) {
+    for (final (end, state) in [
+      ('_a_refaire', 'à refaire'),
+      ('_refaite', 'refaite'),
+    ]) {
+      if (code.endsWith(end)) {
+        final base = code.substring(0, code.length - end.length);
+        return '${findingLabel(family, base)} $state';
+      }
+    }
+  }
+  final known = findingType(family, code)?.label;
+  if (known != null) return known;
+  final s = code.replaceAll('_', ' ').trim();
+  return s.isEmpty ? family.label : s[0].toUpperCase() + s.substring(1);
 }
 
 String areaText(double v) => '${Pct.toInput(v)} m²';
 
 /// « Dépendance, 50 m² », ou « Grange, surface à demander ».
 String spaceText(ListingSpace s) => [
-  spaceLabels[s.type] ?? clueLabel(s.type),
+  findingLabel(FindingFamily.espace, s.type),
   s.surface == null
       ? 'surface à demander'
       : '${areaText(s.surface!)}${s.surfaceSource == 'estimee' ? ' (estimée)' : ''}',
@@ -183,8 +193,9 @@ String listingValueText(String key, Object value) => switch (key) {
     for (final s in value as List)
       spaceText(ListingSpace.fromJson((s as Map).cast<String, Object?>())),
   ].join(' ; '),
-  'divisionClues' || 'alerts' => [
-    for (final c in value as List) clueLabel('${(c as Map)['type']}'),
+  'divisionClues' || 'alerts' || 'worksClues' => [
+    for (final c in value as List)
+      findingLabel(findingKeys[key]!, '${(c as Map)['type']}'),
   ].join(' ; '),
   'toCheck' => (value as List).join(' ; '),
   _ => '$value',
@@ -317,14 +328,17 @@ ListingDraft parseListingJson(String pasted) {
         }(),
   ];
   if (spaces.isNotEmpty) values['spaces'] = spaces;
-  for (final (key, field) in [
-    ('divisionClues', 'indices_division'),
-    ('alerts', 'alertes'),
+  for (final (key, field, family) in [
+    ('divisionClues', 'indices_division', FindingFamily.division),
+    ('alerts', 'alertes', FindingFamily.alerte),
   ]) {
     final clues = [
       for (final c in maps(field))
         if (text(c['type']) case final type?)
-          ListingClue(type: type, excerpt: text(c['extrait']) ?? '').toJson(),
+          ListingClue(
+            type: findingType(family, type)?.code ?? type,
+            excerpt: text(c['extrait']) ?? '',
+          ).toJson(),
     ];
     if (clues.isNotEmpty) values[key] = clues;
   }

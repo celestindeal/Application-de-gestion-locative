@@ -24,6 +24,8 @@ import 'prospection/models/project_note.dart';
 import 'prospection/models/prospect_settings.dart';
 import 'prospection/models/search_mandate.dart';
 import 'prospection/models/simulation.dart';
+import 'prospection/models/public_rents.dart';
+import 'prospection/models/study_settings.dart';
 import 'prospection/models/travel_table.dart';
 import 'prospection/models/visit_sheet.dart';
 import 'societes/models/company.dart';
@@ -71,4 +73,6 @@ const allEntityTypes = <EntityType>[
   listingType,
   prospectSettingsType,
   travelTableType,
+  studySettingsType,
+  publicRentsType,
 ];

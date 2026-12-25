@@ -30,6 +30,8 @@ import 'package:gestion_locative/modules/prospection/models/project_note.dart';
 import 'package:gestion_locative/modules/prospection/models/prospect_settings.dart';
 import 'package:gestion_locative/modules/prospection/models/search_mandate.dart';
 import 'package:gestion_locative/modules/prospection/models/simulation.dart';
+import 'package:gestion_locative/modules/prospection/models/public_rents.dart';
+import 'package:gestion_locative/modules/prospection/models/study_settings.dart';
 import 'package:gestion_locative/modules/prospection/models/travel_table.dart';
 import 'package:gestion_locative/modules/prospection/models/visit_sheet.dart';
 import 'package:gestion_locative/modules/societes/models/company.dart';
@@ -929,6 +931,25 @@ List<Entity> _demoListings(DateTime now) {
         ],
       },
     ),
+    StudySettings(
+      rents: [
+        RentReference(
+          city: 'Aigremont',
+          centsPerSqm: 960,
+          house: false,
+          date: DateTime(now.year, now.month - 1, 21),
+        ),
+      ],
+    ),
+    PublicRents(
+      year: 2025,
+      communes: const {
+        '99001': {'small': 1150, 'large': 940, 'house': 880},
+        '99002': {'small': 1080, 'large': 900, 'house': 850},
+        '99003': {'small': 1120, 'large': 930, 'house': 870},
+        '99004': {'small': 1050, 'large': 880, 'house': 820},
+      },
+    ),
     Listing(
       id: 'annonce-maison',
       type: ListingType.maison,
@@ -967,7 +988,14 @@ List<Entity> _demoListings(DateTime now) {
         ),
       ],
       alerts: const [
-        ListingClue(type: 'toiture', excerpt: 'toiture à prévoir'),
+        ListingClue(
+          type: 'servitude',
+          excerpt: 'servitude de passage au profit du voisin',
+        ),
+      ],
+      worksClues: const [
+        ListingClue(type: 'toiture_a_refaire', excerpt: 'toiture à prévoir'),
+        ListingClue(type: 'fioul', excerpt: 'chaudière fioul'),
       ],
       toCheck: const ['Raccordement au tout-à-l’égout'],
       sources: [
@@ -1046,6 +1074,8 @@ String _store(Entity e) => switch (e) {
   Listing() => listingType.store,
   ProspectSettings() => prospectSettingsType.store,
   TravelTable() => travelTableType.store,
+  StudySettings() => studySettingsType.store,
+  PublicRents() => publicRentsType.store,
   Company() => companyType.store,
   Building() => buildingType.store,
   Property() => propertyType.store,

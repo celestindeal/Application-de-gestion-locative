@@ -77,7 +77,7 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   (`lib/modules/entities.dart`). Stockage, synchro et sauvegarde JSON sont alors
   automatiques. Préfixe serveur des nouveaux types : chiffre + lettre ; pris :
   `0a` à `0y` (voir `allEntityTypes`), `0z` (morceaux de fichiers), `1a` à
-  `1e`, prochain libre `1f`.
+  `1g`, prochain libre `1h`.
   Ajouter un échantillon dans `test/patrimoine_test.dart` (aller-retour JSON).
   Ne jamais changer un store, un code ou un préfixe existant.
 - Provider typé d'un repository : `final xRepositoryProvider = typedRepository(xType);`.
@@ -114,6 +114,19 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   réseau. Une annonce est enregistrée d'abord, située ensuite : une panne note
   « à refaire ». Point de départ et communes : `ProspectSettings`, sans valeur
   personnelle dans le code (fichier d'import dans `tests/reels/`).
+- **Étude d'une annonce** : `logic/listing_reader.dart` lit le texte par
+  mots-clés (dictionnaire `listing_catalog.dart`, modifiable :
+  `StudySettings.dictionary`), à chaque enregistrement (`ListingStore.save`) ;
+  il ne remplit que l'inconnu et ne remet jamais un élément retiré
+  (`removedFindings`). `logic/study.dart` (`ListingAnalysis`) calcule tout à la
+  volée : scénarios A/B/C, prix maximum, score, avis. Seuls les choix de
+  l'utilisateur sont enregistrés (`Listing.study`) ; « Figer » y copie les
+  hypothèses. Une donnée manquante sort du score, elle ne vaut pas 0.
+  Formules : `domain/finance/quick_study.dart` (`test/etude_annonce_test.dart`).
+  Réglages : `StudyParam` (une ligne par réglage, l'écran en découle). L'avis de
+  l'outil ne change jamais l'étape choisie. Loyers ANIL : `OpenDataService`
+  (API tabulaire de data.gouv.fr), identifiants à renouveler chaque année,
+  mention `PublicRents.credit` obligatoire.
 - **Analyse d'un projet** : `ProjectNote` (carnet : note, appel, idée, à faire ;
   photos et PDF dans `FileStore`), saisies sur la page de la piste (onglet
   *Projet*, `NotesView(building:)`, à côté de l'étude), et `VisitSheet` (grille de visite, id =

@@ -4,16 +4,21 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/format.dart';
 import '../../../core/platform/file_io.dart';
 import '../../../core/ui/ui.dart';
 import '../../../services/geo_service.dart';
+import '../../../services/public_http.dart';
 import '../listing_providers.dart';
 import '../listing_service.dart';
 import '../logic/zone.dart';
 import '../models/prospect_settings.dart';
+import '../models/study_settings.dart';
 import '../models/travel_table.dart';
+import 'dictionary_page.dart';
+import 'study_settings_page.dart';
 import 'zone_bar.dart';
 
 /// Réglages de la zone : point de départ, communes, correction des temps.
@@ -38,7 +43,7 @@ class ProspectSettingsPage extends ConsumerWidget {
       actions: [
         AppMenuButton<String>(
           onSelected: (v) =>
-              v == 'exporter' ? _export(loaded) : _import(context, ref),
+              v == 'exporter' ? _export(ref, loaded) : _import(context, ref),
           items: [
             AppMenuItem(
               value: 'importer',
@@ -54,6 +59,26 @@ class ProspectSettingsPage extends ConsumerWidget {
         ),
       ],
       children: [
+        AppSection(
+          title: 'Étude des annonces',
+          child: Column(
+            children: [
+              AppListRow(
+                first: true,
+                icon: AppIcons.simulation,
+                title: 'Hypothèses et objectifs',
+                subtitle: 'Travaux, prêt, charges, loyers, score',
+                onTap: () => context.go(studySettingsPath),
+              ),
+              AppListRow(
+                icon: AppIcons.search,
+                title: 'Dictionnaire de lecture',
+                subtitle: 'Expressions cherchées dans les annonces',
+                onTap: () => context.go(dictionaryPath),
+              ),
+            ],
+          ),
+        ),
         _Origin(settings: loaded, zone: zone),
         // Une clé par version des réglages : un import remplit les champs.
         _Limits(
@@ -73,8 +98,15 @@ class ProspectSettingsPage extends ConsumerWidget {
     );
   }
 
-  Future<void> _export(ProspectSettings s) => FileIO.saveOrShare(
-    Uint8List.fromList(utf8.encode(exportSettings(s))),
+  Future<void> _export(WidgetRef ref, ProspectSettings s) => FileIO.saveOrShare(
+    Uint8List.fromList(
+      utf8.encode(
+        exportSettings(
+          s,
+          ref.read(studySettingsProvider).value ?? StudySettings(),
+        ),
+      ),
+    ),
     'reglages-prospection.json',
     'application/json',
   );
@@ -84,10 +116,15 @@ class ProspectSettingsPage extends ConsumerWidget {
     if (content == null || !context.mounted) return;
     try {
       final repository = ref.read(prospectSettingsRepositoryProvider);
-      final current = await repository.getById(ProspectSettings.settingsId);
-      await repository.save(
-        importSettings(content, current ?? ProspectSettings()),
+      final studies = ref.read(studySettingsRepositoryProvider);
+      final read = importSettings(
+        content,
+        await repository.getById(ProspectSettings.settingsId) ??
+            ProspectSettings(),
+        await studies.getById(StudySettings.settingsId) ?? StudySettings(),
       );
+      await repository.save(read.zone);
+      await studies.save(read.study);
       if (context.mounted) showMessage(context, 'Réglages importés');
     } on FormatException catch (e) {
       if (context.mounted) showMessage(context, e.message, error: true);
@@ -232,7 +269,7 @@ class _AddressDialogState extends ConsumerState<_AddressDialog> {
     String? error;
     try {
       found = await ref.read(geoServiceProvider).searchAddress(q);
-    } on GeoException catch (e) {
+    } on ServiceException catch (e) {
       error = e.message;
     }
     if (!mounted) return;

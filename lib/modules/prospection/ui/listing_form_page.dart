@@ -10,6 +10,8 @@ import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
 import '../listing_providers.dart';
 import '../listing_service.dart';
+import '../logic/listing_import.dart';
+import '../logic/listing_reader.dart';
 import '../logic/listing_text.dart';
 import '../logic/zone.dart';
 import '../models/listing.dart';
@@ -91,7 +93,10 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
         : null;
     if (!mounted) return;
     _fill(existing ?? Listing(id: const Uuid().v4()));
-    if (widget.pasted.isNotEmpty) _paste(widget.pasted);
+    if (widget.pasted.isNotEmpty) {
+      _paste(widget.pasted);
+      _fill(_read());
+    }
     setState(() => _loading = false);
   }
 
@@ -200,19 +205,54 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
       );
       return;
     }
-    setState(() => _paste(text!));
+    _paste(text!);
+    await _refill(_read());
+  }
+
+  /// Fiche saisie, complétée par ce que dit son texte.
+  Listing _read() => withReading(
+    _collect(),
+    dictionary: ref.read(studySettingsProvider).value?.dictionary ?? const {},
+    communes: ref.read(zoneProvider).table?.communes ?? const [],
+  );
+
+  Future<void> _readText() async {
+    final before = _collect(), after = _read();
+    final found = after
+        .toJson()
+        .entries
+        .where(
+          (e) =>
+              e.key != 'updatedAt' &&
+              e.key != 'origins' &&
+              '${e.value}' != '${before.toJson()[e.key]}',
+        )
+        .map((e) => listingFieldLabels[e.key]?.toLowerCase())
+        .nonNulls;
+    await _refill(after);
+    if (!mounted) return;
+    showMessage(
+      context,
+      found.isEmpty
+          ? 'Rien de nouveau dans le texte'
+          : 'Lu : ${found.join(', ')}',
+    );
+  }
+
+  Future<void> _refill(Listing l) async {
+    setState(() {
+      _loading = true;
+      _fill(l);
+    });
+    // Les listes déroulantes ne relisent leur valeur qu'à la création.
+    await WidgetsBinding.instance.endOfFrame;
+    if (mounted) setState(() => _loading = false);
   }
 
   Future<void> _import() async {
     final updated = await importListingJson(context, _collect());
     if (updated == null || !mounted) return;
-    setState(() {
-      _loading = true;
-      _fill(updated);
-    });
-    // Les listes déroulantes ne relisent leur valeur qu'à la création.
-    await WidgetsBinding.instance.endOfFrame;
-    if (mounted) setState(() => _loading = false);
+    await _refill(updated);
   }
 
   Future<void> _save() async {
@@ -237,7 +277,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
       }
       await store.save(l);
       // Le trajet exact arrive ensuite : une panne ne bloque pas l'ajout.
-      unawaited(store.locate(l.id));
+      unawaited(store.refresh(l.id));
       if (!mounted) return;
       showMessage(context, _isEdit ? 'Annonce mise à jour' : 'Annonce ajoutée');
       context.go(listingPath(l.id));
@@ -394,6 +434,14 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
       helper:
           'L’application n’ouvre jamais le site. Les téléphones et e-mails '
           'sont retirés à l’enregistrement.',
+    ),
+    Align(
+      alignment: Alignment.centerLeft,
+      child: OutlinedButton.icon(
+        onPressed: _readText,
+        icon: const Icon(AppIcons.search),
+        label: const Text('Lire le texte'),
+      ),
     ),
     const SectionTitle('Le bien'),
     FieldRow(

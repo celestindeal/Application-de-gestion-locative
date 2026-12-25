@@ -12,6 +12,8 @@ import '../logic/listing_text.dart';
 import '../logic/zone.dart';
 import '../models/listing.dart';
 import 'listing_actions.dart';
+import 'listing_findings.dart';
+import 'listing_study_view.dart';
 import 'listings_view.dart';
 
 /// Fiche d'une annonce : ce qu'on en sait, d'où ça vient, et la décision.
@@ -42,7 +44,7 @@ class _ListingPageState extends ConsumerState<ListingPage> {
     final store = ref.read(listingStoreProvider);
     await store.save(updated);
     if (mounted) showMessage(context, 'Annonce complétée');
-    await store.locate(l.id);
+    await store.refresh(l.id);
   }
 
   Future<void> _delete(Listing l) async {
@@ -101,6 +103,7 @@ class _ListingPageState extends ConsumerState<ListingPage> {
               text: l.sources.map((s) => s.text).join('\n\n').trim(),
             ),
             'import' => _import(l),
+            'figer' => freezeStudy(context, ref, l),
             'creuser' => store.setStage(l, ListingStage.aCreuser),
             'nouvelle' => store.setStage(l, ListingStage.nouvelle),
             'ecarter' => dismissListing(context, ref, l),
@@ -117,6 +120,12 @@ class _ListingPageState extends ConsumerState<ListingPage> {
               icon: AppIcons.paste,
               label: 'Importer la réponse de Claude',
             ),
+            if (l.study.frozen == null)
+              AppMenuItem(
+                value: 'figer',
+                icon: AppIcons.done,
+                label: 'Figer l’étude',
+              ),
             if (l.stage != ListingStage.aCreuser)
               AppMenuItem(
                 value: 'creuser',
@@ -163,8 +172,9 @@ class _ListingPageState extends ConsumerState<ListingPage> {
         detail: l.dismissalReason?.label,
       ),
       children: [
+        ListingStudyView(l),
         SideBySide(
-          left: [_Summary(l), if (_hasFindings(l)) _Findings(l)],
+          left: [ListingFindings(l), _Summary(l)],
           right: [
             _Travel(l),
             if (l.prices.length > 1) _Prices(l),
@@ -176,12 +186,6 @@ class _ListingPageState extends ConsumerState<ListingPage> {
       ],
     );
   }
-
-  static bool _hasFindings(Listing l) =>
-      l.spaces.isNotEmpty ||
-      l.divisionClues.isNotEmpty ||
-      l.alerts.isNotEmpty ||
-      l.toCheck.isNotEmpty;
 }
 
 /// Les valeurs de la fiche ; une valeur inconnue s'affiche « Inconnu ».
@@ -334,44 +338,6 @@ class _TravelState extends ConsumerState<_Travel> {
             detail: travel == null ? null : travelLabel(travel),
           ),
           AppHint(detail),
-        ],
-      ),
-    );
-  }
-}
-
-class _Findings extends StatelessWidget {
-  const _Findings(this.listing);
-  final Listing listing;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = listing;
-    String quote(String s) => s.isEmpty ? '' : '« $s »';
-    return AppSection(
-      title: 'Relevé dans l’annonce',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final s in l.spaces)
-            AppListRow(title: spaceText(s), subtitle: quote(s.excerpt)),
-          for (final c in l.divisionClues)
-            AppListRow(
-              title: 'Division : ${clueLabel(c.type).toLowerCase()}',
-              subtitle: quote(c.excerpt),
-            ),
-          for (final c in l.alerts)
-            AppListRow(
-              leading: Icon(
-                AppIcons.warning,
-                color: context.colors.warn,
-                semanticLabel: 'Alerte',
-              ),
-              title: clueLabel(c.type),
-              subtitle: quote(c.excerpt),
-            ),
-          for (final t in l.toCheck)
-            AppListRow(title: t, subtitle: 'À vérifier'),
         ],
       ),
     );
