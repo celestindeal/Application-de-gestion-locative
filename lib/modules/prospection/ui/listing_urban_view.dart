@@ -32,7 +32,10 @@ class _ListingUrbanViewState extends ConsumerState<ListingUrbanView> {
 
   Future<void> _run() async {
     setState(() => _running = true);
-    final ok = await _store.checkPlace(widget.listing.id, force: true);
+    // La zone du PLU demande une adresse située.
+    final located = await _store.locate(widget.listing.id);
+    final checked = await _store.checkPlace(widget.listing.id, force: true);
+    final ok = located && checked;
     if (!mounted) return;
     setState(() => _running = false);
     if (!ok) {
@@ -88,7 +91,11 @@ class _ListingUrbanViewState extends ConsumerState<ListingUrbanView> {
   List<Widget> _plu(BuildContext context, ListingAnalysis a, bool located) {
     final u = a.urban, c = u.checks, l = a.listing;
     final all = c?.zones ?? const <PluZone>[];
-    final hint = !located
+    final hint = !located && l.placeQuery.isNotEmpty
+        ? l.currentPlace == null || l.currentPlace!.failed
+              ? 'Adresse pas encore située : relancez le contrôle.'
+              : 'Adresse non reconnue : vérifiez-la pour lire la zone du PLU.'
+        : !located
         ? 'Il manque l’adresse, ou au moins la rue, pour lire la zone du PLU.'
         : c == null
         ? 'Zone du PLU pas encore cherchée.'

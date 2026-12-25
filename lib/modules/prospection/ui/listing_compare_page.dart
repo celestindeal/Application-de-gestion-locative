@@ -94,7 +94,7 @@ class _ListingComparePageState extends ConsumerState<ListingComparePage> {
   }
 
   static double _rank(ListingAnalysis a) =>
-      a.opinion.verdict == Verdict.completer ? -1 : a.score ?? -1;
+      a.completeness < 0.6 ? -1 : a.score ?? -1;
 }
 
 /// Raisons de refus, mois par mois : pour ajuster les réglages soi-même.

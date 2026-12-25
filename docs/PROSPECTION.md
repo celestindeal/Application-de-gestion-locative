@@ -41,3 +41,24 @@ deux gardent leurs données à part. Connectez aussi Safari à la synchronisatio
   réglages ensuite.
 
 Tout est avant impôt et sert à trier, pas à décider d'un achat.
+
+## Urbanisme, risques et marché
+
+- **Zone du PLU** : lue chez l'IGN au point de l'adresse. Avec la rue seule,
+  toutes les zones possibles autour s'affichent ; choisissez la bonne quand
+  vous la connaissez.
+- **Règles par commune** (Réglages › *Règles par commune*) : ce que vous avez lu
+  ou demandé. Seule une règle « Confirmée par écrit » peut écarter un bien.
+- **Prix face au marché** : ventes réelles (DVF). Le repère dit combien de
+  ventes il utilise et ce qu'il a fallu élargir.
+- **Préparer la visite** : questions tirées de ce que la fiche ne dit pas. « À
+  visiter » les range dans le carnet de la piste, avec les chiffres du jour.
+
+Une panne d'un service laisse l'annonce enregistrée : relancez le contrôle
+depuis la fiche.
+
+## Pas de service payant
+
+Décision du 25/12/2026 : aucune API d'annonces payante. L'application n'utilise
+que des services publics gratuits, ce que vous collez, et les alertes gratuites
+des sites reçues par mail. Le reste se cherche à la main sur les sites.

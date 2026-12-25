@@ -70,7 +70,7 @@ String driveFolder(Listing l, DateTime now) {
 /// suit les réglages, ce texte garde les chiffres du jour.
 String studySummary(ListingAnalysis a, DateTime now) {
   final l = a.listing;
-  String money(double cents) => Money.format((cents / 100).round() * 100);
+  String money(double cents) => moneyShort(cents.round());
   final max = a.maxPriceCents;
   final zones = a.urban.zones.map((z) => z.zone.code).join(' ou ');
   return [

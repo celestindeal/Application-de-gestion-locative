@@ -43,14 +43,15 @@ List<CompareRow> compareListings(List<ListingAnalysis> all) {
       CompareRow(label, [
         for (final a in all) text(a).isEmpty ? 'Inconnu' : text(a),
       ]);
-  String money(num cents) => Money.format((cents / 100).round() * 100);
+  String money(num cents) => moneyShort(cents.round());
   String pct(num v) => Pct.ratio(v.toDouble());
 
   return [
     words('Avis', (a) => a.opinion.verdict.label),
     row(
       'Score',
-      (a) => a.opinion.verdict == Verdict.completer ? null : a.score,
+      // Sur trop peu de critères, une note ne se compare pas.
+      (a) => a.completeness < 0.6 ? null : a.score,
       (v) => '${v.round()}',
       higherIsBetter: true,
     ),

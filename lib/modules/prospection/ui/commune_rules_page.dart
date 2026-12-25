@@ -105,6 +105,7 @@ class _RulesState extends ConsumerState<_Rules> {
     key: _form,
     child: PageContent(
       top: AppSpace.s,
+      spacing: AppSpace.xl,
       maxWidth: AppTokens.formWidth,
       children: [
         Row(
