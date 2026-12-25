@@ -12,11 +12,12 @@ import '../models/search_mandate.dart';
 import '../models/simulation.dart';
 import '../prospection_providers.dart';
 import 'compare_view.dart';
+import 'listings_view.dart';
 import 'notes_view.dart';
 import 'project_actions.dart';
 import 'prospection_actions.dart';
 
-/// Prospection : tableau des pistes, comparatif, carnet, recherches,
+/// Prospection : annonces à trier, tableau des pistes, comparatif, carnet, recherches,
 /// simulations.
 class ProspectionPage extends ConsumerStatefulWidget {
   const ProspectionPage({super.key, this.initialTab});
@@ -28,6 +29,7 @@ class ProspectionPage extends ConsumerStatefulWidget {
 
 class _ProspectionPageState extends ConsumerState<ProspectionPage> {
   static const _tabs = [
+    'annonces',
     'pistes',
     'comparer',
     'carnet',
@@ -68,11 +70,9 @@ class _ProspectionPageState extends ConsumerState<ProspectionPage> {
               icon: const Icon(AppIcons.simulation, size: AppSize.iconTouch),
             ),
         ],
-        primary: PrimaryAction(
-          label: 'Nouvelle piste',
-          onPressed: newOpportunity,
-        ),
+        primary: _TabAction(onOpportunity: newOpportunity),
         tabs: const [
+          'Annonces',
           'Pistes',
           'Comparer',
           'Carnet',
@@ -81,6 +81,7 @@ class _ProspectionPageState extends ConsumerState<ProspectionPage> {
         ],
         body: TabBarView(
           children: [
+            const ListingsView(),
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -106,6 +107,27 @@ class _ProspectionPageState extends ConsumerState<ProspectionPage> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Action principale : une annonce dans l'onglet des annonces, une piste
+/// ailleurs.
+class _TabAction extends StatelessWidget {
+  const _TabAction({required this.onOpportunity});
+  final VoidCallback onOpportunity;
+
+  @override
+  Widget build(BuildContext context) {
+    final tabs = DefaultTabController.of(context);
+    return AnimatedBuilder(
+      animation: tabs,
+      builder: (context, _) => tabs.index == 0
+          ? PrimaryAction(
+              label: 'Nouvelle annonce',
+              onPressed: () => context.go('/prospection/annonces/nouvelle'),
+            )
+          : PrimaryAction(label: 'Nouvelle piste', onPressed: onOpportunity),
     );
   }
 }

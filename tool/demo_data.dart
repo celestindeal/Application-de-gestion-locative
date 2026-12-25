@@ -24,10 +24,13 @@ import 'package:gestion_locative/modules/location/models/tenant.dart';
 import 'package:gestion_locative/modules/entities.dart';
 import 'package:gestion_locative/modules/patrimoine/models/building.dart';
 import 'package:gestion_locative/modules/patrimoine/models/property.dart';
+import 'package:gestion_locative/modules/prospection/models/listing.dart';
 import 'package:gestion_locative/modules/prospection/models/opportunity.dart';
 import 'package:gestion_locative/modules/prospection/models/project_note.dart';
+import 'package:gestion_locative/modules/prospection/models/prospect_settings.dart';
 import 'package:gestion_locative/modules/prospection/models/search_mandate.dart';
 import 'package:gestion_locative/modules/prospection/models/simulation.dart';
+import 'package:gestion_locative/modules/prospection/models/travel_table.dart';
 import 'package:gestion_locative/modules/prospection/models/visit_sheet.dart';
 import 'package:gestion_locative/modules/societes/models/company.dart';
 import 'package:gestion_locative/modules/travaux/models/work_expense.dart';
@@ -848,13 +851,201 @@ Future<void> seedDemoData(ProviderContainer container, {DateTime? now}) async {
       ],
     ),
   ]);
+  data.addAll(_demoListings(now ?? DateTime.now()));
   for (final e in data) {
     final type = allEntityTypes.firstWhere((t) => t.store == _store(e));
     await container.read(repositoryProvider(type)).save(e);
   }
 }
 
+/// Annonces et communes inventées, autour d'un point quelconque.
+List<Entity> _demoListings(DateTime now) {
+  const lon = 2.4, lat = 47.08;
+  CommuneTravel commune(
+    int i,
+    String name,
+    double dLon,
+    double dLat,
+    double? minutes,
+  ) => CommuneTravel(
+    code: '9900$i',
+    name: name,
+    lon: lon + dLon,
+    lat: lat + dLat,
+    postalCodes: ['9910$i'],
+    minutes: minutes,
+    km: minutes,
+  );
+  Listing listing(
+    String id,
+    ListingType type,
+    int commune,
+    String city, {
+    int? price,
+    double? area,
+    ListingStage stage = ListingStage.nouvelle,
+  }) => Listing(
+    id: id,
+    type: type,
+    city: city,
+    postalCode: '9910$commune',
+    inseeCode: '9900$commune',
+    livingArea: area,
+    stage: stage,
+    prices: [
+      if (price != null)
+        PricePoint(date: DateTime(now.year, now.month), priceCents: price),
+    ],
+    createdAt: now,
+  );
+  return [
+    ProspectSettings(
+      originLabel: 'Mairie de Fontbelle',
+      originLon: lon,
+      originLat: lat,
+      departments: const ['99'],
+      excluded: const ['99006'],
+      included: const ['99005'],
+    ),
+    TravelTable(
+      originLon: lon,
+      originLat: lat,
+      computedAt: now,
+      communes: [
+        commune(1, 'Fontbelle', 0, 0, 0),
+        commune(2, 'Aigremont', 0.08, 0.03, 10.5),
+        commune(3, 'La Tournelle', -0.12, 0.02, 20.1),
+        commune(4, 'Saint-Marc-des-Bois', 0.05, -0.15, 26.9),
+        commune(5, 'Vieuxpont', -0.2, -0.1, 38),
+        commune(6, 'Grandville', 0.15, 0.12, 30),
+        commune(7, 'Les Essarts', 0.2, -0.05, null),
+      ],
+      outlines: {
+        25: const [
+          (lon - 0.2, lat),
+          (lon, lat + 0.13),
+          (lon + 0.2, lat),
+          (lon, lat - 0.13),
+        ],
+      },
+    ),
+    Listing(
+      id: 'annonce-maison',
+      type: ListingType.maison,
+      city: 'Aigremont',
+      postalCode: '99102',
+      inseeCode: '99002',
+      address: '4 chemin des Vignes',
+      prices: [
+        PricePoint(
+          date: DateTime(now.year, now.month - 2, 3),
+          priceCents: 10500000,
+        ),
+        PricePoint(
+          date: DateTime(now.year, now.month - 1, 12),
+          priceCents: 9000000,
+        ),
+      ],
+      livingArea: 70,
+      landArea: 640,
+      rooms: 4,
+      dpe: 'F',
+      condition: ListingCondition.aRenover,
+      spaces: const [
+        ListingSpace(
+          type: 'dependance',
+          surface: 50,
+          surfaceSource: 'annonce',
+          excerpt: 'dépendance attenante de 50 m² sur deux niveaux',
+        ),
+        ListingSpace(type: 'grange', excerpt: 'grange avec eau et électricité'),
+      ],
+      divisionClues: const [
+        ListingClue(
+          type: 'escalier_exterieur',
+          excerpt: 'escalier extérieur desservant l’étage',
+        ),
+      ],
+      alerts: const [
+        ListingClue(type: 'toiture', excerpt: 'toiture à prévoir'),
+      ],
+      toCheck: const ['Raccordement au tout-à-l’égout'],
+      sources: [
+        ListingSource(
+          url: 'https://www.example.com/annonce/123456',
+          site: 'example.com',
+          reference: 'AB-12',
+          text:
+              'Maison de village à rénover, 70 m², avec dépendance attenante '
+              'de 50 m² sur deux niveaux et grange. Toiture à prévoir.',
+          firstSeen: now,
+          lastSeen: now,
+        ),
+      ],
+      place: const ListingPlace(
+        query: '4 chemin des Vignes 99102 Aigremont',
+        failed: true,
+      ),
+      origins: const {'landArea': ValueOrigin.utilisateur},
+      createdAt: now,
+    ),
+    listing(
+      'annonce-petite',
+      ListingType.maison,
+      3,
+      'La Tournelle',
+      price: 7900000,
+      area: 52,
+    ),
+    listing(
+      'annonce-grange',
+      ListingType.grange,
+      4,
+      'Saint-Marc-des-Bois',
+      price: 6400000,
+    ),
+    listing('annonce-local', ListingType.local, 7, 'Les Essarts', area: 140),
+    listing(
+      'annonce-loin',
+      ListingType.immeuble,
+      6,
+      'Grandville',
+      price: 24000000,
+      area: 310,
+    ),
+    listing(
+      'annonce-immeuble',
+      ListingType.immeuble,
+      1,
+      'Fontbelle',
+      price: 18500000,
+      area: 210,
+      stage: ListingStage.aCreuser,
+    ),
+    listing(
+      'annonce-suivie',
+      ListingType.maison,
+      5,
+      'Vieuxpont',
+      price: 21000000,
+      area: 180,
+      stage: ListingStage.aVisiter,
+    ).withValues({'opportunityId': 'verger'}),
+    listing(
+      'annonce-ecartee',
+      ListingType.terrain,
+      2,
+      'Aigremont',
+      price: 4500000,
+      stage: ListingStage.ecartee,
+    ),
+  ];
+}
+
 String _store(Entity e) => switch (e) {
+  Listing() => listingType.store,
+  ProspectSettings() => prospectSettingsType.store,
+  TravelTable() => travelTableType.store,
   Company() => companyType.store,
   Building() => buildingType.store,
   Property() => propertyType.store,

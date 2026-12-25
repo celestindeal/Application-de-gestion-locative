@@ -109,9 +109,9 @@ couleur par module ; plusieurs boutons pleins côte à côte ; carte dans une ca
 
 ## Vérifier
 
-- `flutter test test/ecrans_test.dart` ouvre chaque écran à 375, 700, 950 et
+- `flutter test test/ecrans_*test.dart` ouvre chaque écran à 375, 700, 950 et
   1440 px (débordements, cartes, boutons flottants) et cherche les valeurs en
-  dur. **Ajouter toute nouvelle page à `_routes`**.
+  dur. **Ajouter toute nouvelle page à `routes` de `test/commun/ecrans.dart`**.
 - `flutter run -d chrome --web-port 8080 -t tool/apercu_design.dart` : l'app
   avec des données fictives (`tool/demo_data.dart`), sans toucher à la vraie base.
 - Regarder aussi l'écran en mode sombre et sur iPhone.

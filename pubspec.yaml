@@ -51,6 +51,8 @@ dependencies:
   archive: ^4.7.1
   idb_shim: ^2.11.6
   xml: ^7.1.0
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
 
 dev_dependencies:
   flutter_test:

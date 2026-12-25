@@ -29,7 +29,10 @@ import 'package:gestion_locative/modules/parametres/models/landlord_settings.dar
 import 'package:gestion_locative/modules/patrimoine/lot_migration.dart';
 import 'package:gestion_locative/modules/patrimoine/models/building.dart';
 import 'package:gestion_locative/modules/patrimoine/models/property.dart';
+import 'package:gestion_locative/modules/prospection/models/listing.dart';
 import 'package:gestion_locative/modules/prospection/models/opportunity.dart';
+import 'package:gestion_locative/modules/prospection/models/prospect_settings.dart';
+import 'package:gestion_locative/modules/prospection/models/travel_table.dart';
 import 'package:gestion_locative/modules/prospection/models/project_note.dart';
 import 'package:gestion_locative/modules/prospection/models/search_mandate.dart';
 import 'package:gestion_locative/modules/prospection/models/simulation.dart';
@@ -465,6 +468,52 @@ void main() {
               notes: 'Chez le notaire',
             ),
           ],
+        ),
+        listingType: Listing(
+          id: 'an',
+          type: ListingType.maison,
+          city: 'Fontbelle',
+          prices: [
+            PricePoint(date: DateTime(2026, 9), priceCents: 16000000),
+            PricePoint(date: DateTime(2026, 11), priceCents: 12900000),
+          ],
+          livingArea: 98.3,
+          coOwnership: false,
+          existingUnits: 0,
+          condition: ListingCondition.aRenover,
+          spaces: const [ListingSpace(type: 'grange', excerpt: 'grange')],
+          divisionClues: const [ListingClue(type: 'compteurs', excerpt: 'x')],
+          toCheck: const ['Assainissement'],
+          sources: [
+            ListingSource(
+              url: 'https://www.example.com/1',
+              firstSeen: DateTime(2026, 9),
+              lastSeen: DateTime(2026, 11),
+            ),
+          ],
+          stage: ListingStage.ecartee,
+          dismissalReason: DismissalReason.values.first,
+          place: const ListingPlace(query: 'q', lon: 2.4, lat: 47, minutes: 12),
+          origins: const {'livingArea': ValueOrigin.utilisateur},
+        ),
+        prospectSettingsType: ProspectSettings(
+          originLabel: 'Mairie',
+          originLon: 2.4,
+          originLat: 47,
+          departments: const ['2A', '99'],
+          correction: 1.1,
+          excluded: const ['99001'],
+          included: const ['99002'],
+        ),
+        travelTableType: TravelTable(
+          originLon: 2.4,
+          originLat: 47,
+          communes: const [
+            CommuneTravel(code: '99001', name: 'Fontbelle', lon: 2.4, lat: 47),
+          ],
+          outlines: const {
+            25: [(2.4, 47.1), (2.5, 47.0), (2.3, 46.9)],
+          },
         ),
       };
       expect(samples.keys.toSet(), allEntityTypes.toSet());

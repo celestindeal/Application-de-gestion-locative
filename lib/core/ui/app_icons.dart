@@ -61,6 +61,9 @@ abstract final class AppIcons {
   static const simulation = LucideIcons300.calculator;
   static const lot = LucideIcons300.doorOpen;
   static const house = LucideIcons300.house;
+  static const map = LucideIcons300.map;
+  static const pin = LucideIcons300.mapPin;
+  static const paste = LucideIcons300.clipboardPaste;
   static const parking = LucideIcons300.squareParking;
   static const shop = LucideIcons300.store;
   static const person = LucideIcons300.user;

@@ -76,8 +76,8 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   classe (store, `SyncType(code, préfixe)`), ajoutée à `allEntityTypes`
   (`lib/modules/entities.dart`). Stockage, synchro et sauvegarde JSON sont alors
   automatiques. Préfixe serveur des nouveaux types : chiffre + lettre ; pris :
-  `0a` à `0y` (voir `allEntityTypes`), `0z` (morceaux de fichiers), `1a` et
-  `1b`, prochain libre `1c`.
+  `0a` à `0y` (voir `allEntityTypes`), `0z` (morceaux de fichiers), `1a` à
+  `1e`, prochain libre `1f`.
   Ajouter un échantillon dans `test/patrimoine_test.dart` (aller-retour JSON).
   Ne jamais changer un store, un code ou un préfixe existant.
 - Provider typé d'un repository : `final xRepositoryProvider = typedRepository(xType);`.
@@ -100,6 +100,20 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   emprunts, travaux, achat) sont masquées hors de sa fiche : lister via
   `activeSimulationsProvider`, `projectBuildingsProvider`,
   `abandonedBuildingIdsProvider` (`prospection_providers.dart`).
+- **Annonces** (onglet *Annonces* de la prospection) : `Listing` est distincte
+  de la piste ; « À visiter » crée la piste sans ressaisie
+  (`ListingStore.promote`, `listing_service.dart`). L'application **n'appelle
+  jamais un site d'annonces** : `PublicHttpClient` refuse tout hôte hors de
+  `publicServiceHosts`, et `test/annonces_test.dart` contrôle les imports de
+  `package:http`. Une valeur inconnue vaut null (ou vide), jamais 0 ; l'origine
+  de chaque valeur est dans `Listing.origins`, et un import ne remplace une
+  saisie que si l'utilisateur coche (`logic/listing_import.dart`, format
+  `annonce-v1`). Téléphones et e-mails retirés du texte (`withoutContacts`).
+  Zone : `logic/zone.dart`, calcul pur sur `TravelTable` (temps de l'IGN,
+  calculés une fois par point de départ) ; bouger le curseur ne fait aucun appel
+  réseau. Une annonce est enregistrée d'abord, située ensuite : une panne note
+  « à refaire ». Point de départ et communes : `ProspectSettings`, sans valeur
+  personnelle dans le code (fichier d'import dans `tests/reels/`).
 - **Analyse d'un projet** : `ProjectNote` (carnet : note, appel, idée, à faire ;
   photos et PDF dans `FileStore`), saisies sur la page de la piste (onglet
   *Projet*, `NotesView(building:)`, à côté de l'étude), et `VisitSheet` (grille de visite, id =
@@ -212,8 +226,8 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
 - **UI : suivre DESIGN.md** (règles visuelles, composants, interdits), à lire
   avant de créer ou modifier un écran. Composants dans `lib/core/ui/`
   (`import '…/core/ui/ui.dart'`), thème unique `theme.dart`, aucune valeur en dur
-  dans un écran. Toute nouvelle page s'ajoute à `_routes` de
-  `test/ecrans_test.dart`. Aperçu avec données fictives : `tool/apercu_design.dart`.
+  dans un écran. Toute nouvelle page s'ajoute à `routes` de
+  `test/commun/ecrans.dart`. Aperçu avec données fictives : `tool/apercu_design.dart`.
 - État : Riverpod 3 (`Provider`, `StreamProvider`, `Notifier`, `ConsumerWidget`). Pas de codegen.
 - Navigation : go_router, `StatefulShellRoute` (une branche par module). Barre
   latérale à rubriques ≥ 900 px, barre du bas + « Plus » sur iPhone. Les

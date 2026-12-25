@@ -16,7 +16,9 @@ import '../../travaux/ui/estimate_tab.dart';
 import '../models/opportunity.dart';
 import '../models/simulation.dart';
 import '../project_service.dart';
+import '../listing_providers.dart';
 import '../prospection_providers.dart';
+import 'listing_actions.dart';
 import 'notes_view.dart';
 import 'project_actions.dart';
 import 'project_analysis.dart';
@@ -315,13 +317,14 @@ class _StudyCard extends ConsumerWidget {
   );
 }
 
-class _InfoCard extends StatelessWidget {
+class _InfoCard extends ConsumerWidget {
   const _InfoCard({required this.opportunity});
   final Opportunity opportunity;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final o = opportunity;
+    final listing = ref.watch(listingOfOpportunityProvider(o.id));
     return AppSection(
       title: 'Annonce et contact',
       child: Column(
@@ -342,7 +345,7 @@ class _InfoCard extends StatelessWidget {
           if (o.rating > 0) InfoRow('Appréciation', '${o.rating} sur 5'),
           InfoRow('Ajoutée le', Dates.long(o.createdAt)),
           InfoRow('Description', o.notes),
-          if (o.contactId != null || o.url.isNotEmpty) ...[
+          if (o.contactId != null || o.url.isNotEmpty || listing != null) ...[
             const SizedBox(height: AppSpace.s),
             Wrap(
               spacing: AppSpace.s,
@@ -353,6 +356,12 @@ class _InfoCard extends StatelessWidget {
                     onPressed: () => context.go('/annuaire/${o.contactId}'),
                     icon: const Icon(AppIcons.contacts),
                     label: const Text('Fiche du contact'),
+                  ),
+                if (listing != null)
+                  OutlinedButton.icon(
+                    onPressed: () => context.go(listingPath(listing.id)),
+                    icon: const Icon(AppIcons.document),
+                    label: const Text('Fiche de l’annonce'),
                   ),
                 if (o.url.isNotEmpty)
                   OutlinedButton.icon(

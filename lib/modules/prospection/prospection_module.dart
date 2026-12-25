@@ -9,16 +9,20 @@ import '../patrimoine/ui/building_form_page.dart';
 import '../patrimoine/ui/lot_form_page.dart';
 import 'project_service.dart';
 import 'ui/building_rentability_tab.dart';
+import 'ui/listing_form_page.dart';
+import 'ui/listing_page.dart';
+import 'ui/listings_map_page.dart';
 import 'ui/opportunity_form_page.dart';
 import 'ui/project_page.dart';
 import 'ui/project_tab.dart';
+import 'ui/prospect_settings_page.dart';
 import 'ui/prospection_page.dart';
 import 'ui/purchase_offer_page.dart';
 import 'ui/search_form_page.dart';
 import 'ui/simulator_page.dart';
 import 'ui/visit_page.dart';
 
-/// Prospection : recherches, pistes et projets d'achat.
+/// Prospection : annonces à trier, recherches, pistes et projets d'achat.
 ///
 /// Une piste est dès sa création un projet : un immeuble (et ses lots) hors
 /// patrimoine, sur lequel on travaille jusqu'à l'achat (simulations,
@@ -36,6 +40,28 @@ final prospectionModule = AppModule(
       builder: (_, s) =>
           ProspectionPage(initialTab: s.uri.queryParameters['onglet']),
       routes: [
+        GoRoute(
+          path: 'annonces/nouvelle',
+          builder: (_, s) =>
+              ListingFormPage(pasted: s.uri.queryParameters['texte'] ?? ''),
+        ),
+        GoRoute(
+          path: 'annonces/carte',
+          builder: (_, _) => const ListingsMapPage(),
+        ),
+        GoRoute(
+          path: 'annonces/reglages',
+          builder: (_, _) => const ProspectSettingsPage(),
+        ),
+        // Avant `annonces/:id`, qui prendrait sinon ces adresses.
+        GoRoute(
+          path: 'annonces/:id/modifier',
+          builder: (_, s) => ListingFormPage(listingId: s.pathParameters['id']),
+        ),
+        GoRoute(
+          path: 'annonces/:id',
+          builder: (_, s) => ListingPage(listingId: s.pathParameters['id']!),
+        ),
         GoRoute(
           path: 'pistes/nouvelle',
           builder: (_, s) =>

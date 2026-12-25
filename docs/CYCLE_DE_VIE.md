@@ -47,6 +47,10 @@ vide : la société est choisie au passage en acquis.
             ─► planning des travaux recalé sur l'acte (option)
 ```
 
+- **Annonce avant la piste** : une annonce (`Listing`) se trie à part
+  (nouvelle, à creuser, écartée). « À visiter » crée la piste et son projet
+  avec les valeurs déjà connues ; l'annonce garde le lien (`opportunityId`).
+  Si la piste est supprimée, l'annonce reste et peut en recréer une.
 - **Jalons ↔ piste** : cocher « Offre acceptée » ou « Compromis signé »
   dans l'onglet *Achat* fait avancer la piste ; faire avancer la piste
   jusqu'à « Compromis » coche le jalon (date modifiable).
@@ -84,7 +88,11 @@ comme historique. Il contient :
 
 | Adresse | Page |
 | --- | --- |
-| `/prospection` | Kanban des pistes, comparateur, carnet, recherches, simulations |
+| `/prospection` | Annonces à trier, kanban des pistes, comparateur, carnet, recherches, simulations |
+| `/prospection/annonces/nouvelle` | Nouvelle annonce (`?texte=` : lien ou texte à reprendre) |
+| `/prospection/annonces/:id` | Fiche d'une annonce |
+| `/prospection/annonces/carte` | Carte des annonces et de la zone |
+| `/prospection/annonces/reglages` | Point de départ, communes, limites |
 | `/prospection/pistes/nouvelle` | Nouvelle piste (crée le projet) |
 | `/prospection/pistes/:id` | Redirige vers le projet de la piste |
 | `/prospection/projets/:immeuble` | **Page projet** |

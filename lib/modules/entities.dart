@@ -18,10 +18,13 @@ import 'location/models/rent_payment.dart';
 import 'location/models/tenant.dart';
 import 'patrimoine/models/building.dart';
 import 'patrimoine/models/property.dart';
+import 'prospection/models/listing.dart';
 import 'prospection/models/opportunity.dart';
 import 'prospection/models/project_note.dart';
+import 'prospection/models/prospect_settings.dart';
 import 'prospection/models/search_mandate.dart';
 import 'prospection/models/simulation.dart';
+import 'prospection/models/travel_table.dart';
 import 'prospection/models/visit_sheet.dart';
 import 'societes/models/company.dart';
 import 'travaux/models/work_expense.dart';
@@ -65,4 +68,7 @@ const allEntityTypes = <EntityType>[
   inspectionType,
   projectNoteType,
   visitSheetType,
+  listingType,
+  prospectSettingsType,
+  travelTableType,
 ];
