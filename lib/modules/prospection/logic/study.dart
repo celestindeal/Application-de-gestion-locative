@@ -3,16 +3,15 @@ import 'dart:math' as math;
 import '../../../core/format.dart';
 import '../../../domain/finance/quick_study.dart';
 import '../models/listing.dart';
+import '../models/market_sales.dart';
 import '../models/public_rents.dart';
 import '../models/study_settings.dart';
 import 'listing_catalog.dart';
+import 'market.dart';
 import 'zone.dart';
 
 /// Loyer au m² retenu, avec sa source. Hors charges.
 typedef RentQuote = ({int centsPerSqm, String source});
-
-/// Médiane des ventes comparables, au m².
-typedef MarketQuote = ({int medianCents, int? highCents, String source});
 
 /// Hypothèses d'une étude : celles des réglages, ou celles figées avec elle.
 class StudyContext {
@@ -20,18 +19,29 @@ class StudyContext {
     required this.settings,
     this.publicRents,
     this.market,
+    this.sales = const {},
     this.frozenAt,
   });
 
   final StudySettings settings;
   final PublicRents? publicRents;
-  final MarketQuote? market;
+
+  /// Repère de prix imposé (étude figée) ; sinon tiré de [sales].
+  final MarketReference? market;
+
+  /// Ventes par code de commune.
+  final Map<String, MarketSales> sales;
 
   /// Date de l'analyse figée, null si l'étude suit les réglages.
   final DateTime? frozenAt;
 
   /// À enregistrer dans la fiche. Seule la commune de [l] est gardée.
-  Map<String, Object?> freeze(Listing l, String cityCode, DateTime now) => {
+  Map<String, Object?> freeze(
+    Listing l,
+    String cityCode,
+    DateTime now, {
+    MarketReference? market,
+  }) => {
     'at': now.toIso8601String(),
     'settings': settings.toJson(),
     'publicRents': publicRents == null
@@ -41,13 +51,7 @@ class StudyContext {
             fetchedAt: publicRents!.fetchedAt,
             communes: {cityCode: ?publicRents!.communes[cityCode]},
           ).toJson(),
-    'market': market == null
-        ? null
-        : {
-            'medianCents': market!.medianCents,
-            'highCents': market!.highCents,
-            'source': market!.source,
-          },
+    'market': (market ?? this.market)?.toJson(),
   };
 
   /// Contexte figé dans la fiche s'il existe, sinon le contexte actuel.
@@ -60,13 +64,7 @@ class StudyContext {
     return StudyContext(
       settings: StudySettings.fromJson(map('settings') ?? const {}),
       publicRents: r == null ? null : PublicRents.fromJson(r),
-      market: m == null
-          ? null
-          : (
-              medianCents: (m['medianCents'] as num).toInt(),
-              highCents: (m['highCents'] as num?)?.toInt(),
-              source: m['source'] as String? ?? '',
-            ),
+      market: m == null ? null : MarketReference.fromJson(m),
       frozenAt: Dates.tryParseIso(f['at']) ?? l.updatedAt,
     );
   }
@@ -199,6 +197,18 @@ class ListingAnalysis {
   final Listing listing;
   final StudyContext context;
   final Zone zone;
+
+  /// Ventes comparables, et leur nombre quand il n'y en a pas assez.
+  late final ({MarketReference? reference, int count, bool needsNearby})
+  comparison = context.market != null
+      ? (
+          reference: context.market,
+          count: context.market!.count,
+          needsNearby: false,
+        )
+      : marketFor(listing, cityCode, context.sales, settings, DateTime.now());
+
+  MarketReference? get market => comparison.reference;
 
   late final DivisionOutlook outlook;
   late final List<StudyScenario> scenarios;
@@ -432,10 +442,24 @@ class ListingAnalysis {
       : (listing.priceCents! + best!.worksCents) / best!.area;
 
   /// Écart du prix affiché à la médiane (−0,29 = 29 % en dessous).
-  double? get marketGap =>
-      listing.pricePerSqmCents == null || context.market == null
+  double? get marketGap => listing.pricePerSqmCents == null || market == null
       ? null
-      : listing.pricePerSqmCents! / context.market!.medianCents - 1;
+      : listing.pricePerSqmCents! / market!.medianCents - 1;
+
+  /// Écart à la médiane du prix ramené aux m² utiles.
+  double? get usefulGap => usefulPricePerSqm == null || market == null
+      ? null
+      : usefulPricePerSqm! / market!.medianCents - 1;
+
+  /// Écart du coût fini au quart haut des ventes, repère d'un bien en bon état.
+  double? get finishedGap =>
+      finishedPricePerSqm == null || market?.highCents == null
+      ? null
+      : finishedPricePerSqm! / market!.highCents! - 1;
+
+  /// Prix très bas : à expliquer avant de se réjouir.
+  bool get suspiciouslyLow =>
+      (marketGap ?? 0) * 100 < -settings[StudyParam.marketTooLowPct];
 
   // ---- Score ---------------------------------------------------------------
 

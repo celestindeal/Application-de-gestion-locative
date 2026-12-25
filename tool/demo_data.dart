@@ -30,6 +30,7 @@ import 'package:gestion_locative/modules/prospection/models/project_note.dart';
 import 'package:gestion_locative/modules/prospection/models/prospect_settings.dart';
 import 'package:gestion_locative/modules/prospection/models/search_mandate.dart';
 import 'package:gestion_locative/modules/prospection/models/simulation.dart';
+import 'package:gestion_locative/modules/prospection/models/market_sales.dart';
 import 'package:gestion_locative/modules/prospection/models/public_rents.dart';
 import 'package:gestion_locative/modules/prospection/models/received_mail.dart';
 import 'package:gestion_locative/modules/prospection/models/study_settings.dart';
@@ -951,6 +952,19 @@ List<Entity> _demoListings(DateTime now) {
         '99004': {'small': 1050, 'large': 880, 'house': 820},
       },
     ),
+    MarketSales(
+      cityCode: '99002',
+      nearby: const [],
+      sales: [
+        for (var i = 0; i < 24; i++)
+          MarketSale(
+            date: DateTime(now.year, now.month - 8 - i, 12),
+            house: i % 4 != 3,
+            area: 58.0 + (i * 7) % 40,
+            priceCents: (58 + (i * 7) % 40) * (150000 + (i * 7919) % 70000),
+          ),
+      ],
+    ),
     MailboxStatus(checkedAt: now, added: 1),
     ReceivedMail(
       id: 'mail-alerte',
@@ -1089,6 +1103,7 @@ String _store(Entity e) => switch (e) {
   TravelTable() => travelTableType.store,
   StudySettings() => studySettingsType.store,
   PublicRents() => publicRentsType.store,
+  MarketSales() => marketSalesType.store,
   ReceivedMail() => receivedMailType.store,
   MailboxStatus() => mailboxStatusType.store,
   Company() => companyType.store,

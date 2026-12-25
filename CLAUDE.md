@@ -77,7 +77,7 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   (`lib/modules/entities.dart`). Stockage, synchro et sauvegarde JSON sont alors
   automatiques. Préfixe serveur des nouveaux types : chiffre + lettre ; pris :
   `0a` à `0y` (voir `allEntityTypes`), `0z` (morceaux de fichiers), `1a` à
-  `1i`, prochain libre `1j`.
+  `1j`, prochain libre `1k`.
   Ajouter un échantillon dans `test/patrimoine_test.dart` (aller-retour JSON).
   Ne jamais changer un store, un code ou un préfixe existant.
 - Provider typé d'un repository : `final xRepositoryProvider = typedRepository(xType);`.
@@ -135,6 +135,12 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   lecteur n'est écrit pour un expéditeur (à partir de vrais mails, jamais
   deviné), l'utilisateur en fait une annonce à la main (`MailPage`).
   Partage depuis un téléphone : `…/?texte=` (`web/index.html`).
+- **Ventes réelles** (DVF) : `MarketSales`, une fiche par commune, relue tous
+  les six mois (`ListingStore.loadMarket`). `logic/market.dart` (Dart pur,
+  `test/marche_test.dart`) : `groupSales` regroupe les lignes par mutation et ne
+  garde que les ventes d'un seul logement ; `marketFor` élargit dans un ordre
+  fixe et dit toujours ce qui a été élargi. Trop peu de ventes : pas de repère,
+  jamais une estimation.
 - **Analyse d'un projet** : `ProjectNote` (carnet : note, appel, idée, à faire ;
   photos et PDF dans `FileStore`), saisies sur la page de la piste (onglet
   *Projet*, `NotesView(building:)`, à côté de l'étude), et `VisitSheet` (grille de visite, id =

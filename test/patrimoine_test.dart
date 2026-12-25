@@ -32,6 +32,7 @@ import 'package:gestion_locative/modules/patrimoine/models/property.dart';
 import 'package:gestion_locative/modules/prospection/models/listing.dart';
 import 'package:gestion_locative/modules/prospection/models/opportunity.dart';
 import 'package:gestion_locative/modules/prospection/models/prospect_settings.dart';
+import 'package:gestion_locative/modules/prospection/models/market_sales.dart';
 import 'package:gestion_locative/modules/prospection/models/public_rents.dart';
 import 'package:gestion_locative/modules/prospection/models/received_mail.dart';
 import 'package:gestion_locative/modules/prospection/models/study_settings.dart';
@@ -495,6 +496,18 @@ void main() {
           communes: const {
             '99001': {'house': 800},
           },
+        ),
+        marketSalesType: MarketSales(
+          cityCode: '99001',
+          nearby: const ['99002'],
+          sales: [
+            MarketSale(
+              date: DateTime(2025, 3, 2),
+              house: true,
+              area: 90,
+              priceCents: 15000000,
+            ),
+          ],
         ),
         receivedMailType: ReceivedMail(
           id: 'mail',

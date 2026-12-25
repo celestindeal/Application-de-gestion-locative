@@ -44,8 +44,8 @@ String negotiationText(ListingAnalysis a) {
 Future<void> freezeStudy(BuildContext context, WidgetRef ref, Listing l) async {
   final now = DateTime.now();
   final current = ref.read(studyContextProvider);
-  final code = ListingAnalysis(l, current, ref.read(zoneProvider)).cityCode;
-  final frozen = current.freeze(l, code, now);
+  final a = ListingAnalysis(l, current, ref.read(zoneProvider));
+  final frozen = current.freeze(l, a.cityCode, now, market: a.market);
   await ref
       .read(listingStoreProvider)
       .change(

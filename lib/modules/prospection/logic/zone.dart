@@ -58,6 +58,20 @@ String normalizeCity(String s) {
 
 /// Filtre des annonces par temps de trajet. Calcul pur sur la table
 /// enregistrée : aucun appel réseau.
+/// Un point est-il dans ce contour ? (Règle du nombre de traversées.)
+bool insideOutline((double, double) point, List<(double, double)> ring) {
+  var inside = false;
+  for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    final (xi, yi) = ring[i];
+    final (xj, yj) = ring[j];
+    if ((yi > point.$2) != (yj > point.$2) &&
+        point.$1 < (xj - xi) * (point.$2 - yi) / (yj - yi) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
 class Zone {
   Zone(this.settings, this.table)
     : _byCode = {

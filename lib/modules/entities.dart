@@ -19,6 +19,7 @@ import 'location/models/tenant.dart';
 import 'patrimoine/models/building.dart';
 import 'patrimoine/models/property.dart';
 import 'prospection/models/listing.dart';
+import 'prospection/models/market_sales.dart';
 import 'prospection/models/opportunity.dart';
 import 'prospection/models/project_note.dart';
 import 'prospection/models/prospect_settings.dart';
@@ -76,6 +77,7 @@ const allEntityTypes = <EntityType>[
   travelTableType,
   studySettingsType,
   publicRentsType,
+  marketSalesType,
   receivedMailType,
   mailboxStatusType,
 ];

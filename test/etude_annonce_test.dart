@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gestion_locative/domain/finance/quick_study.dart';
+import 'package:gestion_locative/modules/prospection/logic/market.dart';
 import 'package:gestion_locative/modules/prospection/logic/study.dart';
 import 'package:gestion_locative/modules/prospection/logic/zone.dart';
 import 'package:gestion_locative/modules/prospection/models/listing.dart';
@@ -8,7 +9,7 @@ import 'package:gestion_locative/modules/prospection/models/public_rents.dart';
 import 'package:gestion_locative/modules/prospection/models/study_settings.dart';
 import 'package:gestion_locative/modules/prospection/models/travel_table.dart';
 
-const _market = (medianCents: 180000, highCents: 230000, source: 'test');
+const _market = MarketReference(medianCents: 180000, highCents: 230000);
 
 final _zone = Zone(
   ProspectSettings(originLon: 2, originLat: 47, maxMinutes: 15),
@@ -54,7 +55,7 @@ Listing _house({
 
 ListingAnalysis _study(
   Listing l, {
-  MarketQuote? market = _market,
+  MarketReference? market = _market,
   StudySettings? settings,
   PublicRents? rents,
 }) => ListingAnalysis(

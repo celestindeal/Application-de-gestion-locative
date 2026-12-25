@@ -8,6 +8,7 @@ import 'logic/zone.dart';
 import 'models/listing.dart';
 import 'models/opportunity.dart';
 import 'models/prospect_settings.dart';
+import 'models/market_sales.dart';
 import 'models/public_rents.dart';
 import 'models/received_mail.dart';
 import 'models/study_settings.dart';
@@ -21,6 +22,7 @@ final prospectSettingsRepositoryProvider = typedRepository(
 final travelTableRepositoryProvider = typedRepository(travelTableType);
 final studySettingsRepositoryProvider = typedRepository(studySettingsType);
 final publicRentsRepositoryProvider = typedRepository(publicRentsType);
+final marketSalesRepositoryProvider = typedRepository(marketSalesType);
 final receivedMailRepositoryProvider = typedRepository(receivedMailType);
 final mailboxStatusRepositoryProvider = typedRepository(mailboxStatusType);
 
@@ -38,11 +40,20 @@ final publicRentsProvider = StreamProvider<PublicRents?>(
       .map((l) => l.firstOrNull),
 );
 
+/// Ventes réelles, par code de commune.
+final marketSalesProvider = StreamProvider<Map<String, MarketSales>>(
+  (ref) => ref
+      .watch(marketSalesRepositoryProvider)
+      .watchAll()
+      .map((l) => {for (final s in l) s.cityCode: s}),
+);
+
 /// Hypothèses actuelles de l'étude des annonces.
 final studyContextProvider = Provider<StudyContext>(
   (ref) => StudyContext(
     settings: ref.watch(studySettingsProvider).value ?? StudySettings(),
     publicRents: ref.watch(publicRentsProvider).value,
+    sales: ref.watch(marketSalesProvider).value ?? const {},
   ),
 );
 

@@ -240,6 +240,7 @@ class ListingRow extends ConsumerWidget {
             : areaText(l.livingArea!),
       if (l.landArea != null) 'terrain ${areaText(l.landArea!)}',
       if (l.condition != ListingCondition.inconnu) l.condition.label,
+      if (a?.marketGap case final gap?) gapText(gap),
     ];
     final signal = a == null ? null : signalOf(a, DateTime.now());
     final twins = ref.watch(duplicatesProvider)[l.id];

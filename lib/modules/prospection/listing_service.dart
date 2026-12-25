@@ -13,8 +13,10 @@ import '../patrimoine/patrimoine_providers.dart';
 import 'listing_providers.dart';
 import 'logic/listing_merge.dart';
 import 'logic/listing_reader.dart';
+import 'logic/market.dart';
 import 'logic/zone.dart';
 import 'models/listing.dart';
+import 'models/market_sales.dart';
 import 'models/opportunity.dart';
 import 'models/prospect_settings.dart';
 import 'models/public_rents.dart';
@@ -36,6 +38,7 @@ class ListingStore {
     required this.studySettings,
     required this.publicRents,
     required this.openData,
+    required this.marketSales,
   });
 
   final Repository<Listing> listings;
@@ -46,6 +49,7 @@ class ListingStore {
   final Repository<StudySettings> studySettings;
   final Repository<PublicRents> publicRents;
   final OpenDataService openData;
+  final Repository<MarketSales> marketSales;
 
   /// Zone actuelle (réglages et table des trajets).
   final Future<Zone> Function() zone;
@@ -109,7 +113,66 @@ class ListingStore {
   Future<bool> refresh(String id) async {
     final located = await locate(id);
     final rents = await _loadRents(id);
-    return located && rents;
+    final market = await loadMarket(id);
+    return located && rents && market;
+  }
+
+  /// Ventes de la commune, relues tous les six mois (deux livraisons par an),
+  /// et des communes proches s'il y en a trop peu. Vrai si tout a répondu.
+  Future<bool> loadMarket(String id) async {
+    final l = await listings.getById(id);
+    if (l == null || comparableHouse(l.type) == null) return true;
+    final z = await zone();
+    final code = z.communeOf(l)?.code ?? l.inseeCode;
+    if (code.isEmpty) return true;
+    try {
+      final own = await _sales(code);
+      final settings =
+          await studySettings.getById(StudySettings.settingsId) ??
+          StudySettings();
+      final enough = marketFor(l, code, {code: own}, settings, DateTime.now());
+      final center = z.communeOf(l);
+      if (!enough.needsNearby || center == null) return true;
+      final ring = await geo.outline((center.lon, center.lat), 10);
+      final near = [
+        for (final c in z.table!.communes)
+          if (c.code != code &&
+              !z.settings.excluded.contains(c.code) &&
+              insideOutline((c.lon, c.lat), ring))
+            c.code,
+      ];
+      for (final c in near) {
+        await _sales(c);
+      }
+      await marketSales.save(
+        MarketSales(
+          cityCode: code,
+          sales: own.sales,
+          nearby: near,
+          fetchedAt: own.fetchedAt,
+        ),
+      );
+      return true;
+    } on ServiceException {
+      return false;
+    }
+  }
+
+  Future<MarketSales> _sales(String code) async {
+    final known = await marketSales.getById(MarketSales.idOf(code));
+    final now = DateTime.now();
+    if (known != null && now.difference(known.fetchedAt).inDays < 180) {
+      return known;
+    }
+    final fresh = MarketSales(
+      cityCode: code,
+      nearby: known?.nearby,
+      sales: groupSales(
+        await openData.sales(code, DateTime(now.year, now.month - 60, now.day)),
+      ),
+    );
+    await marketSales.save(fresh);
+    return fresh;
   }
 
   /// Loyers de la commune, si elle n'est pas déjà dans la table.
@@ -331,6 +394,7 @@ final listingStoreProvider = Provider<ListingStore>(
     studySettings: ref.watch(studySettingsRepositoryProvider),
     publicRents: ref.watch(publicRentsRepositoryProvider),
     openData: ref.watch(openDataServiceProvider),
+    marketSales: ref.watch(marketSalesRepositoryProvider),
     zone: () => loadZone(
       ref.read(prospectSettingsRepositoryProvider),
       ref.read(travelTableRepositoryProvider),

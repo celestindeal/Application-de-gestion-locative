@@ -45,6 +45,53 @@ class OpenDataService extends PublicApi {
     throw const ServiceException('Trop de lignes : précisez la recherche.');
   }
 
+  static const _salesDataset = 'demandes-de-valeurs-foncieres-geolocalisees';
+
+  /// Fichier unique des cinq dernières années, tel que connu au 25/12/2026.
+  static const _knownSales = 'd7933994-2c66-4131-a4da-cf7cd18040a4';
+  String? _sales;
+
+  /// Table des ventes : son identifiant peut changer à chaque livraison
+  /// (avril et octobre), on le relit donc une fois par session.
+  Future<String> _salesTable() async {
+    if (_sales case final known?) return known;
+    try {
+      final data = await getJson(
+        'www.data.gouv.fr',
+        '/api/1/datasets/$_salesDataset/',
+        const {},
+      );
+      return _sales =
+          readJson(() => (data as Map)['resources'] as List)
+                  .cast<Map>()
+                  .firstWhere(
+                    (r) => '${r['title']}'.contains('fichier unique'),
+                  )['id']
+              as String;
+    } on ServiceException {
+      return _knownSales;
+    } on StateError {
+      return _knownSales;
+    }
+  }
+
+  /// Lignes de ventes d'une commune depuis [since]. Les lignes sans logement
+  /// (terrains, dépendances seules) ne sont pas demandées.
+  Future<List<Map<String, Object?>>> sales(
+    String cityCode,
+    DateTime since,
+  ) async => rows(await _salesTable(), {
+    'code_commune__exact': cityCode,
+    'code_type_local__in': '1,2,4',
+    'date_mutation__greater': since.toIso8601String().substring(0, 10),
+    'columns': _salesColumns,
+  });
+
+  static const _salesColumns =
+      'id_mutation,date_mutation,nature_mutation,valeur_fonciere,id_parcelle,'
+      'type_local,surface_reelle_bati,nombre_pieces_principales,lot1_numero,'
+      'code_nature_culture,code_nature_culture_speciale,surface_terrain';
+
   /// Loyers au m² des communes de [departments], ou de la seule [cityCode].
   Future<Map<String, Map<String, int>>> rents({
     List<String> departments = const [],
