@@ -198,6 +198,16 @@ Puis la même chose **dans l'app de test**, avec la **clé test**.
 
 ---
 
+## 5 bis. Relevé des mails d'alerte (module 1.2.0)
+
+`pb_hooks/courrier.pb.js` relève une boîte mail dédiée, toutes les 30 minutes,
+avec `curl` en IMAP chiffré, et range chaque mail dans `donnees` (type
+`courrier`, état du relevé dans `courrier_etat`). Le décodage est dans
+`pb_hooks/courrier.js`, vérifié par `node tool/test_courrier.mjs` (faux serveur
+IMAP). L'adresse et le mot de passe d'application ne sont que dans la
+configuration du module ; `run.sh` les écrit dans `/run/courrier.conf`, lisible
+par lui seul et effacé à l'arrêt. Mise en route : `serveur/DOCS.md`.
+
 ## 6. Mettre à jour le module
 
 Le module est installé depuis la **branche `test`** du dépôt

@@ -24,12 +24,33 @@ if [ "$CLE_PROD" = "$CLE_TEST" ]; then
   exit 1
 fi
 
+# Boîte mail des alertes d'annonces (facultatif). L'adresse et le mot de passe
+# vont dans un fichier lisible par le module seul, hors de /data : ils
+# n'apparaissent ni dans le journal, ni dans la liste des programmes.
+COURRIER_CONF_TEST=""
+COURRIER_CONF_PROD=""
+COURRIER_SERVEUR="imaps://$(jq -r '.courrier_serveur // "imap.gmail.com"' "$OPTIONS")"
+export COURRIER_SERVEUR
+if [ -n "$(jq -r '.courrier_adresse // ""' "$OPTIONS")" ] && [ -n "$(jq -r '.courrier_mot_de_passe // ""' "$OPTIONS")" ]; then
+  FICHIER=/run/courrier.conf
+  (
+    umask 077
+    jq -r '"user = " + ((.courrier_adresse + ":" + .courrier_mot_de_passe) | gsub("\\\\"; "\\\\") | gsub("\""; "\\\"") | "\"" + . + "\"")' "$OPTIONS" > "$FICHIER"
+  )
+  case "$(jq -r '.courrier_base // "test"' "$OPTIONS")" in
+    prod) COURRIER_CONF_PROD=$FICHIER ;;
+    test_et_prod) COURRIER_CONF_PROD=$FICHIER; COURRIER_CONF_TEST=$FICHIER ;;
+    *) COURRIER_CONF_TEST=$FICHIER ;;
+  esac
+  echo "[locatif] Alertes d'annonces : boîte mail relevée toutes les 30 minutes."
+fi
+
 mkdir -p /data/pb_prod /data/pb_test /data/tailscale /data/tailscale/certificat /var/run/tailscale
 SOCKET=/var/run/tailscale/tailscaled.sock
 TS="tailscale --socket=$SOCKET"
 
 echo "[locatif] Démarrage de la base PROD (PocketBase, port 8090)…"
-CLE_SYNCHRO="$CLE_PROD" /opt/pocketbase/pocketbase serve \
+CLE_SYNCHRO="$CLE_PROD" COURRIER_CONF="$COURRIER_CONF_PROD" /opt/pocketbase/pocketbase serve \
   --http=127.0.0.1:8090 \
   --dir=/data/pb_prod \
   --hooksDir=/opt/pocketbase/pb_hooks \
@@ -37,7 +58,7 @@ CLE_SYNCHRO="$CLE_PROD" /opt/pocketbase/pocketbase serve \
 PB_PROD=$!
 
 echo "[locatif] Démarrage de la base TEST (PocketBase, port 8091)…"
-CLE_SYNCHRO="$CLE_TEST" /opt/pocketbase/pocketbase serve \
+CLE_SYNCHRO="$CLE_TEST" COURRIER_CONF="$COURRIER_CONF_TEST" /opt/pocketbase/pocketbase serve \
   --http=127.0.0.1:8091 \
   --dir=/data/pb_test \
   --hooksDir=/opt/pocketbase/pb_hooks \

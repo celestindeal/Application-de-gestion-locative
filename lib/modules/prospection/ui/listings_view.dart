@@ -6,6 +6,7 @@ import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
 import '../listing_providers.dart';
 import '../logic/listing_import.dart';
+import '../logic/listing_merge.dart';
 import '../logic/study.dart';
 import '../logic/zone.dart';
 import '../models/listing.dart';
@@ -13,6 +14,7 @@ import '../models/study_settings.dart';
 import 'listing_actions.dart';
 import 'listing_queue_page.dart';
 import 'listing_study_view.dart';
+import 'mailbox_page.dart';
 import 'prospection_actions.dart';
 import 'zone_bar.dart';
 
@@ -76,9 +78,16 @@ class _ListingsViewState extends ConsumerState<ListingsView> {
       for (final l in all)
         if (l.stage != ListingStage.ecartee) l,
     ];
-    // La mieux notée d'abord ; à note égale, la plus récente.
+    final now = DateTime.now();
+    int urgent(Listing l) => switch (analyses[l.id]) {
+      final a? when signalOf(a, now) != null => 0,
+      _ => 1,
+    };
+    // À regarder tout de suite, puis la mieux notée, puis la plus récente.
     final shown = all.where((l) => l.stage == _stage).toList()
       ..sort((a, b) {
+        final u = urgent(a).compareTo(urgent(b));
+        if (u != 0) return u;
         final c = score(b).compareTo(score(a));
         return c != 0 ? c : b.createdAt.compareTo(a.createdAt);
       });
@@ -115,6 +124,7 @@ class _ListingsViewState extends ConsumerState<ListingsView> {
     return PageContent(
       spacing: AppSpace.xl,
       children: [
+        const MailboxNotice(),
         ZoneBar(listings: active),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -231,7 +241,12 @@ class ListingRow extends ConsumerWidget {
       if (l.landArea != null) 'terrain ${areaText(l.landArea!)}',
       if (l.condition != ListingCondition.inconnu) l.condition.label,
     ];
+    final signal = a == null ? null : signalOf(a, DateTime.now());
+    final twins = ref.watch(duplicatesProvider)[l.id];
     final notes = [
+      ?signal,
+      ?priceTrend(l.prices),
+      if (twins != null) 'Doublon possible',
       if (a?.maxPriceCents != null)
         a!.maxPriceCents! <= 0
             ? 'Aucun prix ne convient'

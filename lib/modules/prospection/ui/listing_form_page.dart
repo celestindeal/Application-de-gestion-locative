@@ -261,15 +261,15 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
     try {
       final store = ref.read(listingStoreProvider);
       final l = _collect();
-      final twin = l.url.isEmpty
-          ? null
-          : await store.withLink(l.url, except: l.id);
+      final twin = await store.twinOf(l);
       if (!mounted) return;
       if (twin != null) {
         final open = await confirmDialog(
           context,
           title: 'Annonce déjà enregistrée',
-          message: '« ${twin.title} » a le même lien. L’ouvrir ?',
+          message:
+              '« ${twin.title} » a le même lien ou la même référence. '
+              'L’ouvrir ?',
           confirmLabel: 'Ouvrir la fiche',
         );
         if (open && mounted) context.go(listingPath(twin.id));

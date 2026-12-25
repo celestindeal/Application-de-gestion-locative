@@ -2,12 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
 import '../../data/repository.dart';
+import 'logic/listing_merge.dart';
 import 'logic/study.dart';
 import 'logic/zone.dart';
 import 'models/listing.dart';
 import 'models/opportunity.dart';
 import 'models/prospect_settings.dart';
 import 'models/public_rents.dart';
+import 'models/received_mail.dart';
 import 'models/study_settings.dart';
 import 'models/travel_table.dart';
 import 'prospection_providers.dart';
@@ -19,6 +21,8 @@ final prospectSettingsRepositoryProvider = typedRepository(
 final travelTableRepositoryProvider = typedRepository(travelTableType);
 final studySettingsRepositoryProvider = typedRepository(studySettingsType);
 final publicRentsRepositoryProvider = typedRepository(publicRentsType);
+final receivedMailRepositoryProvider = typedRepository(receivedMailType);
+final mailboxStatusRepositoryProvider = typedRepository(mailboxStatusType);
 
 final studySettingsProvider = StreamProvider<StudySettings>(
   (ref) => ref
@@ -65,6 +69,35 @@ final listingProvider = Provider.family<Listing?, String>(
       .where((l) => l.id == id)
       .firstOrNull,
 );
+
+/// Mails d'alerte, les plus récents d'abord.
+final receivedMailsProvider = StreamProvider<List<ReceivedMail>>(
+  (ref) => ref
+      .watch(receivedMailRepositoryProvider)
+      .watchAll()
+      .map((l) => l..sort((a, b) => b.receivedAt.compareTo(a.receivedAt))),
+);
+
+final mailboxStatusProvider = StreamProvider<MailboxStatus?>(
+  (ref) => ref
+      .watch(mailboxStatusRepositoryProvider)
+      .watchAll()
+      .map((l) => l.firstOrNull),
+);
+
+/// Annonces qui sont peut-être le même bien, par identifiant.
+final duplicatesProvider = Provider<Map<String, List<Listing>>>((ref) {
+  final all = ref.watch(listingsProvider).value ?? const <Listing>[];
+  final out = <String, List<Listing>>{};
+  for (final (i, a) in all.indexed) {
+    for (final b in all.skip(i + 1)) {
+      if (!maybeSame(a, b)) continue;
+      (out[a.id] ??= []).add(b);
+      (out[b.id] ??= []).add(a);
+    }
+  }
+  return out;
+});
 
 /// Annonces encore à trier dont le texte manque, les plus récentes d'abord.
 final incompleteListingsProvider = Provider<List<Listing>>(

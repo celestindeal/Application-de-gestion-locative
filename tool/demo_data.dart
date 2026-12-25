@@ -31,6 +31,7 @@ import 'package:gestion_locative/modules/prospection/models/prospect_settings.da
 import 'package:gestion_locative/modules/prospection/models/search_mandate.dart';
 import 'package:gestion_locative/modules/prospection/models/simulation.dart';
 import 'package:gestion_locative/modules/prospection/models/public_rents.dart';
+import 'package:gestion_locative/modules/prospection/models/received_mail.dart';
 import 'package:gestion_locative/modules/prospection/models/study_settings.dart';
 import 'package:gestion_locative/modules/prospection/models/travel_table.dart';
 import 'package:gestion_locative/modules/prospection/models/visit_sheet.dart';
@@ -950,6 +951,18 @@ List<Entity> _demoListings(DateTime now) {
         '99004': {'small': 1050, 'large': 880, 'house': 820},
       },
     ),
+    MailboxStatus(checkedAt: now, added: 1),
+    ReceivedMail(
+      id: 'mail-alerte',
+      from: 'Alertes <alerte@example.com>',
+      subject: 'Votre recherche : 2 nouvelles annonces',
+      receivedAt: now.subtract(const Duration(hours: 3)),
+      text:
+          'Maison 5 pièces 110 m²\n145 000 €\nAigremont 99102\n'
+          '→ https://www.example.com/annonce/777\n\n'
+          'Immeuble 180 m²\n210 000 €\nLa Tournelle 99103\n'
+          '→ https://www.example.com/annonce/778',
+    ),
     Listing(
       id: 'annonce-maison',
       type: ListingType.maison,
@@ -1076,6 +1089,8 @@ String _store(Entity e) => switch (e) {
   TravelTable() => travelTableType.store,
   StudySettings() => studySettingsType.store,
   PublicRents() => publicRentsType.store,
+  ReceivedMail() => receivedMailType.store,
+  MailboxStatus() => mailboxStatusType.store,
   Company() => companyType.store,
   Building() => buildingType.store,
   Property() => propertyType.store,

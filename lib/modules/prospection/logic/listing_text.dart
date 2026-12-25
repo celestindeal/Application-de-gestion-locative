@@ -47,10 +47,17 @@ const _sites = {
 /// Nom du site d'un lien, pour l'affichage.
 String siteOf(String url) {
   final host = webLink(url)?.host.toLowerCase() ?? '';
+  final known = knownSite(host);
+  return known.isNotEmpty ? known : host.replaceFirst('www.', '');
+}
+
+/// Nom du site d'annonces de ce domaine, vide s'il n'est pas connu.
+String knownSite(String host) {
+  final h = host.toLowerCase();
   for (final e in _sites.entries) {
-    if (host == e.key || host.endsWith('.${e.key}')) return e.value;
+    if (h == e.key || h.endsWith('.${e.key}')) return e.value;
   }
-  return host.replaceFirst('www.', '');
+  return '';
 }
 
 /// Les deux liens mènent-ils à la même annonce ? Les paramètres de suivi sont

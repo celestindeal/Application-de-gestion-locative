@@ -18,3 +18,19 @@ configuration:
     name: Clé d'authentification Tailscale (facultative)
     description: >-
       Inutile en général : au premier démarrage, un lien de connexion s'affiche dans le journal.
+  courrier_adresse:
+    name: Boîte mail des alertes (facultative)
+    description: >-
+      Adresse de la boîte dédiée aux alertes d'annonces. Relevée toutes les 30 minutes ; les mails lus sont rangés 90 jours.
+  courrier_mot_de_passe:
+    name: Mot de passe d'application de cette boîte
+    description: >-
+      Pas votre mot de passe habituel : un « mot de passe d'application », créé dans les réglages de sécurité du compte.
+  courrier_serveur:
+    name: Serveur IMAP
+    description: >-
+      imap.gmail.com pour Gmail.
+  courrier_base:
+    name: Base qui reçoit les mails
+    description: >-
+      test tant que la fonction est essayée, puis prod.

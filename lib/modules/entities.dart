@@ -25,6 +25,7 @@ import 'prospection/models/prospect_settings.dart';
 import 'prospection/models/search_mandate.dart';
 import 'prospection/models/simulation.dart';
 import 'prospection/models/public_rents.dart';
+import 'prospection/models/received_mail.dart';
 import 'prospection/models/study_settings.dart';
 import 'prospection/models/travel_table.dart';
 import 'prospection/models/visit_sheet.dart';
@@ -75,4 +76,6 @@ const allEntityTypes = <EntityType>[
   travelTableType,
   studySettingsType,
   publicRentsType,
+  receivedMailType,
+  mailboxStatusType,
 ];

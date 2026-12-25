@@ -14,6 +14,7 @@ import 'ui/listing_form_page.dart';
 import 'ui/listing_page.dart';
 import 'ui/listing_queue_page.dart';
 import 'ui/listings_map_page.dart';
+import 'ui/mailbox_page.dart';
 import 'ui/opportunity_form_page.dart';
 import 'ui/project_page.dart';
 import 'ui/project_tab.dart';
@@ -67,6 +68,19 @@ final prospectionModule = AppModule(
         GoRoute(
           path: 'annonces/completer',
           builder: (_, _) => const ListingQueuePage(),
+        ),
+        GoRoute(
+          path: 'annonces/courrier',
+          builder: (_, _) => const MailboxPage(),
+          routes: [
+            GoRoute(
+              path: ':id',
+              builder: (_, s) => MailPage(
+                key: ValueKey('mail-${s.pathParameters['id']}'),
+                mailId: s.pathParameters['id']!,
+              ),
+            ),
+          ],
         ),
         // Avant `annonces/:id`, qui prendrait sinon ces adresses.
         GoRoute(

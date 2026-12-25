@@ -11,8 +11,8 @@ import '../../services/public_http.dart';
 import '../patrimoine/models/building.dart';
 import '../patrimoine/patrimoine_providers.dart';
 import 'listing_providers.dart';
+import 'logic/listing_merge.dart';
 import 'logic/listing_reader.dart';
-import 'logic/listing_text.dart';
 import 'logic/zone.dart';
 import 'models/listing.dart';
 import 'models/opportunity.dart';
@@ -50,13 +50,10 @@ class ListingStore {
   /// Zone actuelle (réglages et table des trajets).
   final Future<Zone> Function() zone;
 
-  /// Annonce déjà enregistrée avec le même lien.
-  Future<Listing?> withLink(String url, {String? except}) async =>
-      (await listings.getAll())
-          .where(
-            (l) => l.id != except && l.sources.any((s) => sameLink(s.url, url)),
-          )
-          .firstOrNull;
+  /// Annonce déjà enregistrée avec le même lien ou la même référence.
+  Future<Listing?> twinOf(Listing l) async => (await listings.getAll())
+      .where((x) => x.id != l.id && sameSource(x, l))
+      .firstOrNull;
 
   /// Lit le texte et enregistre la fiche. Aucun service extérieur n'est
   /// attendu : une panne ne bloque jamais l'ajout. Lancer [refresh] ensuite.
@@ -251,10 +248,32 @@ class ListingStore {
     final updated = l.withValues({
       'stage': stage.name,
       'dismissalReason': stage == ListingStage.ecartee ? reason?.name : null,
+      'dismissedAt': stage == ListingStage.ecartee
+          ? DateTime.now().toIso8601String()
+          : null,
     });
     await listings.save(updated);
     return updated;
   }
+
+  /// Réunit [other] dans [keep] : une seule fiche, tous les liens et les prix.
+  /// Refusé si chacune a déjà sa piste.
+  Future<bool> merge(String keep, String other) async {
+    final a = await listings.getById(keep), b = await listings.getById(other);
+    if (a == null || b == null) return false;
+    if (a.opportunityId != null && b.opportunityId != null) return false;
+    await save(mergeListings(a, b));
+    await listings.delete(b.id);
+    return true;
+  }
+
+  /// L'utilisateur dit que ce sont deux biens différents.
+  Future<void> markDifferent(String id, String other) => change(
+    id,
+    (l) => {
+      'notSameAs': {...l.notSameAs, other}.toList(),
+    },
+  );
 
   /// « À visiter » : crée la piste et son projet à partir de la fiche, sans
   /// ressaisie. Si la piste existe déjà, la renvoie.

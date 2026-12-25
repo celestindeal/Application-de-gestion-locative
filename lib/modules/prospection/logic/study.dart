@@ -576,6 +576,28 @@ class ListingAnalysis {
   }
 }
 
+/// Ce qui mérite d'être regardé tout de suite, ou null.
+String? signalOf(ListingAnalysis a, DateTime now) {
+  final l = a.listing;
+  if (l.stage == ListingStage.ecartee || a.opinion.verdict == Verdict.ecartee) {
+    return null;
+  }
+  final max = a.maxPriceCents;
+  if (l.prices.length > 1 && max != null) {
+    final before = l.prices[l.prices.length - 2], last = l.prices.last;
+    if (before.priceCents > max &&
+        last.priceCents <= max &&
+        now.difference(last.date).inDays <= 30) {
+      return 'Baisse : passée sous le prix max';
+    }
+  }
+  return l.stage == ListingStage.nouvelle &&
+          a.opinion.verdict != Verdict.completer &&
+          (a.score ?? 0) >= a.settings[StudyParam.alertScore]
+      ? 'Très bien notée'
+      : null;
+}
+
 /// « 29 % sous la médiane », « 12 % au-dessus de la médiane ».
 String gapText(double gap) {
   final pct = Pct.ratio(gap.abs(), digits: 0);

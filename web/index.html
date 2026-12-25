@@ -43,6 +43,16 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <script>
+    // Partage depuis le téléphone : « ?texte=… » ouvre une nouvelle annonce.
+    (() => {
+      const p = new URLSearchParams(location.search);
+      const recu = ["titre", "texte", "lien"].map((k) => p.get(k)).filter(Boolean).join("\n");
+      if (!recu) return;
+      history.replaceState(null, "", location.pathname
+        + "#/prospection/annonces/nouvelle?texte=" + encodeURIComponent(recu));
+    })();
+  </script>
   <script src="lecture.js" defer></script>
   <script src="flutter_bootstrap.js" async></script>
 </body>

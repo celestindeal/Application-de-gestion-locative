@@ -27,6 +27,23 @@ Il contient **deux bases complètement séparées** :
    Paramètres › Synchronisation, vérifiez l'adresse, collez la clé
    correspondante, puis **Connecter**.
 
+## Alertes d'annonces (facultatif)
+
+Le module peut relever une boîte mail **dédiée** aux alertes immobilières et
+ranger les mails dans l'app (Prospection › Annonces).
+
+1. Créez une boîte mail réservée à cet usage (par exemple Gmail) et activez la
+   validation en deux étapes.
+2. Créez un **mot de passe d'application** (compte Google › Sécurité).
+3. Onglet **Configuration** du module : `courrier_adresse`,
+   `courrier_mot_de_passe`, et `courrier_base` (`test` pour essayer, puis
+   `prod`). Enregistrez et redémarrez.
+4. Sur chaque site, créez une alerte vers cette adresse.
+
+La boîte est relevée toutes les 30 minutes (10 derniers jours, 20 mails à la
+fois). Rien n'y est effacé ; un mail relevé y devient « lu ». Dans l'app, les
+mails sont effacés après 90 jours. Aucun lien de mail n'est ouvert.
+
 ## Bon à savoir
 
 - **Données** : stockées sur cette machine (`/data/pb_prod` et `/data/pb_test`),

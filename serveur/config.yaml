@@ -5,7 +5,7 @@
 #   prod : https://<nom_tailscale>.<réseau>.ts.net        (port 443)
 #   test : https://<nom_tailscale>.<réseau>.ts.net:8443   (port 8443)
 name: Gestion locative
-version: "1.1.0"
+version: "1.2.0"
 slug: gestion_locative
 description: Serveur de données de l'app de gestion locative (bases prod et test séparées, partage entre appareils).
 url: https://github.com/celestindeal/Application-de-gestion-locative/tree/test/serveur
@@ -21,8 +21,15 @@ options:
   cle_prod: ""
   cle_test: ""
   nom_tailscale: gestion-locative
+  courrier_serveur: imap.gmail.com
+  courrier_base: test
 schema:
   cle_prod: "match(^[A-Za-z0-9-]{20,}$)"
   cle_test: "match(^[A-Za-z0-9-]{20,}$)"
   nom_tailscale: "match(^[a-z0-9-]{1,63}$)"
   cle_tailscale: "password?"
+  # Boîte mail dédiée aux alertes d'annonces (facultatif).
+  courrier_adresse: "email?"
+  courrier_mot_de_passe: "password?"
+  courrier_serveur: "match(^[A-Za-z0-9.-]{3,}(:[0-9]{2,5})?$)?"
+  courrier_base: "list(test|prod|test_et_prod)?"

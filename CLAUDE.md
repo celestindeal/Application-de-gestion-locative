@@ -77,7 +77,7 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   (`lib/modules/entities.dart`). Stockage, synchro et sauvegarde JSON sont alors
   automatiques. Préfixe serveur des nouveaux types : chiffre + lettre ; pris :
   `0a` à `0y` (voir `allEntityTypes`), `0z` (morceaux de fichiers), `1a` à
-  `1g`, prochain libre `1h`.
+  `1i`, prochain libre `1j`.
   Ajouter un échantillon dans `test/patrimoine_test.dart` (aller-retour JSON).
   Ne jamais changer un store, un code ou un préfixe existant.
 - Provider typé d'un repository : `final xRepositoryProvider = typedRepository(xType);`.
@@ -127,6 +127,14 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   l'outil ne change jamais l'étape choisie. Loyers ANIL : `OpenDataService`
   (API tabulaire de data.gouv.fr), identifiants à renouveler chaque année,
   mention `PublicRents.credit` obligatoire.
+- **Doublons et mails d'alerte** : `logic/listing_merge.dart` propose, ne
+  réunit jamais seul (`maybeSame`, `mergeListings`). Les mails arrivent par le
+  module du serveur (`serveur/pb_hooks/courrier.pb.js`, IMAP par `curl` toutes
+  les 30 min, décodage dans `courrier.js`, sans dépendance : test
+  `node tool/test_courrier.mjs`) sous le type `courrier` ; tant qu'aucun
+  lecteur n'est écrit pour un expéditeur (à partir de vrais mails, jamais
+  deviné), l'utilisateur en fait une annonce à la main (`MailPage`).
+  Partage depuis un téléphone : `…/?texte=` (`web/index.html`).
 - **Analyse d'un projet** : `ProjectNote` (carnet : note, appel, idée, à faire ;
   photos et PDF dans `FileStore`), saisies sur la page de la piste (onglet
   *Projet*, `NotesView(building:)`, à côté de l'étude), et `VisitSheet` (grille de visite, id =

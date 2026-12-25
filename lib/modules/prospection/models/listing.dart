@@ -463,6 +463,8 @@ class Listing implements Entity {
     this.toCheck = const [],
     this.worksClues = const [],
     this.removedFindings = const [],
+    this.notSameAs = const [],
+    this.dismissedAt,
     this.study = const ListingStudy(),
     this.sources = const [],
     this.notes = '',
@@ -518,6 +520,12 @@ class Listing implements Entity {
   /// Éléments retirés par l'utilisateur (`famille:type`) : une relecture du
   /// texte ne les remet pas.
   final List<String> removedFindings;
+
+  /// Annonces dont l'utilisateur a dit que ce n'est pas le même bien.
+  final List<String> notSameAs;
+
+  /// Quand elle a été écartée.
+  final DateTime? dismissedAt;
 
   /// Ce que l'utilisateur a changé dans l'étude.
   final ListingStudy study;
@@ -657,6 +665,8 @@ class Listing implements Entity {
     'toCheck': toCheck,
     'worksClues': [for (final c in worksClues) c.toJson()],
     'removedFindings': removedFindings,
+    'notSameAs': notSameAs,
+    'dismissedAt': dismissedAt?.toIso8601String(),
     'study': study.toJson(),
     'sources': [for (final s in sources) s.toJson()],
     'notes': notes,
@@ -711,6 +721,10 @@ class Listing implements Entity {
       removedFindings: ((j['removedFindings'] as List?) ?? const [])
           .cast<String>()
           .toList(),
+      notSameAs: ((j['notSameAs'] as List?) ?? const [])
+          .cast<String>()
+          .toList(),
+      dismissedAt: Dates.tryParseIso(j['dismissedAt']),
       study: ListingStudy.fromJson(
         ((j['study'] as Map?) ?? const {}).cast<String, Object?>(),
       ),

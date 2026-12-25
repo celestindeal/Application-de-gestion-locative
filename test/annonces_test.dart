@@ -387,7 +387,18 @@ void main() {
       final saved = await c.read(listingRepositoryProvider).getById(l.id);
       expect(saved!.stage, ListingStage.aVisiter);
       expect(
-        (await store().withLink('http://example.com/annonce/123456?utm=x'))?.id,
+        (await store().twinOf(
+          Listing(
+            id: 'autre',
+            sources: [
+              ListingSource(
+                url: 'http://example.com/annonce/123456?utm=x',
+                firstSeen: DateTime(2026),
+                lastSeen: DateTime(2026),
+              ),
+            ],
+          ),
+        ))?.id,
         l.id,
       );
     });

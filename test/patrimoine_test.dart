@@ -33,6 +33,7 @@ import 'package:gestion_locative/modules/prospection/models/listing.dart';
 import 'package:gestion_locative/modules/prospection/models/opportunity.dart';
 import 'package:gestion_locative/modules/prospection/models/prospect_settings.dart';
 import 'package:gestion_locative/modules/prospection/models/public_rents.dart';
+import 'package:gestion_locative/modules/prospection/models/received_mail.dart';
 import 'package:gestion_locative/modules/prospection/models/study_settings.dart';
 import 'package:gestion_locative/modules/prospection/models/travel_table.dart';
 import 'package:gestion_locative/modules/prospection/models/project_note.dart';
@@ -495,6 +496,19 @@ void main() {
             '99001': {'house': 800},
           },
         ),
+        receivedMailType: ReceivedMail(
+          id: 'mail',
+          from: 'Alerte <alerte@example.com>',
+          subject: 'Nouvelle annonce',
+          text: 'Maison',
+          handled: true,
+          receivedAt: DateTime(2026, 12, 25, 10),
+        ),
+        mailboxStatusType: MailboxStatus(
+          error: 'Relevé impossible',
+          added: 2,
+          checkedAt: DateTime(2026, 12, 25, 10),
+        ),
         listingType: Listing(
           id: 'an',
           type: ListingType.maison,
@@ -518,6 +532,8 @@ void main() {
           ],
           worksClues: const [ListingClue(type: 'fioul', confirmed: true)],
           removedFindings: const ['espace:cave'],
+          notSameAs: const ['autre'],
+          dismissedAt: DateTime(2026, 12, 25),
           study: const ListingStudy(
             units: {
               'A': [StudyUnit(area: 40, rentCents: 45000)],

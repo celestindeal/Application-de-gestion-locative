@@ -8,6 +8,7 @@ import '../../../core/ui/ui.dart';
 import '../listing_providers.dart';
 import '../listing_service.dart';
 import '../logic/listing_import.dart';
+import '../logic/listing_merge.dart';
 import '../logic/listing_text.dart';
 import '../logic/zone.dart';
 import '../models/listing.dart';
@@ -172,6 +173,9 @@ class _ListingPageState extends ConsumerState<ListingPage> {
         detail: l.dismissalReason?.label,
       ),
       children: [
+        for (final twin
+            in ref.watch(duplicatesProvider)[l.id] ?? const <Listing>[])
+          _Twin(l, twin),
         ListingStudyView(l),
         SideBySide(
           left: [ListingFindings(l), _Summary(l)],
@@ -344,6 +348,67 @@ class _TravelState extends ConsumerState<_Travel> {
   }
 }
 
+/// Peut-être le même bien : réunir ou séparer, au choix de l'utilisateur.
+class _Twin extends ConsumerWidget {
+  const _Twin(this.listing, this.twin);
+  final Listing listing;
+  final Listing twin;
+
+  Future<void> _merge(BuildContext context, WidgetRef ref) async {
+    // La fiche la plus ancienne reste.
+    final (keep, other) = twin.createdAt.isBefore(listing.createdAt)
+        ? (twin, listing)
+        : (listing, twin);
+    final ok = await confirmDialog(
+      context,
+      title: 'Réunir les deux annonces ?',
+      message:
+          'Une seule fiche reste, avec tous les liens et tous les prix. Les '
+          'valeurs de la plus ancienne l’emportent.',
+      confirmLabel: 'Réunir',
+    );
+    if (!ok) return;
+    final done = await ref.read(listingStoreProvider).merge(keep.id, other.id);
+    if (!context.mounted) return;
+    showMessage(
+      context,
+      done
+          ? 'Annonces réunies'
+          : 'Chacune a déjà sa piste : supprimez d’abord l’une des deux.',
+      error: !done,
+    );
+    if (done) context.go(listingPath(keep.id));
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => AppSection(
+    title: 'Peut-être le même bien',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ListingRow(listing: twin, zone: ref.watch(zoneProvider), first: true),
+        const SizedBox(height: AppSpace.s),
+        Wrap(
+          spacing: AppSpace.s,
+          runSpacing: AppSpace.s,
+          children: [
+            OutlinedButton(
+              onPressed: () => _merge(context, ref),
+              child: const Text('Réunir'),
+            ),
+            TextButton(
+              onPressed: () => ref
+                  .read(listingStoreProvider)
+                  .markDifferent(listing.id, twin.id),
+              child: const Text('Ce sont deux biens'),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
 class _Prices extends StatelessWidget {
   const _Prices(this.listing);
   final Listing listing;
@@ -352,7 +417,9 @@ class _Prices extends StatelessWidget {
   Widget build(BuildContext context) => AppSection(
     title: 'Prix relevés',
     child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Text(priceTrend(listing.prices)!, style: context.text.bodyMedium),
         for (final p in listing.prices.reversed)
           InfoRow(Dates.day(p.date), moneyShort(p.priceCents)),
       ],
