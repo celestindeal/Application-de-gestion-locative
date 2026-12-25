@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/ui/ui.dart';
+import '../listing_providers.dart';
 import '../listing_service.dart';
 import '../logic/listing_import.dart';
 import '../logic/listing_text.dart';
+import '../logic/visit_prep.dart';
 import '../models/listing.dart';
+import '../models/project_note.dart';
 
 String listingPath(String id) => '/prospection/annonces/$id';
 
@@ -223,7 +227,33 @@ Future<void> promoteListing(
   WidgetRef ref,
   Listing l,
 ) async {
-  final o = await ref.read(listingStoreProvider).promote(l);
+  final now = DateTime.now();
+  final a = ref.read(analysesProvider)[l.id];
+  final o = await ref
+      .read(listingStoreProvider)
+      .promote(
+        l,
+        notes: a == null
+            ? null
+            : (buildingId) => [
+                ProjectNote(
+                  id: const Uuid().v4(),
+                  buildingId: buildingId,
+                  text: studySummary(a, now),
+                  date: now,
+                ),
+                ProjectNote(
+                  id: const Uuid().v4(),
+                  buildingId: buildingId,
+                  kind: NoteKind.aFaire,
+                  text: [
+                    'Questions à l’agent',
+                    for (final q in agentQuestions(a)) '- $q',
+                  ].join('\n'),
+                  date: now,
+                ),
+              ],
+      );
   if (!context.mounted) return;
   showMessage(context, 'Piste créée à partir de l’annonce');
   context.go('/prospection/projets/${o.buildingId}');

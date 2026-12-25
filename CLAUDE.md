@@ -150,6 +150,11 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   choisir. Règles par commune : `StudySettings.rules`, saisies ou importées,
   aucune dans le code. Dates limites du DPE : `domain/dpe_rules.dart`, commune
   avec le bail.
+- **Préparer, comparer, apprendre** (annonces) : `logic/visit_prep.dart`
+  (questions à l'agent tirées des trous de la fiche, dossier Drive proposé,
+  résumé de l'étude rangé dans le carnet à la création de la piste),
+  `logic/listing_compare.dart` (deux à quatre annonces ; refus par mois). Dart
+  pur, `test/preparation_visite_test.dart`.
 - **Analyse d'un projet** : `ProjectNote` (carnet : note, appel, idée, à faire ;
   photos et PDF dans `FileStore`), saisies sur la page de la piste (onglet
   *Projet*, `NotesView(building:)`, à côté de l'étude), et `VisitSheet` (grille de visite, id =

@@ -21,6 +21,7 @@ import 'models/listing.dart';
 import 'models/listing_checks.dart';
 import 'models/market_sales.dart';
 import 'models/opportunity.dart';
+import 'models/project_note.dart';
 import 'models/prospect_settings.dart';
 import 'models/public_rents.dart';
 import 'models/study_settings.dart';
@@ -43,6 +44,7 @@ class ListingStore {
     required this.openData,
     required this.marketSales,
     required this.land,
+    required this.projectNotes,
   });
 
   final Repository<Listing> listings;
@@ -55,6 +57,7 @@ class ListingStore {
   final OpenDataService openData;
   final Repository<MarketSales> marketSales;
   final LandService land;
+  final Repository<ProjectNote> projectNotes;
 
   /// Zone actuelle (réglages et table des trajets).
   final Future<Zone> Function() zone;
@@ -420,8 +423,12 @@ class ListingStore {
   );
 
   /// « À visiter » : crée la piste et son projet à partir de la fiche, sans
-  /// ressaisie. Si la piste existe déjà, la renvoie.
-  Future<Opportunity> promote(Listing listing) async {
+  /// ressaisie. Si la piste existe déjà, la renvoie. [notes] : étude et
+  /// questions, rangées dans le carnet de la nouvelle piste.
+  Future<Opportunity> promote(
+    Listing listing, {
+    List<ProjectNote> Function(String? buildingId)? notes,
+  }) async {
     final l = await listings.getById(listing.id) ?? listing;
     final existing = l.opportunityId == null
         ? null
@@ -446,6 +453,9 @@ class ListingStore {
         'opportunityId': o.id,
       }),
     );
+    for (final n in notes?.call(o.buildingId) ?? const <ProjectNote>[]) {
+      await projectNotes.save(n);
+    }
     return o;
   }
 
@@ -477,6 +487,7 @@ final listingStoreProvider = Provider<ListingStore>(
     openData: ref.watch(openDataServiceProvider),
     marketSales: ref.watch(marketSalesRepositoryProvider),
     land: ref.watch(landServiceProvider),
+    projectNotes: ref.watch(projectNoteRepositoryProvider),
     zone: () => loadZone(
       ref.read(prospectSettingsRepositoryProvider),
       ref.read(travelTableRepositoryProvider),

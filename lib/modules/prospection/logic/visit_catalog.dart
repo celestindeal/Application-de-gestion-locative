@@ -191,6 +191,38 @@ const visitSections = <(String, List<VisitPoint>)>[
     ],
   ),
   (
+    'Potentiel',
+    [
+      VisitPoint(
+        'hauteurs',
+        'Hauteurs sous plafond',
+        'À mesurer partout, combles et dépendances compris : 1,80 m et 2,20 m '
+            'sont les seuils',
+      ),
+      VisitPoint(
+        'acces_separes',
+        'Accès séparés',
+        'Entrée, escalier ou cour utilisables pour un deuxième logement',
+      ),
+      VisitPoint(
+        'murs_porteurs',
+        'Murs porteurs',
+        'Épaisseur, sens des planchers, ouvertures à créer',
+      ),
+      VisitPoint(
+        'evacuations',
+        'WC et évacuations',
+        'Position des chutes, pente possible vers les nouvelles pièces d’eau',
+      ),
+      VisitPoint(
+        'photos',
+        'Photos prises',
+        'Façades, toiture, tableau électrique, compteurs, chaque pièce, '
+            'dépendances, rue',
+      ),
+    ],
+  ),
+  (
     'Location en place',
     [
       VisitPoint(

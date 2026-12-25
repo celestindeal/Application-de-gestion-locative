@@ -12,6 +12,7 @@ import '../logic/zone.dart';
 import '../models/listing.dart';
 import '../models/study_settings.dart';
 import 'listing_actions.dart';
+import 'listing_compare_page.dart';
 import 'listing_queue_page.dart';
 import 'listing_study_view.dart';
 import 'mailbox_page.dart';
@@ -150,6 +151,16 @@ class _ListingsViewState extends ConsumerState<ListingsView> {
                   onPressed: () => context.go('/prospection/annonces/carte'),
                   icon: const Icon(AppIcons.map),
                   label: const Text('Carte'),
+                ),
+              if (active.length > 1)
+                TextButton(
+                  onPressed: () => context.go(listingComparePath),
+                  child: const Text('Comparer'),
+                ),
+              if (active.length < all.length)
+                TextButton(
+                  onPressed: () => context.go(refusalsPath),
+                  child: const Text('Refus'),
                 ),
             ],
           ),

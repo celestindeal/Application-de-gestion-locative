@@ -17,6 +17,7 @@ import 'listing_findings.dart';
 import 'listing_market_view.dart';
 import 'listing_study_view.dart';
 import 'listing_urban_view.dart';
+import 'listing_visit_view.dart';
 import 'listings_view.dart';
 
 /// Fiche d'une annonce : ce qu'on en sait, d'où ça vient, et la décision.
@@ -180,7 +181,7 @@ class _ListingPageState extends ConsumerState<ListingPage> {
           _Twin(l, twin),
         ListingStudyView(l),
         SideBySide(
-          left: [ListingFindings(l), _Summary(l)],
+          left: [ListingFindings(l), _Summary(l), ListingVisitView(l)],
           right: [
             ListingMarketView(l),
             ListingUrbanView(l),

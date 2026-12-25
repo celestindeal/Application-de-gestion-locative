@@ -12,6 +12,7 @@ import 'ui/commune_rules_page.dart';
 import 'ui/building_rentability_tab.dart';
 import 'ui/dictionary_page.dart';
 import 'ui/listing_form_page.dart';
+import 'ui/listing_compare_page.dart';
 import 'ui/listing_page.dart';
 import 'ui/listing_queue_page.dart';
 import 'ui/listings_map_page.dart';
@@ -61,6 +62,14 @@ final prospectionModule = AppModule(
         GoRoute(
           path: 'annonces/hypotheses',
           builder: (_, _) => const StudySettingsPage(),
+        ),
+        GoRoute(
+          path: 'annonces/comparer',
+          builder: (_, _) => const ListingComparePage(),
+        ),
+        GoRoute(
+          path: 'annonces/refus',
+          builder: (_, _) => const RefusalsPage(),
         ),
         GoRoute(
           path: 'annonces/regles',

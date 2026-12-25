@@ -17,7 +17,11 @@ class CompareTable extends StatelessWidget {
     required this.titles,
     required this.rows,
     required this.onOpen,
+    this.hint =
+        'En gras : le meilleur. Cash-flow après impôt. Comparez à conditions '
+        'égales : même apport, même prêt, même régime fiscal.',
   });
+  final String hint;
   final List<String> titles;
   final List<CompareRow> rows;
 
@@ -45,10 +49,7 @@ class CompareTable extends StatelessWidget {
         ],
       ),
       const SizedBox(height: AppSpace.s),
-      const AppHint(
-        'En gras : le meilleur. Cash-flow après impôt. Comparez à conditions égales : même apport, '
-        'même prêt, même régime fiscal.',
-      ),
+      AppHint(hint),
     ],
   );
 }

@@ -50,6 +50,8 @@ const routes = [
   '/prospection/annonces/hypotheses',
   '/prospection/annonces/dictionnaire',
   '/prospection/annonces/regles',
+  '/prospection/annonces/comparer',
+  '/prospection/annonces/refus',
   '/prospection/annonces/completer',
   '/prospection/annonces/courrier',
   '/prospection/annonces/courrier/mail-alerte',

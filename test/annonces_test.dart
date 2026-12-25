@@ -11,6 +11,7 @@ import 'package:gestion_locative/modules/prospection/logic/listing_import.dart';
 import 'package:gestion_locative/modules/prospection/logic/listing_text.dart';
 import 'package:gestion_locative/modules/prospection/logic/zone.dart';
 import 'package:gestion_locative/modules/prospection/models/listing.dart';
+import 'package:gestion_locative/modules/prospection/models/project_note.dart';
 import 'package:gestion_locative/modules/prospection/models/prospect_settings.dart';
 import 'package:gestion_locative/modules/prospection/models/public_rents.dart';
 import 'package:gestion_locative/modules/prospection/models/study_settings.dart';
@@ -373,7 +374,16 @@ void main() {
         ],
       });
       await store().save(l);
-      final o = await store().promote(l);
+      final o = await store().promote(
+        l,
+        notes: (id) => [
+          ProjectNote(id: 'questions', buildingId: id, kind: NoteKind.aFaire),
+        ],
+      );
+      final note = await c
+          .read(projectNoteRepositoryProvider)
+          .getById('questions');
+      expect(note!.buildingId, o.buildingId);
       expect((o.title, o.askingPriceCents), ('Maison · Aigremont', 9000000));
       expect((o.surface, o.lotCount), (70, null));
       final b = await c.read(buildingRepositoryProvider).getById(o.buildingId!);
