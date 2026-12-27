@@ -53,9 +53,9 @@ jobs:
       - run: docker build -t connecteur connecteur
       - name: Le serveur démarre dans l'image
         run: |
-          docker run -d --name c -p 8000:8000 -w /opt/connecteur \
+          docker run -d --name connecteur -p 8000:8000 -w /opt/connecteur \
             -e LISTEN_HOST=0.0.0.0 -e ADRESSE_TEST=https://exemple.invalid \
             -e CLE_TEST=essai-github-1234567890 -e JETON_TEST=essai-github-essai-github-1234567890 \
             connecteur /opt/venv/bin/python -m gestion_mcp
           curl -fsS --retry 15 --retry-delay 1 --retry-all-errors http://127.0.0.1:8000/sante
-          docker logs c
+          docker logs connecteur
