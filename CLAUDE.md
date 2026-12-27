@@ -34,7 +34,8 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
 
 ## Serveur de données (Raspberry Pi) — voir docs/SERVEUR.md
 
-- Module Home Assistant `serveur/` (slug `gestion_locative`) : deux PocketBase
+- `serveur/` : conteneur Docker sur la Raspberry Pi (`/srv/applis`, plus de Home
+  Assistant depuis le 27/12/2026 ; format de module conservé) : deux PocketBase
   séparés, PROD (port 443 public, `/data/pb_prod`) et TEST (port 8443,
   `/data/pb_test`), une clé chacun. Toute modification du module : augmenter
   `version` dans `serveur/config.yaml`.
@@ -45,7 +46,8 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
 - La clé n'est jamais dans le code ni le build (site public) : saisie par
   appareil dans Paramètres › Synchronisation (`SyncConfig`, store `device`).
 - **Connecteur Claude** (`connecteur/`, Python, docs/CONNECTEUR_CLAUDE.md) :
-  module Home Assistant à part (serveur MCP) par lequel un projet Claude lit et
+  conteneur à part (serveur MCP), relié à la **prod** uniquement (jamais
+  d'écriture d'essai avec lui), par lequel un projet Claude lit et
   complète la prospection, rien d'autre, sans jamais supprimer. Il écrit
   directement des éléments au format de l'app : après un changement des modèles
   piste, immeuble, lot, note, visite ou simulation, ou du catalogue de visite,

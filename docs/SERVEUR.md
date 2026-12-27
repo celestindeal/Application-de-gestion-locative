@@ -16,7 +16,7 @@ App PROD  (github.io/Application-de-gestion-locative/)       ──HTTPS :443─
 App TEST  (github.io/Application-de-gestion-locative/test/)  ──HTTPS :8443─▶ ┤  (adresse publique,
                                                                              │   aucun port ouvert
                                                                              ▼   sur la box)
-                         Raspberry Pi 5 › Home Assistant › module « Gestion locative »
+                         Raspberry Pi 5 › Docker › conteneur « gestion-locative »
                            ├─ PocketBase PROD  127.0.0.1:8090  données : /data/pb_prod  clé : cle_prod
                            └─ PocketBase TEST  127.0.0.1:8091  données : /data/pb_test  clé : cle_test
 ```
@@ -33,9 +33,17 @@ App TEST  (github.io/Application-de-gestion-locative/test/)  ──HTTPS :8443�
 PocketBase distincts, deux fichiers de base distincts, deux clés différentes.
 Ce qu'on fait dans l'app de test ne peut jamais toucher les vraies données.
 
-Les deux bases sont dans **un seul module** Home Assistant (une seule
-installation, une seule connexion Tailscale). Ce module est séparé de celui de
-la tournée des pompiers : si l'un plante, l'autre n'est pas touché.
+Les deux bases sont dans **un seul conteneur** (une seule connexion Tailscale),
+séparé de celui de la tournée des pompiers : si l'un plante, l'autre n'est pas
+touché.
+
+**La prod contient les vraies données.** Le test ne sert qu'à de petits essais :
+ce qu'on y saisit n'arrive jamais en prod.
+
+> Depuis le 27 décembre 2026, la Raspberry Pi n'a plus Home Assistant : elle
+> tourne sous Raspberry Pi OS Lite, avec Docker. Les dossiers `serveur/` et
+> `connecteur/` gardent leur format de module Home Assistant (`config.yaml`,
+> `translations/`), qui ne gêne pas.
 
 ---
 
@@ -80,13 +88,13 @@ l'appareil (elle n'est pas dans les sauvegardes exportées).
 
 | Fichier | Rôle |
 |---|---|
-| `repository.yaml` (racine) | Déclare le dépôt GitHub comme « dépôt de modules » Home Assistant |
+| `repository.yaml` (racine) | Déclaration pour Home Assistant (plus utilisée) |
 | `serveur/config.yaml` | Nom, **version**, slug `gestion_locative`, options (`cle_prod`, `cle_test`, `nom_tailscale`) |
 | `serveur/Dockerfile` | Image : Alpine + PocketBase 0.40.6 (empreinte vérifiée) + Tailscale |
 | `serveur/run.sh` | Démarre les deux PocketBase, Tailscale, le certificat, Funnel (443 et 8443), la surveillance |
 | `serveur/pb_hooks/gestion_locative.pb.js` | Crée les tables et les règles d'accès au démarrage (même fichier pour les deux bases) |
-| `serveur/DOCS.md` | Notice affichée dans Home Assistant |
-| `serveur/translations/fr.yaml` | Libellés des options dans Home Assistant |
+| `serveur/DOCS.md` | Notice pour Home Assistant (plus utilisée) |
+| `serveur/translations/fr.yaml` | Libellés pour Home Assistant (plus utilisés) |
 
 Tables créées dans chaque base :
 
@@ -118,44 +126,47 @@ Pour en fabriquer une au hasard, dans PowerShell sur le PC :
 Lancez la commande deux fois (une clé prod, une clé test) et gardez-les dans
 votre gestionnaire de mots de passe.
 
-### 4.2 Installer le module
+### 4.2 Installer les applications
 
-Dans Home Assistant (`http://192.168.1.201:8123`) :
+Tout est dans `/srv/applis` sur la Raspberry Pi :
 
-1. **Paramètres › Modules (Apps) › Boutique › menu ⋮ › Dépôts** : ajouter
-   `https://github.com/celestindeal/Application-de-gestion-locative#test`
-   (`#test` = la branche `test`, voir § 6).
-2. Fermer, puis **⋮ › Rechercher des mises à jour**. Le module
-   **Gestion locative** apparaît : **Installer** (quelques minutes, l'image est
-   construite sur la Pi).
-3. Onglet **Configuration** : coller `cle_prod` et `cle_test`, laisser
-   `nom_tailscale` à `gestion-locative`. **Enregistrer**.
-4. Onglet **Info** : activer **Démarrage au boot** et **Chien de garde**, puis
-   **Démarrer**.
-5. Onglet **Journal** :
-   - un lien `https://login.tailscale.com/…` s'affiche : l'ouvrir et se
-     connecter avec votre compte Tailscale (réseau `taile55644.ts.net`) ;
-   - si le journal répète « your Tailscale account does not support getting
-     TLS certs » : dans <https://login.tailscale.com/admin/dns>, activer
-     **MagicDNS** puis **HTTPS Certificates**. Le module réessaie seul toutes
-     les 30 s ;
-   - si un lien pour autoriser **Funnel** s'affiche, l'ouvrir aussi, puis
-     **redémarrer le module** ;
-   - attendre les lignes :
-     ```
-     [locatif] Serveur prêt.
-     [locatif]   PROD : https://gestion-locative.taile55644.ts.net
-     [locatif]   TEST : https://gestion-locative.taile55644.ts.net:8443
-     ```
-6. **Vérifier** dans un navigateur :
-   - <https://gestion-locative.taile55644.ts.net/api/health>
-   - <https://gestion-locative.taile55644.ts.net:8443/api/health>
+| Élément | Rôle |
+|---|---|
+| `compose.yaml` | les conteneurs : `calendriers`, `gestion-locative`, `mail`, `connecteur-locatif` |
+| `modules/<nom>/` | sources de chaque conteneur (ici, le contenu de `serveur/`) |
+| `donnees/<nom>/` | son `/data` : `options.json` (clés), bases, identité Tailscale |
+| `installe.sh` | installe Docker, contrôle les bases, construit et démarre tout |
+| `sauvegarde.sh`, `envoie.sh` | sauvegardes (§ 5) |
 
-   Les deux doivent afficher `{"message":"API is healthy."…}`.
+Pour une nouvelle machine (Raspberry Pi, ou NAS qui accepte Docker), repartir
+d'une archive de sauvegarde (§ 5) : l'extraire dans `/srv/applis`, puis
+`docker compose --profile connecteur up -d --build`. Les adresses et les clés
+sont conservées avec `donnees/`.
 
-Si l'adresse affichée dans le journal est différente (autre nom de réseau
-Tailscale), la saisir dans l'app (§ 4.4) ; et la corriger dans
-`lib/core/env.dart` (`defaultServerUrl`) pour qu'elle soit proposée par défaut.
+> **Ne jamais faire tourner les mêmes données à deux endroits à la fois** :
+> arrêter l'ancienne machine d'abord.
+
+Sans archive, écrire `donnees/gestion-locative/options.json` avec `cle_prod`,
+`cle_test` et `nom_tailscale` (`gestion-locative`), démarrer, puis lire le
+journal (`sudo docker compose logs -f gestion-locative`) :
+
+- ouvrir le lien `https://login.tailscale.com/…` avec le compte du réseau
+  `taile55644.ts.net` ;
+- si le journal répète « your Tailscale account does not support getting TLS
+  certs », activer **MagicDNS** puis **HTTPS Certificates** dans
+  <https://login.tailscale.com/admin/dns> ;
+- si un lien pour autoriser **Funnel** s'affiche, l'ouvrir, puis redémarrer le
+  conteneur ;
+- attendre « Serveur prêt ».
+
+**Vérifier** dans un navigateur (l'adresse peut mettre quelques minutes à être
+connue) :
+
+- <https://gestion-locative.taile55644.ts.net/api/health>
+- <https://gestion-locative.taile55644.ts.net:8443/api/health>
+
+Les deux doivent afficher `{"message":"API is healthy."…}`. Si l'adresse est
+différente, la corriger dans `lib/core/env.dart` (`defaultServerUrl`).
 
 ### 4.3 Créer les comptes administrateur PocketBase (important)
 
@@ -188,28 +199,35 @@ Puis la même chose **dans l'app de test**, avec la **clé test**.
 
 ## 5. Sauvegardes
 
-- Les **sauvegardes de Home Assistant** (Paramètres › Système › Sauvegardes)
-  incluent le `/data` du module, donc **les deux bases**. Avec
-  `backup: cold`, le module est arrêté pendant la sauvegarde pour copier les
-  bases au repos.
-- Les données sont sur la **carte SD**. Pensez à envoyer les sauvegardes sur
-  la clé USB ou ailleurs (Paramètres › Système › Stockage).
+- **Chaque nuit à 3 h 30**, `sauvegarde.sh` (minuterie `sauvegarde-applis.timer`)
+  copie les bases sans arrêter les applications, avec les réglages, les
+  identités Tailscale et les sources. Archives dans `/var/backups/applis`,
+  7 gardées.
+- **Chaque jour à midi**, la tâche planifiée Windows « Sauvegarde Raspberry Pi »
+  copie la dernière archive sur le PC, dans `D:\Sauvegardes-Raspberry`
+  (30 gardées, résultat dans `journal.txt`). Si le PC est éteint, elle se fait
+  au démarrage suivant.
+- Les archives contiennent les clés : ne pas les partager, ni les mettre dans ce
+  dépôt ou sur Drive.
 - L'export JSON de l'app (Paramètres › Sauvegarde) reste disponible en plus.
 
 ---
 
 ## 6. Mettre à jour le module
 
-Le module est installé depuis la **branche `test`** du dépôt
-(`…Application-de-gestion-locative#test`), comme pour les pompiers.
-Le module contient la prod **et** le test : une mise à jour du module touche
-les deux bases (les données, elles, ne bougent pas).
+Le conteneur porte la prod **et** le test : une mise à jour touche les deux
+(les données, elles, ne bougent pas).
 
 1. Modifier les fichiers de `serveur/`, **augmenter `version`** dans
    `serveur/config.yaml`, pousser sur `test`.
-2. Home Assistant : **Paramètres › Modules › Boutique › ⋮ › Rechercher des
-   mises à jour**, puis **Mettre à jour** sur le module.
-3. Vérifier le journal et les deux `/api/health`.
+2. Faire une sauvegarde : `sudo /srv/applis/sauvegarde.sh`.
+3. Remplacer `/srv/applis/modules/gestion-locative` par le nouveau contenu de
+   `serveur/`, **avec des fins de ligne Linux** :
+   `git -c core.autocrlf=false -c core.eol=lf archive test:serveur`.
+4. Dans `/srv/applis` : `sudo docker compose build gestion-locative`, puis
+   `sudo docker compose up -d gestion-locative`. Construire **un conteneur à la
+   fois** : la carte SD écrit lentement, tout construire ensemble échoue.
+5. Vérifier le journal et les deux `/api/health`.
 
 Les modifications de l'**app** (pas du module) suivent le circuit habituel :
 branche `test` → validation sur l'app de test → `main` (prod).
@@ -221,10 +239,14 @@ branche `test` → validation sur l'app de test → `main` (prod).
 | Action | Où |
 |---|---|
 | Voir / corriger des données | Tableau de bord PocketBase `https://<adresse>/_/` (prod) ou `:8443/_/` (test) |
-| Journal | Home Assistant › module › onglet *Journal* |
-| Redémarrer | onglet *Info* › *Redémarrer* |
-| Changer une clé | onglet *Configuration*, redémarrer, puis *Reconnecter* sur chaque appareil avec la nouvelle clé |
-| Repartir d'une base test vide | arrêter le module, supprimer les enregistrements de `donnees` dans le tableau de bord test, redémarrer ; sur chaque app de test : *Déconnecter* puis *Connecter* |
+| Journal | dans `/srv/applis` : `sudo docker compose logs --tail 50 gestion-locative` |
+| Redémarrer | `sudo docker compose restart gestion-locative` |
+| Changer une clé | `donnees/gestion-locative/options.json`, redémarrer, puis *Reconnecter* sur chaque appareil avec la nouvelle clé |
+| Repartir d'une base test vide | supprimer les enregistrements de `donnees` dans le tableau de bord **test** ; sur chaque app de test : *Déconnecter* puis *Connecter* |
+
+Les accès Tailscale expirent (le journal les redemande alors avec un lien) : les
+renouveler avant le **11 mai 2027**, ou désactiver l'expiration des appareils
+dans <https://login.tailscale.com/admin/machines>.
 
 ---
 
@@ -234,7 +256,7 @@ branche `test` → validation sur l'app de test → `main` (prod).
 |---|---|---|
 | Serveur injoignable après un changement de Wi-Fi | Tailscale pas encore connecté, certificat pas obtenu | Attend l'état `Running`, redemande le certificat toutes les 30 s |
 | Serveur injoignable après une coupure de courant | Funnel gardé d'avant mais plus annoncé | `tailscale serve reset` puis Funnel 443 et 8443 **à chaque démarrage** |
-| Adresse publique qui tombe en cours de route | Relais Tailscale | Teste les deux `/api/health` toutes les 3 min : Funnel recréé après 2 échecs, module relancé après 4 (chien de garde) |
+| Adresse publique qui tombe en cours de route | Relais Tailscale | Teste les deux `/api/health` toutes les 3 min : Funnel recréé après 2 échecs, conteneur relancé après 4 (`restart: always`) |
 
 Côté app : si le serveur est injoignable, le statut affiche « Serveur
 injoignable » et les changements attendent dans la file ; rien n'est perdu.

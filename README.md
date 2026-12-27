@@ -109,7 +109,7 @@ réseau), et les **partage via le serveur de la Raspberry Pi** une fois relié
 entretien : [docs/SERVEUR.md](docs/SERVEUR.md).
 
 **Paramètres → Exporter une sauvegarde** reste disponible (fichier JSON), en
-plus des sauvegardes Home Assistant du serveur.
+plus des sauvegardes automatiques du serveur (docs/SERVEUR.md § 5).
 
 ## Utiliser l'application sur iPhone
 

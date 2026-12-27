@@ -1,16 +1,19 @@
 # Connecteur Claude : écrire dans l'app depuis Claude
 
 Un projet Claude peut créer des pistes et les compléter directement dans l'app.
-Le connecteur est un module Home Assistant à part (`connecteur/`), sur la même
+Le connecteur est un conteneur à part (`connecteur/`), sur la même
 Raspberry Pi que le serveur de données : l'installer, l'arrêter ou le mettre à
 jour ne touche ni aux bases ni à l'app.
+
+**Il est relié à la prod uniquement** (depuis le 27 décembre 2026) : tout ce que
+Claude écrit arrive dans les vraies données. Il n'a pas la clé de test.
 
 ```
 Claude (serveurs d'Anthropic) ──HTTPS 443──▶ Tailscale Funnel
    https://gestion-locative-claude.<réseau>.ts.net/mcp/<jeton>
                                    │
                                    ▼
-   module « connecteur Claude » ──clé de synchro──▶ base TEST (ou PROD)
+   module « connecteur Claude » ──clé de synchro──▶ base PROD
                                                         │ synchronisation
                                                         ▼
                                                   app sur PC et iPhone
@@ -45,21 +48,19 @@ $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create
 
 **Qui a l'adresse complète peut lire et compléter vos pistes.**
 
-### 2. Installer le module
+### 2. Démarrer le conteneur
 
-1. Home Assistant › **Paramètres › Modules › Boutique › ⋮ › Rechercher des mises
-   à jour**. Le dépôt est déjà déclaré pour le serveur : le module **Gestion
-   locative (connecteur Claude)** apparaît. **Installer**.
-2. Onglet **Configuration** : *Clé de synchronisation TEST* (la même que
-   `cle_test` du module Gestion locative) et *Jeton secret TEST*. Laisser les
-   deux réglages PROD vides. **Enregistrer**.
-3. Onglet **Info** : activer **Démarrage au boot** et **Chien de garde**, puis
-   **Démarrer**.
-4. Onglet **Journal** : ouvrir le lien `https://login.tailscale.com/…` pour
-   relier ce nouveau nom à votre compte. Si un lien pour autoriser Funnel
-   s'affiche, l'ouvrir puis redémarrer le module. Attendre
-   « Connecteur prêt ».
-5. Vérifier : `https://gestion-locative-claude.<réseau>.ts.net/sante` affiche
+Sur la Raspberry Pi, dans `/srv/applis` (voir docs/SERVEUR.md § 4) :
+
+1. Écrire `donnees/connecteur-locatif/options.json` : `cle_prod` (la même que
+   celle du serveur), `jeton_prod`, `adresse_prod`, `nom_tailscale`
+   (`gestion-locative-claude`), `limite_par_minute` (60). Laisser `cle_test` et
+   `jeton_test` vides : sans eux, la base de test est inaccessible.
+2. `sudo docker compose --profile connecteur up -d --build connecteur-locatif`.
+3. `sudo docker compose --profile connecteur logs -f connecteur-locatif` :
+   ouvrir le lien `https://login.tailscale.com/…` avec le même compte que le
+   serveur, puis attendre « Connecteur prêt ».
+4. Vérifier : `https://gestion-locative-claude.<réseau>.ts.net/sante` affiche
    `ok`.
 
 ### 3. Relier Claude
@@ -67,7 +68,7 @@ $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create
 Sur <https://claude.ai>, depuis un ordinateur :
 
 1. **Paramètres › Connecteurs › Ajouter un connecteur personnalisé**.
-2. Nom : `Gestion locative (TEST)`. Adresse :
+2. Nom : `Gestion locative`. Adresse :
    `https://gestion-locative-claude.<réseau>.ts.net/mcp/<jeton>`. Sans connexion
    (« No sign in »).
 3. L'activer dans le projet de recherche immobilière. Pour les outils qui
@@ -79,19 +80,9 @@ Dans les instructions du projet, on peut ajouter :
 > le connecteur Gestion locative : cherche d'abord si la piste existe, puis
 > complète-la ou crée-la, avec des notes courtes, une par sujet.
 
-## Passer en prod
-
-Après validation de l'essai, et une fois le carnet de notes et la grille de
-visite en prod (sinon l'app de prod ne les affiche pas) :
-
-1. Fabriquer un **autre** jeton, le mettre avec `cle_prod` dans les deux réglages
-   PROD du module, redémarrer.
-2. Dans Claude, ajouter un second connecteur `Gestion locative` avec ce jeton,
-   puis retirer celui de test.
-
 ## Entretien
 
-- **Changer le jeton** : réglage du module, redémarrer, puis retirer et rajouter
+- **Changer le jeton** : `jeton_prod` dans `options.json`, redémarrer, puis retirer et rajouter
   le connecteur dans Claude (son adresse ne se modifie pas).
 - **Développement** : ce que le connecteur sait de l'app (champs, étapes, points
   de visite) est dans `connecteur/gestion_mcp/app_model.json`, écrit depuis le
