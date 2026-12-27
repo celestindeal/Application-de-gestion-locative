@@ -1,0 +1,41 @@
+"""Ce que le connecteur sait de l'app : fichier app_model.json, écrit par
+test/connecteur_test.dart depuis le code de l'app. Ne pas le modifier à la main."""
+
+from __future__ import annotations
+
+import copy
+import json
+import uuid
+from pathlib import Path
+from typing import Any
+
+MODEL: dict[str, Any] = json.loads(
+    (Path(__file__).parent / "app_model.json").read_text(encoding="utf-8")
+)
+
+PREFIXES: dict[str, str] = MODEL["prefixes"]
+STATUS: dict[str, str] = MODEL["etapes"]
+REGIMES: dict[str, str] = MODEL["regimes"]
+NOTE_KINDS: dict[str, str] = MODEL["types_note"]
+CHECK_STATES: dict[str, str] = MODEL["etats_point"]
+DOCUMENT_STATES: dict[str, str] = MODEL["etats_document"]
+VISIT_POINTS: dict[str, dict[str, str]] = {p["cle"]: p for p in MODEL["points_visite"]}
+DOCUMENTS: dict[str, str] = MODEL["documents"]
+MAX_LOTS: int = MODEL["lots_max"]
+
+_NS = "gestion-locative:projet"
+
+
+def blank(type_: str) -> dict[str, Any]:
+    """Élément vide, avec toutes les clés et valeurs par défaut de l'app."""
+    return copy.deepcopy(MODEL["modeles"][type_])
+
+
+# Mêmes identifiants que l'app (project_service.dart) : si elle complète le
+# projet en même temps que nous, elle retombe sur les mêmes éléments.
+def building_id(lead_id: str) -> str:
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"{_NS}:immeuble:{lead_id}"))
+
+
+def lot_id(lead_id: str, index: int) -> str:
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"{_NS}:lot:{lead_id}:{index}"))

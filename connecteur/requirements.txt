@@ -1,0 +1,5 @@
+# SDK MCP officiel, branche 1.x (API FastMCP), comme le connecteur mail.
+mcp>=1.28,<2
+httpx>=0.27,<1
+uvicorn>=0.30
+tzdata

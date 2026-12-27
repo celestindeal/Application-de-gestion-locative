@@ -44,6 +44,13 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   nouvelle entité.
 - La clé n'est jamais dans le code ni le build (site public) : saisie par
   appareil dans Paramètres › Synchronisation (`SyncConfig`, store `device`).
+- **Connecteur Claude** (`connecteur/`, Python, docs/CONNECTEUR_CLAUDE.md) :
+  module Home Assistant à part (serveur MCP) par lequel un projet Claude lit et
+  complète la prospection, rien d'autre, sans jamais supprimer. Il écrit
+  directement des éléments au format de l'app : après un changement des modèles
+  piste, immeuble, lot, note, visite ou simulation, ou du catalogue de visite,
+  `CONNECTOR_MODEL=write flutter test test/connecteur_test.dart`, puis augmenter
+  `version` dans `connecteur/config.yaml`.
 
 ## Conventions
 

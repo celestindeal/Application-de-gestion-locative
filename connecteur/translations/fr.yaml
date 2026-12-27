@@ -1,0 +1,30 @@
+configuration:
+  cle_test:
+    name: Clé de synchronisation TEST
+    description: La même que « cle_test » du module Gestion locative.
+  jeton_test:
+    name: Jeton secret TEST
+    description: >-
+      32 caractères minimum (lettres, chiffres, - et _). Fait partie de l'adresse
+      à coller dans Claude : https://<adresse>/mcp/<jeton>. Le changer coupe
+      l'accès à l'ancienne adresse.
+  cle_prod:
+    name: Clé de synchronisation PROD (facultative)
+    description: À laisser vide tant que l'essai sur la base de test n'est pas validé.
+  jeton_prod:
+    name: Jeton secret PROD (facultatif)
+    description: Différent du jeton de test. Sans lui, la prod est hors d'atteinte.
+  adresse_test:
+    name: Adresse du serveur de données TEST
+  adresse_prod:
+    name: Adresse du serveur de données PROD
+  nom_tailscale:
+    name: Nom du connecteur sur Tailscale
+    description: Début de l'adresse publique https://gestion-locative-claude.xxxx.ts.net.
+  limite_par_minute:
+    name: Requêtes autorisées par minute
+    description: Au-delà, le connecteur répond « trop de requêtes » (429).
+  cle_tailscale:
+    name: Clé d'authentification Tailscale (facultative)
+    description: >-
+      Inutile en général : au premier démarrage, un lien de connexion s'affiche dans le journal.

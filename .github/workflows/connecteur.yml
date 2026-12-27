@@ -1,0 +1,61 @@
+# Vérifie le connecteur Claude (connecteur/) : tests, parcours complet contre un
+# vrai PocketBase avec les règles de serveur/pb_hooks/, construction de l'image.
+name: Connecteur Claude
+
+on:
+  push:
+    branches: [main, test]
+    paths:
+      - connecteur/**
+      - serveur/pb_hooks/**
+      - serveur/Dockerfile
+      - .github/workflows/connecteur.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r connecteur/requirements-dev.txt
+
+      # Même version et même empreinte que le module serveur.
+      - name: Démarrer PocketBase
+        run: |
+          version=$(sed -n 's/^ARG POCKETBASE_VERSION=//p' serveur/Dockerfile)
+          empreinte=$(sed -n 's/^ARG POCKETBASE_SHA256_AMD64=//p' serveur/Dockerfile)
+          curl -fsSL -o /tmp/pb.zip "https://github.com/pocketbase/pocketbase/releases/download/v${version}/pocketbase_${version}_linux_amd64.zip"
+          echo "${empreinte}  /tmp/pb.zip" | sha256sum -c -
+          unzip -q /tmp/pb.zip pocketbase -d /tmp/pb
+          CLE_SYNCHRO=essai-github-1234567890 /tmp/pb/pocketbase serve \
+            --http=127.0.0.1:8091 --dir=/tmp/pb_data --hooksDir=serveur/pb_hooks > /tmp/pb.log 2>&1 &
+          curl -fsS --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:8091/api/health
+
+      - name: Tests, dont le parcours complet
+        working-directory: connecteur
+        env:
+          PB_URL: http://127.0.0.1:8091
+          PB_CLE: essai-github-1234567890
+        run: python -m pytest -q
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t connecteur connecteur
+      - name: Le serveur démarre dans l'image
+        run: |
+          docker run -d --name c -p 8000:8000 -w /opt/connecteur \
+            -e LISTEN_HOST=0.0.0.0 -e ADRESSE_TEST=https://exemple.invalid \
+            -e CLE_TEST=essai-github-1234567890 -e JETON_TEST=essai-github-essai-github-1234567890 \
+            connecteur /opt/venv/bin/python -m gestion_mcp
+          curl -fsS --retry 15 --retry-delay 1 --retry-all-errors http://127.0.0.1:8000/sante
+          docker logs c

@@ -1,0 +1,373 @@
+{
+  "prefixes": {
+    "immeuble": "0b",
+    "bien": "b",
+    "piste": "0d",
+    "simulation": "0e",
+    "note": "1a",
+    "visite": "1b"
+  },
+  "modeles": {
+    "immeuble": {
+      "id": "",
+      "name": "",
+      "companyId": "",
+      "status": "prospection",
+      "address": "",
+      "postalCode": "",
+      "city": "",
+      "constructionYear": null,
+      "coOwnership": false,
+      "purchaseDate": null,
+      "purchasePriceCents": null,
+      "acquisitionCostsCents": null,
+      "notes": "",
+      "leaseInfo": {
+        "collective": null,
+        "constructionPeriod": "",
+        "tenseZone": null,
+        "rentControl": null,
+        "rentalPermit": "unknown",
+        "rentalPermitRef": "",
+        "mainResidenceEasement": false,
+        "noiseZone": false,
+        "erpDate": null,
+        "coLandlords": [],
+        "coLandlordsMandate": false
+      },
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "bien": {
+      "id": "",
+      "name": "",
+      "buildingId": null,
+      "type": "appartement",
+      "address": "",
+      "postalCode": "",
+      "city": "",
+      "surface": null,
+      "rooms": null,
+      "floor": "",
+      "furnished": false,
+      "purchaseDate": null,
+      "purchasePriceCents": null,
+      "notes": "",
+      "door": "",
+      "heating": "",
+      "hotWater": "",
+      "energyClass": "",
+      "otherParts": "",
+      "equipment": "",
+      "privateAnnexes": "",
+      "commonAreas": "",
+      "itAccess": "",
+      "leaseInfo": {
+        "fiscalId": "",
+        "buildingPart": "",
+        "staircase": "",
+        "heatingSplit": "",
+        "hotWaterSplit": "",
+        "dpeDate": null,
+        "dpeNumber": "",
+        "energyCostMinEuros": null,
+        "energyCostMaxEuros": null,
+        "energyPriceYear": null,
+        "ceilingHeight": null,
+        "electricityOver15Years": null,
+        "electricityInstallationYear": null,
+        "gas": "unknown",
+        "gasInstallationYear": null,
+        "equipmentItems": [],
+        "furniture": []
+      },
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "piste": {
+      "id": "",
+      "title": "",
+      "searchId": null,
+      "status": "repere",
+      "url": "",
+      "address": "",
+      "postalCode": "",
+      "city": "",
+      "askingPriceCents": null,
+      "offerPriceCents": null,
+      "surface": null,
+      "lotCount": null,
+      "currentRentCents": null,
+      "dpe": "",
+      "contactName": "",
+      "contactPhone": "",
+      "contactId": null,
+      "rating": 0,
+      "visits": [],
+      "notes": "",
+      "buildingId": null,
+      "offer": null,
+      "mainSimulationId": null,
+      "statusChangedAt": "2000-01-01T00:00:00.000",
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "simulation": {
+      "id": "",
+      "name": "",
+      "opportunityId": null,
+      "buildingId": null,
+      "inputs": {
+        "priceCents": 0,
+        "notaryFeesCents": null,
+        "agencyFeesCents": 0,
+        "worksCents": 0,
+        "furnitureCents": 0,
+        "bankFeesCents": 0,
+        "downPaymentCents": 0,
+        "loanRatePct": 3.5,
+        "loanYears": 20,
+        "loanInsurancePct": 0.3,
+        "monthlyRentCents": 0,
+        "vacancyPct": 4.0,
+        "propertyTaxCents": 0,
+        "insuranceCents": 0,
+        "coproChargesCents": 0,
+        "managementPct": 0.0,
+        "maintenanceCents": 0,
+        "otherChargesCents": 0,
+        "regime": "reelFoncier",
+        "marginalTaxPct": 30.0,
+        "rentIndexPct": 1.5,
+        "chargesIndexPct": 2.0,
+        "appreciationPct": 1.0,
+        "holdYears": 20,
+        "landSharePct": 15.0
+      },
+      "notes": "",
+      "rentLines": [],
+      "workProjectIds": [],
+      "updatedAt": "2000-01-01T00:00:00.000",
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "note": {
+      "id": "",
+      "buildingId": null,
+      "kind": "note",
+      "text": "",
+      "date": "2000-01-01",
+      "dueDate": null,
+      "doneDate": null,
+      "pinned": false,
+      "files": [],
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "visite": {
+      "id": "",
+      "answers": {},
+      "documents": {},
+      "updatedAt": "2000-01-01T00:00:00.000"
+    }
+  },
+  "etapes": {
+    "repere": "Repéré",
+    "visite": "Visité",
+    "analyse": "Analysé",
+    "offre": "Offre",
+    "compromis": "Compromis",
+    "acquis": "Acquis",
+    "abandonne": "Abandonné"
+  },
+  "regimes": {
+    "microFoncier": "Micro-foncier (nu)",
+    "reelFoncier": "Réel foncier (nu)",
+    "lmnpMicro": "LMNP micro-BIC (meublé)",
+    "lmnpReel": "LMNP réel (meublé)",
+    "sciIs": "SCI à l'IS"
+  },
+  "types_note": {
+    "note": "Note",
+    "appel": "Appel",
+    "idee": "Idée",
+    "aFaire": "À faire"
+  },
+  "etats_point": {
+    "bon": "Bon",
+    "moyen": "Moyen",
+    "aReprendre": "À reprendre"
+  },
+  "etats_document": {
+    "demande": "Demandé",
+    "recu": "Reçu",
+    "sansObjet": "Sans objet"
+  },
+  "points_visite": [
+    {
+      "cle": "secteur",
+      "rubrique": "Emplacement",
+      "libelle": "Secteur et demande locative",
+      "aide": "Commerces, transports, écoles, employeurs, annonces concurrentes"
+    },
+    {
+      "cle": "nuisances",
+      "rubrique": "Emplacement",
+      "libelle": "Nuisances",
+      "aide": "Bruit, vis-à-vis, odeurs ; repasser le soir"
+    },
+    {
+      "cle": "stationnement",
+      "rubrique": "Emplacement",
+      "libelle": "Stationnement",
+      "aide": "Places privées, rue, garage à louer"
+    },
+    {
+      "cle": "toiture",
+      "rubrique": "Bâtiment",
+      "libelle": "Toiture",
+      "aide": "Tuiles, faîtage, date de la dernière réfection"
+    },
+    {
+      "cle": "charpente",
+      "rubrique": "Bâtiment",
+      "libelle": "Charpente et combles",
+      "aide": "Bois attaqué, traces d’eau, isolation"
+    },
+    {
+      "cle": "gouttieres",
+      "rubrique": "Bâtiment",
+      "libelle": "Gouttières et descentes",
+      "aide": "Fuites, coulures sur la façade"
+    },
+    {
+      "cle": "facade",
+      "rubrique": "Bâtiment",
+      "libelle": "Façade",
+      "aide": "Enduit, balcons, obligation de ravalement"
+    },
+    {
+      "cle": "structure",
+      "rubrique": "Bâtiment",
+      "libelle": "Murs et structure",
+      "aide": "Fissures, planchers en pente, affaissement"
+    },
+    {
+      "cle": "cave",
+      "rubrique": "Bâtiment",
+      "libelle": "Cave et humidité",
+      "aide": "Salpêtre, odeur, remontées d’eau"
+    },
+    {
+      "cle": "communs",
+      "rubrique": "Bâtiment",
+      "libelle": "Entrée et cage d’escalier",
+      "aide": "État, éclairage, sécurité, boîtes aux lettres"
+    },
+    {
+      "cle": "compteurs",
+      "rubrique": "Bâtiment",
+      "libelle": "Compteurs électriques séparés",
+      "aide": "Un compteur par logement, place pour en créer"
+    },
+    {
+      "cle": "eau",
+      "rubrique": "Bâtiment",
+      "libelle": "Compteurs d’eau et évacuations",
+      "aide": "Compteurs séparés, tout-à-l’égout, colonnes en plomb"
+    },
+    {
+      "cle": "electricite",
+      "rubrique": "Logements",
+      "libelle": "Électricité",
+      "aide": "Tableau, terre, prises, fils apparents"
+    },
+    {
+      "cle": "plomberie",
+      "rubrique": "Logements",
+      "libelle": "Plomberie",
+      "aide": "Pression, fuites, plomb, évacuations"
+    },
+    {
+      "cle": "sdb",
+      "rubrique": "Logements",
+      "libelle": "Salle de bains et WC",
+      "aide": "Étanchéité, moisissures, ventilation"
+    },
+    {
+      "cle": "cuisine",
+      "rubrique": "Logements",
+      "libelle": "Cuisine",
+      "aide": "Équipement, arrivées, évacuation"
+    },
+    {
+      "cle": "chauffage",
+      "rubrique": "Logements",
+      "libelle": "Chauffage",
+      "aide": "Énergie, âge, individuel ou collectif, coût annuel"
+    },
+    {
+      "cle": "eau_chaude",
+      "rubrique": "Logements",
+      "libelle": "Eau chaude",
+      "aide": "Type, âge, capacité"
+    },
+    {
+      "cle": "ventilation",
+      "rubrique": "Logements",
+      "libelle": "Ventilation",
+      "aide": "VMC en marche, entrées d’air, condensation"
+    },
+    {
+      "cle": "fenetres",
+      "rubrique": "Logements",
+      "libelle": "Fenêtres et volets",
+      "aide": "Double vitrage, joints, fermeture"
+    },
+    {
+      "cle": "isolation",
+      "rubrique": "Logements",
+      "libelle": "Isolation et DPE",
+      "aide": "Classe énergie : elle conditionne le droit de louer"
+    },
+    {
+      "cle": "sols",
+      "rubrique": "Logements",
+      "libelle": "Sols",
+      "aide": "Planéité, usure, revêtement à changer"
+    },
+    {
+      "cle": "murs",
+      "rubrique": "Logements",
+      "libelle": "Murs et plafonds",
+      "aide": "Peintures, plâtres, taches"
+    },
+    {
+      "cle": "agencement",
+      "rubrique": "Logements",
+      "libelle": "Agencement et potentiel",
+      "aide": "Surfaces réelles, hauteur, lumière, division possible"
+    },
+    {
+      "cle": "locataires",
+      "rubrique": "Location en place",
+      "libelle": "Locataires",
+      "aide": "À jour, ancienneté, ambiance, départs prévus"
+    },
+    {
+      "cle": "loyers",
+      "rubrique": "Location en place",
+      "libelle": "Niveau des loyers",
+      "aide": "Comparés au marché, encadrement, révision oubliée"
+    }
+  ],
+  "documents": {
+    "dpe": "DPE et diagnostics techniques",
+    "audit": "Audit énergétique, s’il est exigé",
+    "taxe": "Dernière taxe foncière",
+    "baux": "Baux en cours et états des lieux",
+    "loyers": "Justificatifs des loyers encaissés",
+    "charges": "Charges : eau, assurance, entretien",
+    "copro": "Copropriété : règlement et trois derniers procès-verbaux",
+    "travaux": "Factures des travaux et garanties",
+    "urbanisme": "Urbanisme : autorisations, permis de louer",
+    "assainissement": "Contrôle de l’assainissement",
+    "plans": "Plans et surfaces"
+  },
+  "lots_max": 30
+}

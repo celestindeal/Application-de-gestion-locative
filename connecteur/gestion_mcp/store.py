@@ -1,0 +1,155 @@
+"""Accès à la base de l'app (table « donnees » de PocketBase).
+
+Mêmes règles que l'app (lib/data/sync/sync_remote.dart) : un enregistrement
+par élément, la modification la plus récente gagne (champ t). En plus :
+- seuls les types de la prospection sont accessibles, tout autre est refusé
+  ici, avant même d'interroger le serveur ;
+- aucune suppression n'existe dans ce programme ;
+- une modification repart toujours de ce que le serveur contient, pour garder
+  les champs que ce connecteur ne connaît pas.
+"""
+
+from __future__ import annotations
+
+import re
+import time
+from typing import Any, Callable
+
+import httpx
+
+from .config import Base
+from .model import PREFIXES
+
+Json = dict[str, Any]
+
+# Type sur le serveur -> préfixe de l'identifiant (SyncType dans l'app).
+TYPES = PREFIXES
+
+DEVICE = "connecteur-claude"
+_PATH = "/api/collections/donnees/records"
+_PER_PAGE = 500
+
+
+class StoreError(RuntimeError):
+    """Problème à expliquer à Claude (message en français, sans secret)."""
+
+
+def remote_id(type_: str, uid: str) -> str:
+    """Identifiant PocketBase : comme `remoteId` dans l'app."""
+    prefix = TYPES[type_]
+    clean = re.sub(r"[^a-z0-9]", "", uid.lower())
+    size = 15 - len(prefix)
+    return prefix + clean.ljust(size, "0")[:size]
+
+
+class Store:
+    def __init__(
+        self,
+        base: Base,
+        client: httpx.Client | None = None,
+        clock_ms: Callable[[], int] = lambda: time.time_ns() // 1_000_000,
+    ):
+        self._clock_ms = clock_ms
+        self._client = client or httpx.Client(timeout=20)
+        self._url = base.url + _PATH
+        self._headers = {"X-Cle-Synchro": base.key}
+
+    def _call(self, method: str, path: str = "", **kwargs) -> httpx.Response:
+        try:
+            r = self._client.request(method, self._url + path, headers=self._headers, **kwargs)
+        except httpx.HTTPError:
+            raise StoreError("Le serveur de données ne répond pas. Réessayer dans quelques minutes.") from None
+        return r
+
+    @staticmethod
+    def _check_type(type_: str) -> None:
+        if type_ not in TYPES:
+            raise StoreError("Ce connecteur n'a accès qu'à la prospection.")
+
+    def all(self, type_: str) -> list[Json]:
+        """Tous les éléments non supprimés d'un type."""
+        self._check_type(type_)
+        out: list[Json] = []
+        page = 1
+        while True:
+            r = self._call(
+                "GET",
+                params={
+                    "filter": f'type="{type_}" && supprime=false',
+                    "sort": "created,id",
+                    "perPage": _PER_PAGE,
+                    "page": page,
+                    "skipTotal": 1,
+                },
+            )
+            if r.status_code != 200:
+                raise StoreError(f"Lecture refusée par le serveur de données ({r.status_code}).")
+            items = r.json().get("items") or []
+            out += [i["data"] for i in items if isinstance(i.get("data"), dict)]
+            if len(items) < _PER_PAGE:
+                return out
+            page += 1
+
+    def _record(self, type_: str, uid: str) -> Json | None:
+        self._check_type(type_)
+        r = self._call("GET", f"/{remote_id(type_, uid)}")
+        if r.status_code == 404:
+            return None
+        if r.status_code != 200:
+            raise StoreError(f"Lecture refusée par le serveur de données ({r.status_code}).")
+        record = r.json()
+        if record.get("type") != type_ or record.get("uid") != uid:
+            raise StoreError("Élément inattendu reçu du serveur de données.")
+        return record
+
+    def get(self, type_: str, uid: str) -> Json | None:
+        record = self._record(type_, uid)
+        if record is None or record.get("supprime"):
+            return None
+        return record.get("data")
+
+    def create(self, type_: str, data: Json) -> bool:
+        """Crée un élément. Faux s'il existe déjà (jamais écrasé)."""
+        self._check_type(type_)
+        uid = data["id"]
+        body = {
+            "id": remote_id(type_, uid),
+            "type": type_,
+            "uid": uid,
+            "data": data,
+            "supprime": False,
+            "t": self._clock_ms(),
+            "appareil": DEVICE,
+        }
+        r = self._call("POST", json=body)
+        if r.status_code == 200:
+            return True
+        if self._record(type_, uid) is not None:
+            return False
+        raise StoreError(f"Enregistrement refusé par le serveur de données ({r.status_code}).")
+
+    def update(self, type_: str, uid: str, change: Callable[[Json], Json]) -> Json:
+        """Modifie un élément : `change` reçoit une copie de la version du
+        serveur et renvoie la nouvelle."""
+        record = self._record(type_, uid)
+        if record is None or record.get("supprime"):
+            raise StoreError("Élément introuvable : il a peut-être été supprimé dans l'application.")
+        data = change(dict(record["data"]))
+        if data == record["data"]:
+            return data
+        body = {
+            "type": type_,
+            "uid": uid,
+            "data": data,
+            "supprime": False,
+            # Toujours après la version remplacée, même si l'horloge de
+            # l'appareil qui l'a écrite avance.
+            "t": max(self._clock_ms(), int(record["t"]) + 1),
+            "appareil": DEVICE,
+        }
+        r = self._call("PATCH", f"/{record['id']}", json=body)
+        if r.status_code == 404:
+            raise StoreError("Modifié au même moment dans l'application : relire la piste, puis réessayer.")
+        if r.status_code != 200:
+            raise StoreError(f"Enregistrement refusé par le serveur de données ({r.status_code}).")
+        return data
