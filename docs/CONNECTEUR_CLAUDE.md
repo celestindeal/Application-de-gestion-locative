@@ -57,8 +57,8 @@ que l'app ne fabrique jamais) : elle tient même si vous le modifiez ensuite.
   une facture, un emprunt…
 - Si vous avez modifié l'élément depuis, Claude doit vous demander une
   confirmation.
-- Ce que Claude a créé avant la version 1.1.0 n'a pas la marque : à supprimer
-  dans l'app.
+- Ce que Claude a créé avant la version 1.1.0 n'a pas la marque : ces
+  identifiants sont dans `crees_prod`, dans `options.json`.
 - Une suppression ne s'annule pas dans l'app : il faut repartir de la sauvegarde
   de la nuit (docs/SERVEUR.md § 5).
 

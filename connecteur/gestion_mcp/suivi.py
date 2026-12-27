@@ -102,6 +102,14 @@ _CHILDREN: dict[str, tuple[str, ...]] = {
 
 
 class Suivi(Prospection):
+    def __init__(self, *args, created: frozenset[str] = frozenset(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self._created = created
+
+    def _ours(self, uid: str) -> bool:
+        """Créé par Claude : la marque, ou la liste d'avant la marque."""
+        return model.created_here(uid) or uid in self._created
+
     # -- Commun ------------------------------------------------------------
 
     def _change(
@@ -463,7 +471,7 @@ class Suivi(Prospection):
         root = self._store.record(type_, uid)
         if root is None or root.get("supprime"):
             raise StoreError("Élément introuvable, ou déjà supprimé.")
-        if not model.created_here(uid):
+        if not self._ours(uid):
             raise StoreError(
                 "Suppression refusée : cet élément n'a pas été créé par Claude. "
                 "L'utilisateur peut le supprimer lui-même dans l'application."
@@ -521,7 +529,7 @@ class Suivi(Prospection):
                 # La grille de visite a le même identifiant que l'immeuble : on
                 # ne sait pas qui l'a commencée, seulement qui l'a écrite.
                 ours = record.get("appareil") == DEVICE if t == "visite" else (
-                    model.created_here(u) or u in derived
+                    self._ours(u) or u in derived
                 )
                 if not ours or (t == "devis_facture" and record["data"].get("kind") != "devis"):
                     raise StoreError(

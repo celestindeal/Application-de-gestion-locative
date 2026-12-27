@@ -167,7 +167,7 @@ def test_rate_limit():
 
 def test_config(monkeypatch):
     def load(**env):
-        for name in ("CLE_TEST", "JETON_TEST", "CLE_PROD", "JETON_PROD"):
+        for name in ("CLE_TEST", "JETON_TEST", "CLE_PROD", "JETON_PROD", "CREES_PROD"):
             monkeypatch.setenv(name, env.get(name, ""))
         monkeypatch.setenv("ADRESSE_TEST", env.get("ADRESSE_TEST", "https://t.test:8443/"))
         monkeypatch.setenv("ADRESSE_PROD", "https://p.test")
@@ -176,8 +176,13 @@ def test_config(monkeypatch):
     cfg = load(CLE_TEST=KEY, JETON_TEST=TOKEN)
     assert [(b.name, b.url) for b in cfg.bases] == [("test", "https://t.test:8443")]
     assert len(load(CLE_TEST=KEY, JETON_TEST=TOKEN, CLE_PROD=PROD_KEY, JETON_PROD=PROD_TOKEN).bases) == 2
+    prod = {"CLE_PROD": PROD_KEY, "JETON_PROD": PROD_TOKEN}
+    ids = ["5b1c9a52-7f0e-4c1a-9d3e-0a1b2c3d4e5f", "5b1c9a52-7f0e-4c1a-9d3e-0a1b2c3d4e60"]
+    [base] = load(**prod, CREES_PROD=" ".join(ids)).bases
+    assert base.created == set(ids) and load(**prod).bases[0].created == frozenset()
     for bad in (
         {},
+        {**prod, "CREES_PROD": "x"},
         {"CLE_TEST": KEY},
         {"JETON_TEST": TOKEN},
         {"CLE_TEST": KEY, "JETON_TEST": "court"},

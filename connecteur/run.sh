@@ -13,6 +13,7 @@ export JETON_TEST="$(opt jeton_test)"
 export ADRESSE_TEST="$(opt adresse_test)"
 export CLE_PROD="$(opt cle_prod)"
 export JETON_PROD="$(opt jeton_prod)"
+export CREES_PROD="$(opt crees_prod)"
 export ADRESSE_PROD="$(opt adresse_prod)"
 export RATE_LIMIT_PER_MINUTE="$(opt limite_par_minute)"
 export LISTEN_HOST=127.0.0.1

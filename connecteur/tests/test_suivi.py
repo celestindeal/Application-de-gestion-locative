@@ -9,7 +9,7 @@ from test_tools import journey, works_journey
 
 from gestion_mcp import model
 from gestion_mcp.store import StoreError, remote_id
-from gestion_mcp.suivi import CONTACT_FIELDS, ITEM_FIELDS, NOTE_FIELDS, QUOTE_FIELDS, WORK_FIELDS
+from gestion_mcp.suivi import CONTACT_FIELDS, ITEM_FIELDS, NOTE_FIELDS, QUOTE_FIELDS, WORK_FIELDS, Suivi
 
 HOME, FLAT = str(uuid.uuid4()), str(uuid.uuid4())
 
@@ -154,6 +154,13 @@ def test_only_what_claude_created_is_deleted(tools, pb, home):
     refused(pb, "pas été créé par Claude", lambda: tools.delete_item("contact", mine["contact"], confirme=True))
     refused(pb, "invalide", lambda: tools.delete_item("note", 'x" || type="bail'))
     refused(pb, "introuvable", lambda: tools.delete_item("note", model.new_id()))
+
+
+def test_what_claude_created_before_the_mark(store, pb):
+    old, mine = app_item(pb, "note", text="Ancienne"), app_item(pb, "note", text="À moi")
+    tools = Suivi(store, created=frozenset({old}))
+    tools.delete_item("note", old, confirme=True)
+    refused(pb, "pas été créé par Claude", lambda: tools.delete_item("note", mine, confirme=True))
 
 
 def test_mark_survives_a_change_in_the_app(tools, pb):

@@ -16,6 +16,7 @@ class ConfigError(RuntimeError):
 
 
 KEY_PATTERN = re.compile(r"^[A-Za-z0-9-]{20,}$")
+UUID_PATTERN = re.compile(r"^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
 TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9_-]{32,}$")
 
 
@@ -27,6 +28,8 @@ class Base:
     url: str
     key: str
     token: str
+    # Créés par Claude avant la marque (version 1.1.0) : voir model.created_here.
+    created: frozenset[str] = frozenset()
 
     @property
     def is_test(self) -> bool:
@@ -67,7 +70,10 @@ def _base(name: str) -> Base | None:
         raise ConfigError(f"Base {name} : le jeton doit faire 32 caractères minimum (lettres, chiffres, - et _).")
     if not re.match(r"^https://|^http://127\.0\.0\.1(:|$)", url):
         raise ConfigError(f"Base {name} : l'adresse du serveur doit commencer par https://.")
-    return Base(name, url, key, token)
+    created = os.environ.get(f"CREES_{suffix}", "").split()
+    if any(not UUID_PATTERN.match(c) for c in created):
+        raise ConfigError(f"Base {name} : la liste des éléments déjà créés contient un identifiant invalide.")
+    return Base(name, url, key, token, frozenset(created))
 
 
 def load_config() -> Config:

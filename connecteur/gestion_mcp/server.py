@@ -259,7 +259,7 @@ def _visit_help() -> str:
 
 def build_mcp(base: Base, store: Store | None = None) -> FastMCP:
     app_url = APP_URL + ("test/" if base.is_test else "")
-    tools = Suivi(store or Store(base), app_url)
+    tools = Suivi(store or Store(base), app_url, created=base.created)
     notice = (
         "\nATTENTION : base de TEST, séparée des vraies données de l'utilisateur."
         if base.is_test
