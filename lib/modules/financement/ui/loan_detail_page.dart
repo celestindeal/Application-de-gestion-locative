@@ -8,6 +8,8 @@ import '../../../domain/finance/loan_math.dart';
 import '../../patrimoine/patrimoine_providers.dart';
 import '../financement_providers.dart';
 import '../models/loan.dart';
+import '../../taches/models/project_note.dart';
+import '../../taches/ui/notes_section.dart';
 import 'loan_operations_section.dart';
 
 /// Fiche d'un emprunt : chiffres clés et tableau d'amortissement.
@@ -106,9 +108,12 @@ class _LoanDetailPageState extends ConsumerState<LoanDetailPage> {
         ]),
         if (l.notes.isNotEmpty)
           AppSection(
-            title: 'Notes',
+            title: 'Remarques',
             child: Text(l.notes, style: context.text.bodyMedium),
           ),
+        NotesSection(
+          NoteTarget.of(NoteSubject.emprunt, l.id, buildingId: l.buildingId),
+        ),
         LoanOperationsSection(loan: l),
         AppSection(
           title: "Tableau d'amortissement",

@@ -30,7 +30,7 @@ import 'package:gestion_locative/modules/patrimoine/lot_migration.dart';
 import 'package:gestion_locative/modules/patrimoine/models/building.dart';
 import 'package:gestion_locative/modules/patrimoine/models/property.dart';
 import 'package:gestion_locative/modules/prospection/models/opportunity.dart';
-import 'package:gestion_locative/modules/prospection/models/project_note.dart';
+import 'package:gestion_locative/modules/taches/models/project_note.dart';
 import 'package:gestion_locative/modules/prospection/models/search_mandate.dart';
 import 'package:gestion_locative/modules/prospection/models/simulation.dart';
 import 'package:gestion_locative/modules/prospection/models/visit_sheet.dart';
@@ -166,6 +166,8 @@ void main() {
         projectNoteType: ProjectNote(
           id: 'no',
           buildingId: 'b',
+          subject: NoteSubject.lot,
+          subjectId: 'p',
           kind: NoteKind.aFaire,
           text: 'Rappeler l’agence',
           date: DateTime(2026, 12, 2),

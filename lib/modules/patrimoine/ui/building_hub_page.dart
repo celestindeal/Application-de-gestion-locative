@@ -9,6 +9,8 @@ import '../../societes/models/company.dart';
 import '../../societes/societes_providers.dart';
 import '../models/building.dart';
 import '../patrimoine_providers.dart';
+import '../../taches/models/project_note.dart';
+import '../../taches/ui/note_dialog.dart';
 import 'building_style.dart';
 
 /// Fiche d'un immeuble : le point d'entrée vers tout ce qui le concerne.
@@ -85,6 +87,7 @@ class BuildingHubPage extends ConsumerWidget {
         title: b.name,
         breadcrumbs: const [('Immeubles & lots', '/patrimoine')],
         actions: [
+          NoteAction(NoteTarget.building(b.id)),
           ReportExportButton.building(b.id),
           IconButton(
             tooltip: 'Modifier',

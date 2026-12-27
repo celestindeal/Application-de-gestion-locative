@@ -84,7 +84,8 @@ comme historique. Il contient :
 
 | Adresse | Page |
 | --- | --- |
-| `/prospection` | Kanban des pistes, comparateur, carnet, recherches, simulations |
+| `/taches` | Tâches et notes de toute l'application |
+| `/prospection` | Kanban des pistes, comparateur, recherches, simulations |
 | `/prospection/pistes/nouvelle` | Nouvelle piste (crée le projet) |
 | `/prospection/pistes/:id` | Redirige vers le projet de la piste |
 | `/prospection/projets/:immeuble` | **Page projet** |
@@ -130,13 +131,13 @@ Company ─┬─ FiscalYear* ── JournalEntry* ── lignes (compte, débit
          ├─ Loan ✅ (échéancier calculé)
          └─ Building ✅ (étape = projet / patrimoine)
               ├─ Opportunity ✅ (piste, visites, annonce) ── Simulation ✅
-              ├─ ProjectNote ✅ (carnet) · VisitSheet ✅ (grille de visite)
+              ├─ ProjectNote ✅ (notes et tâches, voir `/taches`) · VisitSheet ✅ (grille de visite)
               ├─ Acquisition ✅ (jalons, prix, frais)
               ├─ Property ✅ (lots) ── Lease ✅ ── RentPayment ✅
               ├─ WorkProject ✅ ── WorkTask ✅ (planning) ── WorkExpense ✅
               ├─ Dépense ✅ (charges et factures)
               ├─ DepreciationPlan* (composants amortissables)
-              └─ Document* / Task* (rattachement générique subjectType/subjectId)
+              └─ Document* (rattachement générique subjectType/subjectId)
 ```
 
 ### 5.1 Planning unifié (agenda)

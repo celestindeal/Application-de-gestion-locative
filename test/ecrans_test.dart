@@ -18,6 +18,8 @@ import '../tool/demo_data.dart';
 /// suivent les règles de DESIGN.md (ni carte Material, ni bouton flottant).
 const _routes = [
   '/',
+  '/taches',
+  '/taches?onglet=notes',
   '/patrimoine',
   '/patrimoine/nouveau',
   '/patrimoine/lilas',
@@ -41,7 +43,6 @@ const _routes = [
   '/lots/1b/bail/bail-1b/etat-des-lieux',
   '/prospection',
   '/prospection?onglet=comparer',
-  '/prospection?onglet=carnet',
   '/prospection?onglet=recherches',
   '/prospection?onglet=simulations',
   '/prospection/pistes/nouvelle',
@@ -73,6 +74,7 @@ const _routes = [
   '/travaux/chantier-gare?onglet=budget',
   '/travaux/chantier?onglet=devis',
   '/travaux/chantier?onglet=budget',
+  '/travaux/chantier?onglet=notes',
   '/travaux/chantier/depenses/devis',
   '/charges',
   '/depenses?onglet=completer',

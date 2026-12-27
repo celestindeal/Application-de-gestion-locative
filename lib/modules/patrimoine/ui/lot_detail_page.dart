@@ -16,6 +16,8 @@ import '../../location/receipts/payment_tile.dart';
 import '../cost_basis_providers.dart';
 import '../patrimoine_providers.dart';
 import 'cost_breakdown_card.dart';
+import '../../taches/models/project_note.dart';
+import '../../taches/ui/notes_section.dart';
 import '../../location/location_providers.dart';
 
 /// Fiche d'un lot : caractéristiques, baux, quittances.
@@ -213,6 +215,13 @@ class LotDetailPage extends ConsumerWidget {
                       ),
                       InfoRow('Notes', p.notes),
                     ],
+                  ),
+                ),
+                NotesSection(
+                  NoteTarget.of(
+                    NoteSubject.lot,
+                    p.id,
+                    buildingId: p.buildingId,
                   ),
                 ),
               ],

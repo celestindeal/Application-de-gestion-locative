@@ -6,18 +6,17 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
+import '../../taches/models/project_note.dart';
+import '../../taches/taches_providers.dart';
 import '../models/opportunity.dart';
-import '../models/project_note.dart';
 import '../models/search_mandate.dart';
 import '../models/simulation.dart';
 import '../prospection_providers.dart';
 import 'compare_view.dart';
-import 'notes_view.dart';
 import 'project_actions.dart';
 import 'prospection_actions.dart';
 
-/// Prospection : tableau des pistes, comparatif, carnet, recherches,
-/// simulations.
+/// Prospection : tableau des pistes, comparatif, recherches, simulations.
 class ProspectionPage extends ConsumerStatefulWidget {
   const ProspectionPage({super.key, this.initialTab});
   final String? initialTab;
@@ -27,13 +26,7 @@ class ProspectionPage extends ConsumerStatefulWidget {
 }
 
 class _ProspectionPageState extends ConsumerState<ProspectionPage> {
-  static const _tabs = [
-    'pistes',
-    'comparer',
-    'carnet',
-    'recherches',
-    'simulations',
-  ];
+  static const _tabs = ['pistes', 'comparer', 'recherches', 'simulations'];
 
   /// Filtre par recherche (null = toutes).
   String? _searchId;
@@ -72,13 +65,7 @@ class _ProspectionPageState extends ConsumerState<ProspectionPage> {
           label: 'Nouvelle piste',
           onPressed: newOpportunity,
         ),
-        tabs: const [
-          'Pistes',
-          'Comparer',
-          'Carnet',
-          'Recherches',
-          'Simulations',
-        ],
+        tabs: const ['Pistes', 'Comparer', 'Recherches', 'Simulations'],
         body: TabBarView(
           children: [
             Column(
@@ -100,7 +87,6 @@ class _ProspectionPageState extends ConsumerState<ProspectionPage> {
               ],
             ),
             const CompareProjectsView(),
-            const NotesView(),
             const _SearchesView(),
             const _SimulationsView(),
           ],

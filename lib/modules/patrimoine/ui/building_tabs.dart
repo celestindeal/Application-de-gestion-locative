@@ -13,6 +13,8 @@ import '../models/property.dart';
 import '../cost_basis_providers.dart';
 import '../patrimoine_providers.dart';
 import 'cost_breakdown_card.dart';
+import '../../taches/models/project_note.dart';
+import '../../taches/ui/notes_section.dart';
 import 'building_style.dart';
 
 /// Onglet « Synthèse » : chiffres clés et informations de l'immeuble.
@@ -80,7 +82,10 @@ class BuildingOverviewTab extends ConsumerWidget {
               ),
             ),
           ],
-          right: [CostBreakdownCard(cost: cost)],
+          right: [
+            NotesSection(NoteTarget.building(b.id)),
+            CostBreakdownCard(cost: cost),
+          ],
         ),
       ],
     );

@@ -10,6 +10,8 @@ import '../../patrimoine/models/building.dart';
 import '../../patrimoine/patrimoine_providers.dart';
 import '../../patrimoine/ui/building_style.dart';
 import '../models/company.dart';
+import '../../taches/models/project_note.dart';
+import '../../taches/ui/notes_section.dart';
 import '../societes_providers.dart';
 
 /// Création / fiche d'une société.
@@ -373,6 +375,10 @@ class _CompanyFormPageState extends ConsumerState<CompanyFormPage> {
                   ],
                   AppTextField(controller: _notes, label: 'Notes', maxLines: 3),
                   if (_isEdit) ...[
+                    const SizedBox(height: AppSpace.xl),
+                    NotesSection(
+                      NoteTarget.of(NoteSubject.societe, widget.companyId!),
+                    ),
                     const SizedBox(height: AppSpace.xl),
                     AppSection(
                       title: 'Immeubles (${owned.length})',

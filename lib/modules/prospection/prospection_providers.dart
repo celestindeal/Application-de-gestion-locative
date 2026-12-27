@@ -4,7 +4,6 @@ import '../../data/providers.dart';
 import '../patrimoine/models/building.dart';
 import '../patrimoine/patrimoine_providers.dart';
 import 'models/opportunity.dart';
-import 'models/project_note.dart';
 import 'models/search_mandate.dart';
 import 'models/simulation.dart';
 import 'models/visit_sheet.dart';
@@ -12,7 +11,6 @@ import 'models/visit_sheet.dart';
 final searchRepositoryProvider = typedRepository(searchMandateType);
 final opportunityRepositoryProvider = typedRepository(opportunityType);
 final simulationRepositoryProvider = typedRepository(simulationType);
-final projectNoteRepositoryProvider = typedRepository(projectNoteType);
 final visitSheetRepositoryProvider = typedRepository(visitSheetType);
 
 final searchesProvider = StreamProvider<List<SearchMandate>>(
@@ -135,29 +133,7 @@ final simulationsOfBuildingProvider = Provider.family<List<Simulation>, String>(
   ),
 );
 
-// ---- Carnet et grille de visite --------------------------------------------
-
-/// Notes, les plus récentes en premier.
-final projectNotesProvider = StreamProvider<List<ProjectNote>>(
-  (ref) => ref
-      .watch(projectNoteRepositoryProvider)
-      .watchAll()
-      .map((l) => l..sort(ProjectNote.newestFirst)),
-);
-
-/// Notes à lister hors d'une fiche : sans celles des projets abandonnés.
-final activeNotesProvider = Provider<List<ProjectNote>>((ref) {
-  final abandoned = ref.watch(abandonedBuildingIdsProvider);
-  return (ref.watch(projectNotesProvider).value ?? const <ProjectNote>[])
-      .where((n) => !abandoned.contains(n.buildingId))
-      .toList();
-});
-
-final notesOfBuildingProvider = Provider.family<List<ProjectNote>, String>(
-  (ref, id) => (ref.watch(projectNotesProvider).value ?? const <ProjectNote>[])
-      .where((n) => n.buildingId == id)
-      .toList(),
-);
+// ---- Grille de visite ------------------------------------------------------
 
 final visitSheetsProvider = StreamProvider<List<VisitSheet>>(
   (ref) => ref.watch(visitSheetRepositoryProvider).watchAll(),

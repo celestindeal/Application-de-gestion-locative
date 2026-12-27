@@ -222,6 +222,8 @@
     "data": {
       "id": "00000002-0000-4000-8000-000000000000",
       "buildingId": "fdecf26f-fc69-5313-8491-105692e242ab",
+      "subjectType": null,
+      "subjectId": null,
       "kind": "note",
       "text": "Loyers du quartier\n9 à 11 €/m²",
       "date": "2026-12-27",
@@ -239,6 +241,8 @@
     "data": {
       "id": "00000003-0000-4000-8000-000000000000",
       "buildingId": "fdecf26f-fc69-5313-8491-105692e242ab",
+      "subjectType": null,
+      "subjectId": null,
       "kind": "aFaire",
       "text": "Demander la taxe foncière",
       "date": "2026-12-27",

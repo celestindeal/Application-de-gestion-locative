@@ -264,7 +264,7 @@ class _LoanFormPageState extends ConsumerState<LoanFormPage> {
                       ' · dernière échéance ${Dates.day(preview.endDate)}',
                     ),
                   ],
-                  const SectionTitle('Notes'),
+                  const SectionTitle('Remarques'),
                   AppTextField(
                     controller: _notes,
                     label: 'Garantie, conditions, contact…',

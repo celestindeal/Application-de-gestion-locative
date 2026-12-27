@@ -18,16 +18,22 @@ import '../travaux_providers.dart';
 import 'estimate_tab.dart';
 import 'gantt_chart.dart';
 import 'task_editor.dart';
+import '../../taches/models/project_note.dart';
+import '../../taches/ui/note_dialog.dart';
+import '../../taches/ui/notes_section.dart';
 import 'work_projects_page.dart';
 
 /// Fiche chantier : chiffres clés, chiffrage, planning, devis et factures,
-/// budget.
+/// budget, notes.
 class WorkProjectPage extends ConsumerWidget {
   const WorkProjectPage({super.key, required this.projectId, this.tab});
   final String projectId;
   final String? tab;
 
-  static const _tabs = ['chiffrage', 'planning', 'devis', 'budget'];
+  static const _tabs = ['chiffrage', 'planning', 'devis', 'budget', 'notes'];
+
+  static NoteTarget _target(WorkProject p) =>
+      NoteTarget.of(NoteSubject.chantier, p.id, buildingId: p.buildingId);
 
   Future<void> _delete(
     BuildContext context,
@@ -105,6 +111,7 @@ class WorkProjectPage extends ConsumerWidget {
             (building.name, buildingPath(building, tab: 'travaux')),
         ],
         actions: [
+          NoteAction(_target(p)),
           PopupMenuButton<WorkProjectStatus>(
             tooltip: "Changer l'étape",
             onSelected: (s) => ref
@@ -177,13 +184,20 @@ class WorkProjectPage extends ConsumerWidget {
             ),
           ]),
         ),
-        tabs: const ['Chiffrage', 'Planning', 'Devis et factures', 'Budget'],
+        tabs: const [
+          'Chiffrage',
+          'Planning',
+          'Devis et factures',
+          'Budget',
+          'Notes',
+        ],
         body: TabBarView(
           children: [
             EstimateTab(project: p),
             _PlanningTab(project: p),
             _ExpensesTab(project: p),
             _BudgetTab(project: p),
+            PageContent(children: [NotesSection(_target(p))]),
           ],
         ),
       ),

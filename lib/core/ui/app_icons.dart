@@ -9,6 +9,7 @@ abstract final class AppIcons {
   // Navigation.
   static const home = LucideIcons300.house;
   static const prospection = LucideIcons300.telescope;
+  static const tasks = LucideIcons300.listTodo;
   static const works = LucideIcons300.hammer;
   static const building = LucideIcons300.building2;
   static const letting = LucideIcons300.keyRound;
@@ -47,6 +48,7 @@ abstract final class AppIcons {
   static const estimate = LucideIcons300.wandSparkles;
   static const call = LucideIcons300.phone;
   static const start = LucideIcons300.play;
+  static const note = LucideIcons300.notebookPen;
   static const photo = LucideIcons300.camera;
 
   // Notions.

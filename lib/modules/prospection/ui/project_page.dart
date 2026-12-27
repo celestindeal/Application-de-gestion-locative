@@ -14,6 +14,8 @@ import '../models/opportunity.dart';
 import '../project_service.dart';
 import '../prospection_providers.dart';
 import 'project_actions.dart';
+import '../../taches/models/project_note.dart';
+import '../../taches/ui/note_dialog.dart';
 import 'prospection_actions.dart';
 
 /// Page d'un projet d'achat (piste en prospection ou en cours d'achat).
@@ -69,6 +71,7 @@ class ProjectPage extends ConsumerWidget {
         title: b.name,
         breadcrumbs: const [('Prospection', '/prospection')],
         actions: [
+          NoteAction(NoteTarget.building(b.id)),
           ReportExportButton.building(b.id),
           if (o != null)
             IconButton(

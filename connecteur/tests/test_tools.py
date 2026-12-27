@@ -180,6 +180,22 @@ def test_notes(tools, pb):
     assert len(pb.of("note")) == 2
 
 
+def test_notes_of_an_acquired_lead(tools, pb):
+    """Une fois le bien acheté, ses notes de gestion ne sont pas lues."""
+    lead_id = tools.create_lead({"titre": "Maison"})["piste_id"]
+    tools.add_notes([{"texte": "Avant l'achat"}], lead_id)
+    lead = pb.records[remote_id("piste", lead_id)]["data"]
+    [note] = pb.of("note")
+    later = {**note, "id": "n2", "text": "Locataire en retard", "createdAt": "2030-01-01T10:00:00.000"}
+    pb.records["x"] = {**next(r for r in pb.records.values() if r["type"] == "note"), "id": "x", "uid": "n2", "data": later}
+    assert len(tools.get_lead(lead_id)["notes"]) == 2
+    lead |= {"status": "acquis", "statusChangedAt": "2029-01-01T10:00:00.000"}
+    assert [n["texte"] for n in tools.get_lead(lead_id)["notes"]] == ["Avant l'achat"]
+    # Une note générale sur un locataire ou un contact ne compte pas comme déjà connue.
+    pb.records["y"] = {**pb.records["x"], "id": "y", "uid": "n3", "data": {**later, "id": "n3", "buildingId": None, "subjectType": "locataire", "subjectId": "t"}}
+    assert tools.add_notes([{"texte": "Locataire en retard"}]) == {"notes_ajoutees": 1}
+
+
 def test_visit_sheet_merges(tools, pb):
     lead_id = tools.create_lead({"titre": "Maison"})["piste_id"]
     tools.fill_visit_sheet(lead_id, points=[{"cle": "toiture", "etat": "bon"}])

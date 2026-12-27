@@ -13,6 +13,7 @@ import '../modules/prospection/prospection_module.dart';
 import '../modules/patrimoine/models/building.dart';
 import '../modules/patrimoine/patrimoine_module.dart';
 import '../modules/societes/societes_module.dart';
+import '../modules/taches/taches_module.dart';
 import '../modules/travaux/travaux_module.dart';
 
 /// Rubrique de la barre latérale.
@@ -43,7 +44,7 @@ class BuildingTab {
   });
   final String label;
 
-  /// Position dans la fiche (Synthèse 0, Projet 5, Notes 7, Lots 10, Achat 20,
+  /// Position dans la fiche (Synthèse 0, Projet 5, Lots 10, Achat 20,
   /// Emprunts 30, Travaux 40, Location 50, Dépenses 55, Rentabilité 60).
   final int order;
   final Widget Function(BuildContext context, Building building) builder;
@@ -102,6 +103,7 @@ class AppModule {
 /// Modules dans l'ordre de la navigation.
 final List<AppModule> appModules = [
   accueilModule,
+  tachesModule,
   prospectionModule,
   travauxModule,
   patrimoineModule,

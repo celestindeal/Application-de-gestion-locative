@@ -70,6 +70,11 @@ Première utilisation : suivre le guide « Pour bien démarrer » de l'accueil, 
 5. **Location › Quittances** : historique complet, groupé par année. Le sélecteur de
    société (barre latérale, ou « Plus » sur iPhone) filtre tous les écrans.
 
+**Tâches et notes** : tout ce qu'il reste à faire, écrit par vous ou déduit par
+l'app (loyers en retard, lots à relouer, chantiers, achats, factures), et toutes
+les notes. On en ajoute depuis cet onglet ou depuis chaque fiche : piste,
+immeuble, lot, locataire, chantier, emprunt, société, contact.
+
 Projets (de la recherche à la mise en location) :
 
 6. **Prospection** : recherches (objectif, secteur, budget, rendement visé) et
@@ -140,6 +145,7 @@ lib/
   modules/
     entities.dart        Liste de toutes les entités (stockage + synchro + sauvegarde)
     accueil/             Tableau de bord
+    taches/              Tâches et notes de toute l'application
     prospection/         Recherches, pistes (Kanban), simulateur de rentabilité
     acquisition/         Suivi de l'achat (jalons, prix, intervenants)
     travaux/             Chantiers, planning, devis et factures, budget

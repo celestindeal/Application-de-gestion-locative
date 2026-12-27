@@ -29,6 +29,11 @@ final appRouter = GoRouter(
           .replace(path: '/depenses${path.substring(8)}')
           .toString();
     }
+    // Le carnet de la prospection a rejoint les notes de toute l'application.
+    if (path == '/prospection' &&
+        state.uri.queryParameters['onglet'] == 'carnet') {
+      return '/taches?onglet=notes';
+    }
     // Le menu Acquisitions est fondu dans les projets de Prospection.
     if (path == '/acquisitions') return '/prospection';
     if (path.startsWith('/acquisitions/')) {

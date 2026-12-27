@@ -150,6 +150,8 @@
     "note": {
       "id": "",
       "buildingId": null,
+      "subjectType": null,
+      "subjectId": null,
       "kind": "note",
       "text": "",
       "date": "2000-01-01",

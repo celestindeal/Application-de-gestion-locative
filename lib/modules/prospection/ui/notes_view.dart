@@ -5,24 +5,23 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
-import '../../../data/providers.dart';
 import '../../patrimoine/models/building.dart';
-import '../../patrimoine/patrimoine_providers.dart';
+import '../../taches/models/project_note.dart';
+import '../../taches/taches_providers.dart';
+import '../../taches/ui/note_dialog.dart';
+import '../../taches/ui/note_files.dart';
+import '../../taches/ui/note_rows.dart';
 import '../models/opportunity.dart';
-import '../models/project_note.dart';
 import '../project_service.dart';
 import '../prospection_providers.dart';
-import 'note_files.dart';
 import 'visit_page.dart';
 
-/// Carnet : saisie rapide, choses à faire, notes et visites par date.
-///
-/// Avec [building], les notes d'un projet, à poser sur sa page (onglet
-/// *Projet*) ; sans, celles de toute la prospection (notes générales
-/// comprises), page entière de l'onglet *Carnet*.
+/// Notes d'une piste, sur sa page (onglet *Projet*) : saisie rapide, choses à
+/// faire, notes et visites par date. Les notes des autres fiches passent par
+/// `NotesSection` ; toutes se retrouvent dans l'onglet *Tâches et notes*.
 class NotesView extends ConsumerStatefulWidget {
-  const NotesView({super.key, this.building});
-  final Building? building;
+  const NotesView({super.key, required this.building});
+  final Building building;
 
   @override
   ConsumerState<NotesView> createState() => _NotesViewState();
@@ -30,7 +29,8 @@ class NotesView extends ConsumerStatefulWidget {
 
 class _NotesViewState extends ConsumerState<NotesView>
     with AutomaticKeepAliveClientMixin {
-  /// Notes affichées avant « Voir les … notes », sur la page d'un projet.
+  /// Notes affichées avant « Voir les … notes » : l'étude suit, la liste
+  /// reste courte.
   static const _shown = 5;
 
   final _search = TextEditingController();
@@ -50,22 +50,16 @@ class _NotesViewState extends ConsumerState<NotesView>
   Widget build(BuildContext context) {
     super.build(context);
     final b = widget.building;
-    final all = b == null
-        ? ref.watch(activeNotesProvider)
-        : ref.watch(notesOfBuildingProvider(b.id));
-    final buildings = {
-      for (final x in ref.watch(buildingsProvider).value ?? const <Building>[])
-        x.id: x,
-    };
-    final opportunity = b == null
-        ? null
-        : ref.watch(opportunityOfBuildingProvider(b.id));
+    final all = ref.watch(notesOfProvider(NoteTarget.building(b.id)));
+    final placeOf = ref.watch(notePlaceProvider);
+    // Note sur un lot, un chantier ou un emprunt de la piste : le dire.
+    String? place(ProjectNote n) =>
+        n.subject == null ? null : placeOf(n.target).name;
+    final opportunity = ref.watch(opportunityOfBuildingProvider(b.id));
     final query = _search.text.trim().toLowerCase();
-    bool matches(String text, String? buildingId) =>
-        query.isEmpty ||
-        text.toLowerCase().contains(query) ||
-        (buildings[buildingId]?.name.toLowerCase().contains(query) ?? false);
-    final notes = all.where((n) => matches(n.text, n.buildingId)).toList();
+    bool matches(String text) =>
+        query.isEmpty || text.toLowerCase().contains(query);
+    final notes = all.where((n) => matches(n.text)).toList();
     final todos = notes.where((n) => n.isOpen).toList()
       ..sort(ProjectNote.byDueDate);
     // Notes et visites mêlées, les épinglées d'abord, puis par date.
@@ -73,136 +67,84 @@ class _NotesViewState extends ConsumerState<NotesView>
         <({DateTime date, bool pinned, ProjectNote? note, Visit? visit})>[
           for (final n in notes)
             if (!n.isOpen)
-              (date: n.date, pinned: n.pinned, note: n, visit: null),
+              (date: n.day, pinned: n.pinned, note: n, visit: null),
           for (final v in opportunity?.visits ?? const <Visit>[])
-            if (matches(v.notes, b?.id))
+            if (matches(v.notes))
               (date: v.date, pinned: false, note: null, visit: v),
         ]..sort(
           (x, y) => x.pinned != y.pinned
               ? (x.pinned ? -1 : 1)
               : y.date.compareTo(x.date),
         );
-    String? projectOf(ProjectNote n) => b != null
-        ? null
-        : n.buildingId == null
-        ? 'Général'
-        : buildings[n.buildingId]?.name;
-
-    final searchField = all.length > _shown || query.isNotEmpty
-        ? AppSearchField(
-            controller: _search,
-            hint: 'Rechercher dans les notes',
-            onChanged: () => setState(() {}),
-          )
-        : null;
-    // Sur la page d'un projet, l'étude suit les notes : la liste reste courte.
-    final visible = b == null || _expanded || query.isNotEmpty
+    final visible = _expanded || query.isNotEmpty
         ? journal
         : journal.take(_shown).toList();
-    List<Widget> rows({required bool first}) => [
-      for (final (i, e) in visible.indexed)
-        if (e.note case final n?)
-          _JournalRow(
-            first: first && i == 0,
-            head: [
-              if (n.pinned) 'Épinglée',
-              n.kind == NoteKind.aFaire ? 'Fait' : n.kind.label,
-              Dates.long(n.doneDate ?? n.date),
-              ?projectOf(n),
-            ],
-            text: n.text,
-            files: n.files,
-            onTap: () => editNote(context, ref, n),
-          )
-        else if (e.visit case final v?)
-          _JournalRow(
-            first: first && i == 0,
-            head: ['Visite', Dates.long(v.date)],
-            text: v.notes,
-            onTap: () => editVisit(context, ref, opportunity!, visit: v),
-          ),
-    ];
-    final empty = AppHint(
-      query.isNotEmpty
-          ? 'Aucune note ne correspond.'
-          : b == null
-          ? 'Vos notes sur les projets, les secteurs, les agences '
-                'apparaîtront ici.'
-          : 'Impressions, échanges avec l’agence, idées de travaux ou de '
-                'découpage : tout ce que vous notez reste avec la piste.',
-    );
 
-    if (b != null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AppSection(
-            title: 'Notes',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _Composer(building: b),
-                const SizedBox(height: AppSpace.l),
-                if (searchField != null) ...[
-                  searchField,
-                  const SizedBox(height: AppSpace.m),
-                ],
-                for (final (i, n) in todos.indexed)
-                  TodoRow(note: n, first: i == 0),
-                ...rows(first: todos.isEmpty),
-                if (todos.isEmpty && journal.isEmpty) empty,
-                if (visible.length < journal.length)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      onPressed: () => setState(() => _expanded = true),
-                      child: Text('Voir les ${journal.length} notes'),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          SizedBox(height: context.sectionGap),
-          AppSection(
-            title: 'Visite',
-            action: opportunity == null
-                ? null
-                : TextButton.icon(
-                    onPressed: () => editVisit(context, ref, opportunity),
-                    icon: const Icon(AppIcons.visit),
-                    label: const Text('Ajouter une visite'),
-                  ),
-            child: _VisitSheetRow(building: b),
-          ),
-        ],
-      );
-    }
-
-    return PageContent(
-      top: AppSpace.l,
-      spacing: context.sectionGap,
-      maxWidth: AppTokens.formWidth,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Composer(),
-        ?searchField,
-        if (todos.isNotEmpty)
-          AppSection(
-            title: 'À faire',
-            child: Column(
-              children: [
-                for (final (i, n) in todos.indexed)
-                  TodoRow(note: n, first: i == 0, project: projectOf(n)),
-              ],
-            ),
-          ),
         AppSection(
-          title: 'Carnet',
-          child: journal.isEmpty
-              ? empty
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: rows(first: true),
+          title: 'Notes',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Composer(building: b),
+              const SizedBox(height: AppSpace.l),
+              if (all.length > _shown || query.isNotEmpty) ...[
+                AppSearchField(
+                  controller: _search,
+                  hint: 'Rechercher dans les notes',
+                  onChanged: () => setState(() {}),
                 ),
+                const SizedBox(height: AppSpace.m),
+              ],
+              for (final (i, n) in todos.indexed)
+                TodoRow(note: n, first: i == 0, place: place(n)),
+              for (final (i, e) in visible.indexed)
+                if (e.note case final n?)
+                  NoteRow(
+                    note: n,
+                    first: todos.isEmpty && i == 0,
+                    place: place(n),
+                  )
+                else if (e.visit case final v?)
+                  JournalRow(
+                    first: todos.isEmpty && i == 0,
+                    head: ['Visite', Dates.long(v.date)],
+                    text: v.notes,
+                    onTap: () =>
+                        editVisit(context, ref, opportunity!, visit: v),
+                  ),
+              if (todos.isEmpty && journal.isEmpty)
+                AppHint(
+                  query.isNotEmpty
+                      ? 'Aucune note ne correspond.'
+                      : 'Impressions, échanges avec l’agence, idées de travaux '
+                            'ou de découpage : tout ce que vous notez reste '
+                            'avec la piste.',
+                ),
+              if (visible.length < journal.length)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => setState(() => _expanded = true),
+                    child: Text('Voir les ${journal.length} notes'),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        SizedBox(height: context.sectionGap),
+        AppSection(
+          title: 'Visite',
+          action: opportunity == null
+              ? null
+              : TextButton.icon(
+                  onPressed: () => editVisit(context, ref, opportunity),
+                  icon: const Icon(AppIcons.visit),
+                  label: const Text('Ajouter une visite'),
+                ),
+          child: _VisitSheetRow(building: b),
         ),
       ],
     );
@@ -225,10 +167,10 @@ class _VisitSheetRow extends ConsumerWidget {
   );
 }
 
-/// Saisie rapide, toujours en haut du carnet.
+/// Saisie rapide, toujours en haut des notes.
 class _Composer extends ConsumerStatefulWidget {
-  const _Composer({this.building});
-  final Building? building;
+  const _Composer({required this.building});
+  final Building building;
 
   @override
   ConsumerState<_Composer> createState() => _ComposerState();
@@ -238,7 +180,6 @@ class _ComposerState extends ConsumerState<_Composer> {
   final _text = TextEditingController();
   NoteKind _kind = NoteKind.note;
   DateTime? _due;
-  String? _buildingId;
   List<NewNoteFile> _files = const [];
   bool _saving = false;
 
@@ -255,11 +196,11 @@ class _ComposerState extends ConsumerState<_Composer> {
     }
     setState(() => _saving = true);
     try {
-      await _saveNote(
+      await saveNote(
         ref,
         ProjectNote(
           id: const Uuid().v4(),
-          buildingId: widget.building?.id ?? _buildingId,
+          buildingId: widget.building.id,
           kind: _kind,
           text: _text.text.trim(),
           dueDate: _kind == NoteKind.aFaire ? _due : null,
@@ -305,22 +246,12 @@ class _ComposerState extends ConsumerState<_Composer> {
         },
         maxLines: 6,
       ),
-      if (widget.building == null || _kind == NoteKind.aFaire)
-        FieldRow(
-          children: [
-            if (widget.building == null)
-              _ProjectField(
-                value: _buildingId,
-                onChanged: (v) => setState(() => _buildingId = v),
-              ),
-            if (_kind == NoteKind.aFaire)
-              DateField(
-                label: 'Pour le',
-                value: _due,
-                clearable: true,
-                onChanged: (d) => setState(() => _due = d),
-              ),
-          ],
+      if (_kind == NoteKind.aFaire)
+        DateField(
+          label: 'Pour le',
+          value: _due,
+          clearable: true,
+          onChanged: (d) => setState(() => _due = d),
         ),
       if (_files.isNotEmpty) ...[
         NoteFiles(
@@ -333,8 +264,8 @@ class _ComposerState extends ConsumerState<_Composer> {
       ],
       Row(
         children: [
-          // Le bouton plein de la page est ailleurs (« Nouvelle piste »,
-          // étape suivante du projet) : un seul par écran.
+          // Le bouton plein de la page est l'étape suivante du projet : un
+          // seul par écran.
           OutlinedButton(
             onPressed: _saving ? null : _add,
             child: const Text('Ajouter'),
@@ -352,274 +283,6 @@ class _ComposerState extends ConsumerState<_Composer> {
       ),
     ],
   );
-}
-
-/// Projet d'une note, « Général » compris.
-class _ProjectField extends ConsumerWidget {
-  const _ProjectField({required this.value, required this.onChanged});
-  final String? value;
-  final ValueChanged<String?> onChanged;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final projects = ref.watch(projectBuildingsProvider);
-    final current = value == null
-        ? null
-        : ref.watch(buildingProvider(value!))?.name;
-    return AppDropdown<String?>(
-      label: 'Projet',
-      value: value,
-      items: {
-        null: 'Général',
-        // Projet acquis depuis : il reste proposé pour sa note.
-        value: ?current,
-        for (final p in projects) p.id: p.name,
-      },
-      onChanged: onChanged,
-    );
-  }
-}
-
-/// Une note ou une visite : nature et date, texte entier, pièces.
-class _JournalRow extends StatelessWidget {
-  const _JournalRow({
-    required this.first,
-    required this.head,
-    required this.text,
-    required this.onTap,
-    this.files = const [],
-  });
-  final bool first;
-  final List<String> head;
-  final String text;
-  final List<NoteFile> files;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => AppRow(
-    topLine: first,
-    onTap: onTap,
-    padding: const EdgeInsets.symmetric(
-      horizontal: AppSpace.s,
-      vertical: AppSpace.m,
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(head.join(' · '), style: context.text.bodySmall),
-        if (text.isNotEmpty) Text(text, style: context.text.bodyMedium),
-        if (files.isNotEmpty) ...[
-          const SizedBox(height: AppSpace.s),
-          NoteFiles(files: files),
-        ],
-      ],
-    ),
-  );
-}
-
-/// Une chose à faire : la cocher, l'ouvrir.
-class TodoRow extends ConsumerWidget {
-  const TodoRow({
-    super.key,
-    required this.note,
-    this.first = false,
-    this.project,
-  });
-  final ProjectNote note;
-  final bool first;
-
-  /// Nom du projet, si la liste en mélange plusieurs.
-  final String? project;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final n = note;
-    final late = n.isLateAt(DateTime.now());
-    return AppListRow(
-      first: first,
-      leading: IconButton(
-        tooltip: 'Marquer comme fait',
-        onPressed: () => ref
-            .read(projectNoteRepositoryProvider)
-            .save(n.withDone(DateUtils.dateOnly(DateTime.now()))),
-        icon: const Icon(AppIcons.todo),
-      ),
-      title: n.text.isEmpty ? n.kind.label : n.text,
-      subtitle: [
-        ?project,
-        if (n.dueDate != null)
-          '${late ? 'En retard : ' : 'Pour le '}${Dates.day(n.dueDate!)}',
-      ].join(' · '),
-      subtitleTone: late ? AppTone.bad : AppTone.neutral,
-      onTap: () => editNote(context, ref, n),
-    );
-  }
-}
-
-/// Enregistre les nouvelles pièces sur l'appareil, puis la note.
-Future<void> _saveNote(
-  WidgetRef ref,
-  ProjectNote note,
-  List<NewNoteFile> added,
-) async {
-  final store = ref.read(fileStoreProvider);
-  final notes = ref.read(projectNoteRepositoryProvider);
-  for (final f in added) {
-    await store.add(f.file.id, f.bytes);
-  }
-  await notes.save(note);
-}
-
-/// Modifie ou supprime une note, dans une fenêtre.
-Future<void> editNote(
-  BuildContext context,
-  WidgetRef ref,
-  ProjectNote note,
-) async {
-  final text = TextEditingController(text: note.text);
-  var kind = note.kind;
-  var date = note.date;
-  var due = note.dueDate;
-  var done = note.doneDate;
-  var pinned = note.pinned;
-  var buildingId = note.buildingId;
-  var files = note.files;
-  var added = const <NewNoteFile>[];
-  final result = await showDialog<String>(
-    context: context,
-    builder: (dialog) => StatefulBuilder(
-      builder: (dialog, setState) => AlertDialog(
-        title: const Text('Note'),
-        scrollable: true,
-        content: SizedBox(
-          width: AppSize.fieldRow,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              FieldRow(
-                children: [
-                  AppDropdown<NoteKind>(
-                    label: 'Nature',
-                    value: kind,
-                    items: {for (final k in NoteKind.values) k: k.label},
-                    onChanged: (v) => setState(() => kind = v ?? kind),
-                  ),
-                  _ProjectField(
-                    value: buildingId,
-                    onChanged: (v) => setState(() => buildingId = v),
-                  ),
-                ],
-              ),
-              AppTextField(controller: text, label: 'Texte', maxLines: 10),
-              FieldRow(
-                children: [
-                  DateField(
-                    label: 'Date',
-                    value: date,
-                    onChanged: (d) => setState(() => date = d ?? date),
-                  ),
-                  if (kind == NoteKind.aFaire)
-                    DateField(
-                      label: 'Pour le',
-                      value: due,
-                      clearable: true,
-                      onChanged: (d) => setState(() => due = d),
-                    ),
-                ],
-              ),
-              if (kind == NoteKind.aFaire)
-                AppCheck(
-                  title: 'Fait',
-                  value: done != null,
-                  onChanged: (v) => setState(
-                    () => done = v ? DateUtils.dateOnly(DateTime.now()) : null,
-                  ),
-                ),
-              AppCheck(
-                title: 'Épingler en haut du carnet',
-                value: pinned,
-                onChanged: (v) => setState(() => pinned = v),
-              ),
-              const SizedBox(height: AppSpace.s),
-              NoteFiles(
-                files: files,
-                added: added,
-                onRemove: (f) => setState(() {
-                  files = files.where((x) => x.id != f.id).toList();
-                  added = added.where((x) => x.file.id != f.id).toList();
-                }),
-              ),
-              const SizedBox(height: AppSpace.s),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  onPressed: () async {
-                    final f = await pickNoteFile(dialog);
-                    if (f != null && dialog.mounted) {
-                      setState(() => added = [...added, f]);
-                    }
-                  },
-                  icon: const Icon(AppIcons.photo),
-                  label: const Text('Photo ou PDF'),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, 'delete'),
-            child: const Text('Supprimer'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialog),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialog, 'save'),
-            child: const Text('Enregistrer'),
-          ),
-        ],
-      ),
-    ),
-  );
-  final body = text.text.trim();
-  text.dispose();
-  if (result == null || !context.mounted) return;
-  if (result == 'delete') {
-    final ok = await confirmDialog(
-      context,
-      title: 'Supprimer cette note ?',
-      message: 'Cette action est définitive.',
-      confirmLabel: 'Supprimer',
-      destructive: true,
-    );
-    if (ok) await ref.read(projectNoteRepositoryProvider).delete(note.id);
-    return;
-  }
-  try {
-    await _saveNote(
-      ref,
-      ProjectNote(
-        id: note.id,
-        buildingId: buildingId,
-        kind: kind,
-        text: body,
-        date: date,
-        dueDate: kind == NoteKind.aFaire ? due : null,
-        doneDate: kind == NoteKind.aFaire ? done : null,
-        pinned: pinned,
-        files: [...files, for (final f in added) f.file],
-        createdAt: note.createdAt,
-      ),
-      added,
-    );
-  } catch (e) {
-    if (context.mounted) {
-      showMessage(context, 'Enregistrement impossible : $e', error: true);
-    }
-  }
 }
 
 /// Ajoute ([visit] null), modifie ou supprime une visite de la piste.

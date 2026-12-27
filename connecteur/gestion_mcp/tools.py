@@ -22,6 +22,16 @@ from .store import Json, Store, StoreError
 
 PARIS = ZoneInfo("Europe/Paris")
 
+
+def _instant(value: Any) -> datetime | None:
+    """Horodatage de l'app : heure locale sans fuseau, ou heure universelle."""
+    try:
+        at = datetime.fromisoformat(str(value))
+    except ValueError:
+        return None
+    return at if at.tzinfo else at.replace(tzinfo=PARIS)
+
+
 # Étapes que Claude peut donner ; les suivantes ouvrent le suivi d'achat.
 EDITABLE_STATUS = ("repere", "visite", "analyse")
 
@@ -203,6 +213,11 @@ class Prospection:
         lead = self._lead(piste_id)
         building = lead.get("buildingId")
         notes = [n for n in self._store.all("note") if building and n.get("buildingId") == building]
+        if lead.get("status") == "acquis":
+            # Le bien est au patrimoine : les notes prises depuis relèvent de
+            # la gestion (locataires, travaux…), pas de la prospection.
+            limit = _instant(lead.get("statusChangedAt"))
+            notes = [n for n in notes if limit and (at := _instant(n.get("createdAt"))) and at <= limit]
         notes.sort(key=lambda n: str(n.get("date") or ""), reverse=True)
         sheet = (self._store.get("visite", building) if building else None) or {}
         lots = [b for b in self._store.all("bien") if building and b.get("buildingId") == building]
@@ -454,7 +469,7 @@ class Prospection:
         known = {
             (n.get("kind"), (n.get("text") or "").strip())
             for n in self._store.all("note")
-            if n.get("buildingId") == building
+            if n.get("buildingId") == building and not n.get("subjectType")
         }
         added = 0
         for n in notes:

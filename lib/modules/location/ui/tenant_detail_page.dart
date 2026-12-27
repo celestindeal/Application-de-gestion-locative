@@ -11,6 +11,8 @@ import '../lease_document/lease_document.dart';
 import '../location_providers.dart';
 import '../models/lease.dart';
 import '../models/rent_payment.dart';
+import '../../taches/models/project_note.dart';
+import '../../taches/ui/notes_section.dart';
 import '../receipts/payment_tile.dart';
 
 /// Fiche d'un locataire : coordonnées, logement(s) et baux (avec le
@@ -131,6 +133,7 @@ class TenantDetailPage extends ConsumerWidget {
                     ],
                   ),
                 ),
+                NotesSection(NoteTarget.of(NoteSubject.locataire, t.id)),
               ],
             ),
           ],

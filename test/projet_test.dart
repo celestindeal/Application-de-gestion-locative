@@ -8,7 +8,7 @@ import 'package:gestion_locative/modules/financement/models/loan.dart';
 import 'package:gestion_locative/modules/patrimoine/models/building.dart';
 import 'package:gestion_locative/modules/patrimoine/models/property.dart';
 import 'package:gestion_locative/modules/prospection/models/opportunity.dart';
-import 'package:gestion_locative/modules/prospection/models/project_note.dart';
+import 'package:gestion_locative/modules/taches/models/project_note.dart';
 import 'package:gestion_locative/modules/prospection/models/visit_sheet.dart';
 import 'package:gestion_locative/modules/prospection/models/simulation.dart';
 import 'package:gestion_locative/modules/prospection/project_service.dart';
@@ -303,6 +303,14 @@ void main() {
         ),
       );
       await store.notes.save(ProjectNote(id: 'n1', buildingId: id));
+      await store.notes.save(
+        ProjectNote(
+          id: 'n2',
+          buildingId: id,
+          subject: NoteSubject.chantier,
+          subjectId: 'w1',
+        ),
+      );
       await store.visitSheets.save(VisitSheet(id: id));
       final b = (await store.buildings.getById(id))!;
       await store.ensureAcquisition(b);

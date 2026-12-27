@@ -22,6 +22,8 @@ import '../logic/ledger_build.dart';
 import '../logic/ledger_reports.dart';
 import '../models/accounting_book.dart';
 import '../models/journal_entry.dart';
+import '../../taches/models/project_note.dart';
+import '../../taches/ui/note_dialog.dart';
 import 'entry_dialogs.dart';
 
 /// Entrée du module : la comptabilité de l'entité choisie, sinon leur liste.
@@ -167,6 +169,7 @@ class _LedgerPageState extends ConsumerState<LedgerPage> {
           'Comptes',
         ],
         actions: [
+          NoteAction(NoteTarget.of(NoteSubject.societe, company.id)),
           AppMenuButton<String>(
             items: [
               AppMenuItem(

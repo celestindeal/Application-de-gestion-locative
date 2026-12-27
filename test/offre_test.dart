@@ -10,7 +10,7 @@ import 'package:gestion_locative/modules/location/lease_document/doc_model.dart'
 import 'package:gestion_locative/modules/patrimoine/models/building.dart';
 import 'package:gestion_locative/modules/patrimoine/models/property.dart';
 import 'package:gestion_locative/modules/prospection/models/opportunity.dart';
-import 'package:gestion_locative/modules/prospection/models/project_note.dart';
+import 'package:gestion_locative/modules/taches/models/project_note.dart';
 import 'package:gestion_locative/modules/prospection/models/visit_sheet.dart';
 import 'package:gestion_locative/modules/prospection/models/purchase_offer.dart';
 import 'package:gestion_locative/modules/prospection/models/simulation.dart';

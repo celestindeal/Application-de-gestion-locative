@@ -5,6 +5,8 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/ui/ui.dart';
 import '../annuaire_providers.dart';
+import '../../taches/models/project_note.dart';
+import '../../taches/ui/notes_section.dart';
 import '../models/contact.dart';
 
 /// Création / modification d'un contact.
@@ -189,6 +191,12 @@ class _ContactFormPageState extends ConsumerState<ContactFormPage> {
                     label: 'Notes (tarifs, délais, chantiers réalisés…)',
                     maxLines: 4,
                   ),
+                  if (_isEdit) ...[
+                    const SizedBox(height: AppSpace.xl),
+                    NotesSection(
+                      NoteTarget.of(NoteSubject.contact, widget.contactId!),
+                    ),
+                  ],
                 ],
               ),
             ),

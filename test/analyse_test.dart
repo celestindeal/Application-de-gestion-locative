@@ -4,7 +4,7 @@ import 'package:gestion_locative/domain/finance/rentability.dart';
 import 'package:gestion_locative/modules/prospection/logic/comparison.dart';
 import 'package:gestion_locative/modules/prospection/logic/visit_catalog.dart';
 import 'package:gestion_locative/modules/prospection/models/opportunity.dart';
-import 'package:gestion_locative/modules/prospection/models/project_note.dart';
+import 'package:gestion_locative/modules/taches/models/project_note.dart';
 import 'package:gestion_locative/modules/prospection/models/simulation.dart';
 import 'package:gestion_locative/modules/prospection/models/visit_sheet.dart';
 import 'package:gestion_locative/modules/travaux/models/work_project.dart';

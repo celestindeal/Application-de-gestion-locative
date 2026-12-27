@@ -107,8 +107,17 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   emprunts, travaux, achat) sont masquées hors de sa fiche : lister via
   `activeSimulationsProvider`, `projectBuildingsProvider`,
   `abandonedBuildingIdsProvider` (`prospection_providers.dart`).
-- **Analyse d'un projet** : `ProjectNote` (carnet : note, appel, idée, à faire ;
-  photos et PDF dans `FileStore`), saisies sur la page de la piste (onglet
+- **Tâches et notes** (`lib/modules/taches/`, page `/taches`) : `ProjectNote`
+  (note, appel, idée, à faire ; photos et PDF dans `FileStore`) sert à toute
+  l'app. Ce qu'elle concerne = `NoteTarget` : `buildingId` seul (immeuble ou
+  piste), ou `subject` + `subjectId` (lot, chantier, locataire, emprunt,
+  société, contact), avec le `buildingId` de l'élément s'il en a un. Nouvelle
+  fiche : `NotesSection(target)`, ou `NoteAction(target)` dans l'en-tête ;
+  nouveau genre d'élément : `NoteSubject`, `notePlaceProvider` et la liste de
+  `note_dialog.dart`. L'onglet *À faire* mêle ces tâches et les suivis déduits
+  des données (`follow_up.dart`), jamais enregistrés. Tri et loyers en retard :
+  `logic/task_items.dart` (Dart pur, `test/taches_test.dart`).
+- **Analyse d'un projet** : notes saisies sur la page de la piste (onglet
   *Projet*, `NotesView(building:)`, à côté de l'étude), et `VisitSheet` (grille de visite, id =
   immeuble, points dans `prospection/logic/visit_catalog.dart`, clés stables).
   Un projet a plusieurs scénarios (`Simulation`) ; le retenu est

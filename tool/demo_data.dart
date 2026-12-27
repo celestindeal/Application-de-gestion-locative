@@ -25,7 +25,7 @@ import 'package:gestion_locative/modules/entities.dart';
 import 'package:gestion_locative/modules/patrimoine/models/building.dart';
 import 'package:gestion_locative/modules/patrimoine/models/property.dart';
 import 'package:gestion_locative/modules/prospection/models/opportunity.dart';
-import 'package:gestion_locative/modules/prospection/models/project_note.dart';
+import 'package:gestion_locative/modules/taches/models/project_note.dart';
 import 'package:gestion_locative/modules/prospection/models/search_mandate.dart';
 import 'package:gestion_locative/modules/prospection/models/simulation.dart';
 import 'package:gestion_locative/modules/prospection/models/visit_sheet.dart';
@@ -471,6 +471,57 @@ Future<void> seedDemoData(ProviderContainer container, {DateTime? now}) async {
       id: 'note-generale',
       date: day(-15),
       text: 'Secteur Bellevue : les T2 se louent en quelques jours.',
+    ),
+    // Notes et tâches des autres fiches (onglet Tâches et notes).
+    ProjectNote(
+      id: 'tache-immeuble',
+      buildingId: 'lilas',
+      kind: NoteKind.aFaire,
+      text: 'Demander le relevé des compteurs communs au syndic',
+      dueDate: day(20),
+    ),
+    ProjectNote(
+      id: 'tache-chantier',
+      buildingId: 'lilas',
+      subject: NoteSubject.chantier,
+      subjectId: 'chantier',
+      kind: NoteKind.aFaire,
+      text: 'Choisir la couleur de la cage d’escalier',
+      dueDate: day(3),
+    ),
+    ProjectNote(
+      id: 'tache-locataire',
+      subject: NoteSubject.locataire,
+      subjectId: 'Lopes',
+      kind: NoteKind.aFaire,
+      text: 'Réclamer l’attestation d’assurance habitation',
+    ),
+    ProjectNote(
+      id: 'tache-faite',
+      buildingId: 'lilas',
+      subject: NoteSubject.lot,
+      subjectId: '1a',
+      kind: NoteKind.aFaire,
+      date: day(-8),
+      doneDate: day(-2),
+      text: 'Faire réparer la fenêtre de la cuisine',
+    ),
+    ProjectNote(
+      id: 'note-lot',
+      buildingId: 'lilas',
+      subject: NoteSubject.lot,
+      subjectId: '1a',
+      date: day(-4),
+      text: 'Chaudière révisée. Joint de douche à surveiller.',
+    ),
+    ProjectNote(
+      id: 'note-pret',
+      buildingId: 'lilas',
+      subject: NoteSubject.emprunt,
+      subjectId: 'pret',
+      kind: NoteKind.appel,
+      date: day(-11),
+      text: 'La banque accepte de revoir l’assurance à la date anniversaire.',
     ),
     VisitSheet(
       id: 'projet-gare',
