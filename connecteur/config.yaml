@@ -1,12 +1,13 @@
 # Module Home Assistant : connecteur MCP « Gestion locative » pour claude.ai.
-# Permet à Claude de lire et compléter la prospection de l'app. Séparé du
+# Permet à Claude de lire et compléter la prospection, les travaux, les tâches
+# et l'annuaire de l'app. Séparé du
 # serveur de données (serveur/) : l'installer, l'arrêter ou le mettre à jour ne
 # touche pas aux bases. Il lui faut son propre nom Tailscale, car claude.ai
 # n'accepte que le port 443 : https://<nom_tailscale>.<réseau>.ts.net
 name: Gestion locative (connecteur Claude)
-version: "1.0.1"
+version: "1.1.0"
 slug: gestion_locative_claude
-description: Connecteur MCP pour Claude — pistes, notes, visites et scénarios de l'app de gestion locative.
+description: Connecteur MCP pour Claude — prospection, travaux, tâches et annuaire de l'app de gestion locative.
 url: https://github.com/celestindeal/Application-de-gestion-locative/tree/test/connecteur
 arch:
   - aarch64

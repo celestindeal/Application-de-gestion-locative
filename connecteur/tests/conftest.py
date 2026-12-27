@@ -11,7 +11,7 @@ import pytest
 
 from gestion_mcp.config import Base
 from gestion_mcp.store import Store
-from gestion_mcp.tools import Prospection
+from gestion_mcp.suivi import Suivi
 
 KEY = "cle-de-synchro-de-test-123"
 TOKEN = "t" * 43
@@ -44,8 +44,16 @@ class FakePocketBase:
             self.down_after -= 1
         if request.method == "GET" and not path:
             # Une règle de liste non respectée donne une liste vide.
-            type_ = re.search(r'type="(\w+)"', request.url.params["filter"])[1]
             page, size = int(request.url.params["page"]), int(request.url.params["perPage"])
+            if cited := re.search(r'^data~"([0-9a-f-]{36})" && supprime=false', request.url.params["filter"]):
+                assert request.url.params["fields"] == "type,uid"  # jamais le contenu
+                found = [
+                    {"type": r["type"], "uid": r["uid"]}
+                    for r in self.records.values()
+                    if ok and not r["supprime"] and cited[1] in json.dumps(r["data"])
+                ]
+                return httpx.Response(200, json={"items": found[(page - 1) * size : page * size]})
+            type_ = re.search(r'type="(\w+)"', request.url.params["filter"])[1]
             found = [r for r in self.records.values() if ok and r["type"] == type_ and not r["supprime"]]
             return httpx.Response(200, json={"items": found[(page - 1) * size : page * size]})
         if request.method == "GET":
@@ -83,7 +91,7 @@ def store(pb, base):
 
 @pytest.fixture
 def tools(store):
-    ids = (f"{n:08x}-0000-4000-8000-000000000000" for n in itertools.count(1))
-    return Prospection(
+    ids = (f"{n:08x}-0000-8000-8000-000000000000" for n in itertools.count(1))
+    return Suivi(
         store, "https://app.test/", now=lambda: datetime(2026, 12, 27, 10, 30), new_id=lambda: next(ids)
     )

@@ -1,8 +1,8 @@
-"""Les outils, sans le protocole : lecture et écriture de la prospection.
+"""Les outils, sans le protocole : lecture et écriture de la prospection
+(travaux, tâches, annuaire et suppression : suivi.py).
 
 Garanties (testées dans tests/) :
-- prospection seulement : ni locataires, ni baux, ni dépenses, ni comptabilité ;
-- aucune suppression ;
+- ni locataires, ni baux, ni dépenses, ni comptabilité ;
 - une valeur déjà saisie n'est remplacée que si `remplacer` est demandé ;
 - offre, compromis, achat et abandon se décident dans l'application.
 """
@@ -34,6 +34,9 @@ def _instant(value: Any) -> datetime | None:
 
 # Étapes que Claude peut donner ; les suivantes ouvrent le suivi d'achat.
 EDITABLE_STATUS = ("repere", "visite", "analyse")
+
+# Notes de gestion que Claude ne lit pas : location, emprunts, sociétés.
+HIDDEN_SUBJECTS = ("locataire", "emprunt", "societe")
 
 # Nom de l'outil -> (clé dans l'app, montant en euros ?)
 LEAD_FIELDS: dict[str, tuple[str, bool]] = {
@@ -139,8 +142,18 @@ def _encode(fields: dict[str, tuple[str, bool]], values: Json) -> Json:
         key, money = fields[name]
         if isinstance(value, str):
             value = value.strip()
+        elif isinstance(value, date):
+            value = value.isoformat()
         out[key] = cents(value) if money else value
     return out
+
+
+def uid_of(value: str, name: str) -> str:
+    """Identifiant reçu de Claude, contrôlé avant de servir dans une requête."""
+    try:
+        return str(uuid.UUID(value))
+    except (ValueError, AttributeError):
+        raise StoreError(f"{name} invalide : utiliser celui donné par les outils de lecture.") from None
 
 
 class Prospection:
@@ -149,7 +162,7 @@ class Prospection:
         store: Store,
         app_url: str = "",
         now: Callable[[], datetime] = lambda: datetime.now(PARIS),
-        new_id: Callable[[], str] = lambda: str(uuid.uuid4()),
+        new_id: Callable[[], str] = model.new_id,
     ):
         self._store = store
         self._app_url = app_url
@@ -163,11 +176,7 @@ class Prospection:
         return self._now().replace(tzinfo=None).isoformat(timespec="milliseconds")
 
     def _lead(self, lead_id: str) -> Json:
-        try:
-            lead_id = str(uuid.UUID(lead_id))
-        except ValueError:
-            raise StoreError("piste_id invalide : utiliser celui donné par list_leads.") from None
-        lead = self._store.get("piste", lead_id)
+        lead = self._store.get("piste", uid_of(lead_id, "piste_id"))
         if lead is None:
             raise StoreError("Piste introuvable : voir list_leads.")
         return lead
@@ -213,6 +222,7 @@ class Prospection:
         lead = self._lead(piste_id)
         building = lead.get("buildingId")
         notes = [n for n in self._store.all("note") if building and n.get("buildingId") == building]
+        notes = [n for n in notes if n.get("subjectType") not in HIDDEN_SUBJECTS]
         if lead.get("status") == "acquis":
             # Le bien est au patrimoine : les notes prises depuis relèvent de
             # la gestion (locataires, travaux…), pas de la prospection.
@@ -250,6 +260,7 @@ class Prospection:
     @staticmethod
     def _show_note(note: Json) -> Json:
         return {
+            "note_id": note["id"],
             "type": note.get("kind"),
             "date": note.get("date"),
             "texte": note.get("text"),
@@ -458,9 +469,40 @@ class Prospection:
 
     # -- Carnet ------------------------------------------------------------
 
-    def add_notes(self, notes: list[Json], piste_id: str | None = None) -> Json:
+    def _building(self, immeuble_id: str) -> Json:
+        """Immeuble du patrimoine, seulement pour y rattacher un élément."""
+        building = self._store.get("immeuble", uid_of(immeuble_id, "immeuble_id"))
+        if building is None or building.get("status") in ("prospection", "acquisition"):
+            raise StoreError("Immeuble introuvable au patrimoine : voir list_works (pour un projet : piste_id).")
+        return building
+
+    def add_notes(
+        self,
+        notes: list[Json],
+        piste_id: str | None = None,
+        immeuble_id: str | None = None,
+        chantier_id: str | None = None,
+        contact_id: str | None = None,
+    ) -> Json:
+        if sum(map(bool, (piste_id, immeuble_id, chantier_id, contact_id))) > 1:
+            raise StoreError("Une note concerne un seul élément : donner un seul identifiant.")
         lead = self._writable_lead(piste_id) if piste_id else None
-        building = lead["buildingId"] if lead else None
+        # Mêmes clés que NoteTarget dans l'app.
+        target: Json = {"buildingId": None, "subjectType": None, "subjectId": None}
+        if lead:
+            target["buildingId"] = lead["buildingId"]
+        elif immeuble_id:
+            target["buildingId"] = self._building(immeuble_id)["id"]
+        elif chantier_id:
+            work = self._store.get("chantier", uid_of(chantier_id, "chantier_id"))
+            if work is None:
+                raise StoreError("Chantier introuvable : voir list_works.")
+            target = {"buildingId": work["buildingId"], "subjectType": "chantier", "subjectId": work["id"]}
+        elif contact_id:
+            contact = self._store.get("contact", uid_of(contact_id, "contact_id"))
+            if contact is None:
+                raise StoreError("Contact introuvable : voir list_contacts.")
+            target |= {"subjectType": "contact", "subjectId": contact["id"]}
         for n in notes:
             if not n["texte"].strip():
                 raise StoreError("Une note est vide : rien n'a été enregistré.")
@@ -469,7 +511,7 @@ class Prospection:
         known = {
             (n.get("kind"), (n.get("text") or "").strip())
             for n in self._store.all("note")
-            if n.get("buildingId") == building and not n.get("subjectType")
+            if all(n.get(k) == v for k, v in target.items())
         }
         added = 0
         for n in notes:
@@ -482,7 +524,7 @@ class Prospection:
             note = {
                 **model.blank("note"),
                 "id": self._new_id(),
-                "buildingId": building,
+                **target,
                 "kind": kind,
                 "text": text,
                 "date": day.isoformat(),

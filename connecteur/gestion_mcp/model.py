@@ -22,6 +22,10 @@ DOCUMENT_STATES: dict[str, str] = MODEL["etats_document"]
 VISIT_POINTS: dict[str, dict[str, str]] = {p["cle"]: p for p in MODEL["points_visite"]}
 DOCUMENTS: dict[str, str] = MODEL["documents"]
 MAX_LOTS: int = MODEL["lots_max"]
+WORK_STATUS: dict[str, str] = MODEL["etapes_chantier"]
+QUOTE_STATUS: dict[str, str] = MODEL["statuts_devis"]
+CONTACT_ROLES: dict[str, str] = MODEL["roles_contact"]
+TYPE_LABELS: dict[str, str] = MODEL["libelles"]
 
 _NS = "gestion-locative:projet"
 
@@ -29,6 +33,22 @@ _NS = "gestion-locative:projet"
 def blank(type_: str) -> dict[str, Any]:
     """Élément vide, avec toutes les clés et valeurs par défaut de l'app."""
     return copy.deepcopy(MODEL["modeles"][type_])
+
+
+# Marque de ce que Claude a créé : un identifiant UUID de version 8. L'app
+# n'en fabrique jamais (elle utilise 4 et 5) et un identifiant ne change pas,
+# alors que le champ « appareil » est réécrit à chaque modification.
+def new_id() -> str:
+    bits = uuid.uuid4().int & ~(0xF << 76) | (8 << 76)
+    return str(uuid.UUID(int=bits))
+
+
+def created_here(uid: str) -> bool:
+    try:
+        parsed = uuid.UUID(uid)
+    except ValueError:
+        return False
+    return parsed.variant == uuid.RFC_4122 and parsed.version == 8
 
 
 # Mêmes identifiants que l'app (project_service.dart) : si elle complète le

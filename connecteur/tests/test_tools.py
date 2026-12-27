@@ -51,6 +51,30 @@ def journey(tools):
     return lead_id
 
 
+def works_journey(tools, lead_id):
+    """Un artisan, un chantier chiffré sur la piste, un devis et des notes."""
+    contact = tools.save_contact(
+        {"nom": "Paul Exemple", "entreprise": "Exemple Élec", "role": "artisan", "corps_metier": "électricité"}
+    )["contact_id"]
+    work = tools.save_work(
+        {"nom": "Rénovation T2", "imprevus_pct": 10, "debut": date(2027, 3, 1)}, piste_id=lead_id
+    )["chantier_id"]
+    items = tools.save_work_items(
+        work,
+        [
+            {"nom": "Peinture", "quantite": 62.5, "unite": "m²", "prix_unitaire": 28.35},
+            {"nom": "Électricité", "corps_metier": "Électricité", "contact_id": contact, "budget": 4200},
+        ],
+    )["postes"]
+    tools.save_quote(
+        work,
+        {"libelle": "Devis électricité", "montant": 3980.5, "contact_id": contact, "poste_id": items[1]["poste_id"]},
+    )
+    tools.add_notes([{"texte": "Relancer le devis", "type": "aFaire"}], chantier_id=work)
+    tools.add_notes([{"texte": "Répond vite"}], contact_id=contact)
+    return work, contact
+
+
 def test_model_is_consistent():
     for fields, type_, sub in ((LEAD_FIELDS, "piste", None), (INPUT_FIELDS, "simulation", "inputs")):
         keys = model.blank(type_)
@@ -66,7 +90,7 @@ def test_samples_for_the_app(tools, pb):
     """Les éléments écrits, relus par l'app dans test/connecteur_test.dart.
 
     À régénérer avec CONNECTOR_SAMPLES=write après un changement voulu."""
-    journey(tools)
+    works_journey(tools, journey(tools))
     fields = ("id", "type", "uid", "data")
     samples = [{k: r[k] for k in fields} for r in pb.records.values()]
     path = Path(__file__).parent / "exemples.json"
@@ -240,15 +264,15 @@ def test_scenarios(tools, pb):
 
 
 def test_only_prospecting_is_reachable(store, pb):
-    for type_ in ("locataire", "bail", "paiement", "ecriture", "depense", "parametres", "fichier"):
+    for type_ in ("locataire", "bail", "paiement", "ecriture", "depense", "parametres", "fichier", "emprunt", "societe", "charge", "comptabilite"):
         for call in (lambda: store.all(type_), lambda: store.get(type_, "x"), lambda: store.create(type_, {"id": "x"})):
             with pytest.raises(StoreError, match="prospection"):
                 call()
     assert pb.requests == []
 
 
-def test_never_deletes(tools, pb):
-    journey(tools)
+def test_writing_never_deletes(tools, pb):
+    works_journey(tools, journey(tools))
     assert {r.method for r in pb.requests} == {"GET", "POST", "PATCH"}
     assert not any(r["supprime"] for r in pb.records.values())
 

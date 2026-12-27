@@ -86,8 +86,12 @@ def test_each_token_reaches_only_its_base(two_bases, caplog):
         listed = (await rpc(client, "tools/list", {}))["tools"]
         assert [t["name"] for t in listed] == [
             "list_leads", "get_lead", "create_lead", "update_lead", "add_notes", "fill_visit_sheet", "save_scenario",
+            "list_notes", "update_note", "list_works", "get_work", "save_work", "save_work_items", "save_quote",
+            "list_contacts", "save_contact", "delete_item",
         ]
-        assert [t["name"] for t in listed if t["annotations"]["readOnlyHint"]] == ["list_leads", "get_lead"]
+        assert [t["name"] for t in listed if t["annotations"]["readOnlyHint"]] == [
+            "list_leads", "get_lead", "list_notes", "list_works", "get_work", "list_contacts",
+        ]
 
         out, error = await call(client, "create_lead", {"champs": {"titre": "Bien confidentiel", "prix_affiche": 90000}})
         assert not error and "/test/#/prospection/projets/" in out["lien"]
@@ -129,6 +133,17 @@ def test_bad_arguments_write_nothing(two_bases):
             _, error = await call(client, name, {"piste_id": out["piste_id"], **args})
             assert error, name
         assert len(test.records) == count
+        for name, args in (
+            ("delete_item", {"genre": "immeuble", "element_id": out["piste_id"]}),
+            ("delete_item", {"genre": "depense", "element_id": out["piste_id"]}),
+            ("save_work", {"champs": {"nom": "x", "immeuble": "y"}, "piste_id": out["piste_id"]}),
+            ("save_contact", {"champs": {"nom": "x", "role": "locataire"}}),
+        ):
+            _, error = await call(client, name, args)
+            assert error, name
+        assert len(test.records) == count and not any(r["supprime"] for r in test.records.values())
+        done, error = await call(client, "delete_item", {"genre": "piste", "element_id": out["piste_id"]})
+        assert not error and done["supprime"] and all(r["supprime"] for r in test.records.values())
 
     with_server(app, scenario)
 

@@ -2,9 +2,11 @@
 
 Mêmes règles que l'app (lib/data/sync/sync_remote.dart) : un enregistrement
 par élément, la modification la plus récente gagne (champ t). En plus :
-- seuls les types de la prospection sont accessibles, tout autre est refusé
-  ici, avant même d'interroger le serveur ;
-- aucune suppression n'existe dans ce programme ;
+- seuls les types de la prospection, des travaux, des notes et de l'annuaire
+  sont accessibles, tout autre est refusé ici, avant même d'interroger le
+  serveur ;
+- supprimer, c'est marquer « supprime », comme l'app, et seulement ce que
+  Claude a créé (contrôlé dans suivi.py) ;
 - une modification repart toujours de ce que le serveur contient, pour garder
   les champs que ce connecteur ne connaît pas.
 """
@@ -64,7 +66,7 @@ class Store:
     @staticmethod
     def _check_type(type_: str) -> None:
         if type_ not in TYPES:
-            raise StoreError("Ce connecteur n'a accès qu'à la prospection.")
+            raise StoreError("Ce connecteur n'a accès qu'à la prospection, aux travaux, aux tâches et à l'annuaire.")
 
     def all(self, type_: str) -> list[Json]:
         """Tous les éléments non supprimés d'un type."""
@@ -90,7 +92,7 @@ class Store:
                 return out
             page += 1
 
-    def _record(self, type_: str, uid: str) -> Json | None:
+    def record(self, type_: str, uid: str) -> Json | None:
         self._check_type(type_)
         r = self._call("GET", f"/{remote_id(type_, uid)}")
         if r.status_code == 404:
@@ -103,7 +105,7 @@ class Store:
         return record
 
     def get(self, type_: str, uid: str) -> Json | None:
-        record = self._record(type_, uid)
+        record = self.record(type_, uid)
         if record is None or record.get("supprime"):
             return None
         return record.get("data")
@@ -124,24 +126,60 @@ class Store:
         r = self._call("POST", json=body)
         if r.status_code == 200:
             return True
-        if self._record(type_, uid) is not None:
+        if self.record(type_, uid) is not None:
             return False
         raise StoreError(f"Enregistrement refusé par le serveur de données ({r.status_code}).")
 
     def update(self, type_: str, uid: str, change: Callable[[Json], Json]) -> Json:
         """Modifie un élément : `change` reçoit une copie de la version du
         serveur et renvoie la nouvelle."""
-        record = self._record(type_, uid)
+        record = self.record(type_, uid)
         if record is None or record.get("supprime"):
             raise StoreError("Élément introuvable : il a peut-être été supprimé dans l'application.")
         data = change(dict(record["data"]))
         if data == record["data"]:
             return data
+        self._replace(record, data)
+        return data
+
+    def delete(self, type_: str, uid: str) -> None:
+        """Marque un élément « supprimé », comme l'app : les autres appareils
+        l'effacent chez eux."""
+        record = self.record(type_, uid)
+        if record is not None and not record.get("supprime"):
+            self._replace(record, None)
+
+    def references(self, uid: str) -> list[tuple[str, str]]:
+        """Les éléments, de tous les types, qui citent cet identifiant (dont
+        lui-même) : type et identifiant seulement, jamais leur contenu."""
+        out: list[tuple[str, str]] = []
+        page = 1
+        while True:
+            r = self._call(
+                "GET",
+                params={
+                    "filter": f'data~"{uid}" && supprime=false && type!="fichier"',
+                    "fields": "type,uid",
+                    "sort": "created,id",
+                    "perPage": _PER_PAGE,
+                    "page": page,
+                    "skipTotal": 1,
+                },
+            )
+            if r.status_code != 200:
+                raise StoreError(f"Lecture refusée par le serveur de données ({r.status_code}).")
+            items = r.json().get("items") or []
+            out += [(i["type"], i["uid"]) for i in items]
+            if len(items) < _PER_PAGE:
+                return out
+            page += 1
+
+    def _replace(self, record: Json, data: Json | None) -> None:
         body = {
-            "type": type_,
-            "uid": uid,
+            "type": record["type"],
+            "uid": record["uid"],
             "data": data,
-            "supprime": False,
+            "supprime": data is None,
             # Toujours après la version remplacée, même si l'horloge de
             # l'appareil qui l'a écrite avance.
             "t": max(self._clock_ms(), int(record["t"]) + 1),
@@ -149,7 +187,6 @@ class Store:
         }
         r = self._call("PATCH", f"/{record['id']}", json=body)
         if r.status_code == 404:
-            raise StoreError("Modifié au même moment dans l'application : relire la piste, puis réessayer.")
+            raise StoreError("Modifié au même moment dans l'application : relire l'élément, puis réessayer.")
         if r.status_code != 200:
             raise StoreError(f"Enregistrement refusé par le serveur de données ({r.status_code}).")
-        return data

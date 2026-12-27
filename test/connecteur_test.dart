@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gestion_locative/data/sync/sync_queue.dart';
 import 'package:gestion_locative/domain/finance/rentability.dart';
+import 'package:gestion_locative/modules/annuaire/models/contact.dart';
 import 'package:gestion_locative/modules/entities.dart';
 import 'package:gestion_locative/modules/patrimoine/models/building.dart';
 import 'package:gestion_locative/modules/patrimoine/models/property.dart';
@@ -13,6 +14,10 @@ import 'package:gestion_locative/modules/taches/models/project_note.dart';
 import 'package:gestion_locative/modules/prospection/models/simulation.dart';
 import 'package:gestion_locative/modules/prospection/models/visit_sheet.dart';
 import 'package:gestion_locative/modules/prospection/project_service.dart';
+import 'package:gestion_locative/modules/travaux/models/work_expense.dart';
+import 'package:gestion_locative/modules/travaux/models/work_project.dart';
+import 'package:gestion_locative/modules/travaux/models/work_task.dart';
+import 'package:uuid/uuid.dart';
 
 // Le connecteur Claude (connecteur/, en Python) écrit directement des éléments
 // au format de l'app. Ces tests garantissent que les deux restent d'accord.
@@ -32,6 +37,10 @@ Map<String, Object?> _model() {
         simulationType,
         projectNoteType,
         visitSheetType,
+        workProjectType,
+        workTaskType,
+        workExpenseType,
+        contactType,
       ])
         t.sync.code: t.sync.prefix,
     },
@@ -53,6 +62,26 @@ Map<String, Object?> _model() {
       ).toJson(),
       'note': ProjectNote(id: '', createdAt: at).toJson(),
       'visite': VisitSheet(id: '', updatedAt: at).toJson(),
+      'chantier': WorkProject(
+        id: '',
+        buildingId: '',
+        name: '',
+        createdAt: at,
+      ).toJson(),
+      'tache': WorkTask(
+        id: '',
+        projectId: '',
+        name: '',
+        createdAt: at,
+      ).toJson(),
+      'devis_facture': WorkExpense(
+        id: '',
+        projectId: '',
+        label: '',
+        date: at,
+        createdAt: at,
+      ).toJson(),
+      'contact': Contact(id: '', name: '', createdAt: at).toJson(),
     },
     'etapes': {for (final s in OpportunityStatus.values) s.name: s.label},
     'regimes': {for (final r in TaxRegime.values) r.name: r.label},
@@ -71,6 +100,15 @@ Map<String, Object?> _model() {
     ],
     'documents': {for (final (key, label) in visitDocuments) key: label},
     'lots_max': maxSeededLots,
+    'etapes_chantier': {
+      for (final s in WorkProjectStatus.values) s.name: s.label,
+    },
+    'statuts_devis': {
+      for (final s in ExpenseStatus.of(ExpenseKind.devis)) s.name: s.label,
+    },
+    'roles_contact': {for (final r in ContactRole.values) r.name: r.label},
+    // Pour dire ce qui empêche une suppression.
+    'libelles': {for (final t in allEntityTypes) t.sync.code: t.label},
   };
 }
 
@@ -103,6 +141,10 @@ void main() {
         'note',
         'visite',
         'simulation',
+        'chantier',
+        'tache',
+        'devis_facture',
+        'contact',
       });
       for (final r in records) {
         final type = allEntityTypes.firstWhere((t) => t.sync.code == r['type']);
@@ -112,6 +154,30 @@ void main() {
         expect(r['uid'], entity.id);
         expect(r['id'], remoteId(type.sync, entity.id));
         expect(SyncType.fromCode(r['type']), type.sync);
+      }
+    });
+
+    test('la marque « créé par Claude » ne vient jamais de l’app', () {
+      // connecteur/gestion_mcp/model.py : UUID de version 8.
+      String version(String id) => id[14];
+      for (final r in records) {
+        final type = r['type'];
+        final made = !{'immeuble', 'bien', 'visite'}.contains(type);
+        expect(version(r['uid'] as String), made ? '8' : '5', reason: '$type');
+      }
+      expect(version(const Uuid().v4()), '4');
+      expect(version(buildingIdForOpportunity('x')), '5');
+    });
+
+    test('un poste mesuré vaut quantité × prix, comme dans l’app', () {
+      for (final r in records.where((r) => r['type'] == 'tache')) {
+        final t = WorkTask.fromJson((r['data'] as Map).cast());
+        if (t.isMeasured) {
+          expect(
+            t.budgetCents,
+            WorkTask.measuredCents(t.quantity, t.unitPriceCents),
+          );
+        }
       }
     });
 

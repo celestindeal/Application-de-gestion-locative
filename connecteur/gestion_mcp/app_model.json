@@ -5,7 +5,11 @@
     "piste": "0d",
     "simulation": "0e",
     "note": "1a",
-    "visite": "1b"
+    "visite": "1b",
+    "chantier": "0i",
+    "tache": "0j",
+    "devis_facture": "0k",
+    "contact": "0h"
   },
   "modeles": {
     "immeuble": {
@@ -166,6 +170,64 @@
       "answers": {},
       "documents": {},
       "updatedAt": "2000-01-01T00:00:00.000"
+    },
+    "chantier": {
+      "id": "",
+      "buildingId": "",
+      "propertyId": null,
+      "name": "",
+      "status": "preparation",
+      "budgetCents": null,
+      "contingencyPct": 0.0,
+      "startDate": null,
+      "endDate": null,
+      "description": "",
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "tache": {
+      "id": "",
+      "projectId": "",
+      "name": "",
+      "trade": "",
+      "contactId": null,
+      "startDate": null,
+      "endDate": null,
+      "progress": 0,
+      "budgetCents": null,
+      "quantity": null,
+      "unit": "",
+      "unitPriceCents": null,
+      "notes": "",
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "devis_facture": {
+      "id": "",
+      "projectId": "",
+      "label": "",
+      "kind": "devis",
+      "status": "enAttente",
+      "taskId": null,
+      "contactId": null,
+      "amountCents": 0,
+      "date": "2000-01-01",
+      "dueDate": null,
+      "reference": "",
+      "quoteId": null,
+      "notes": "",
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "contact": {
+      "id": "",
+      "name": "",
+      "company": "",
+      "role": "artisan",
+      "trades": "",
+      "phone": "",
+      "email": "",
+      "address": "",
+      "rating": 0,
+      "notes": "",
+      "createdAt": "2000-01-01T00:00:00.000"
     }
   },
   "etapes": {
@@ -371,5 +433,64 @@
     "assainissement": "Contrôle de l’assainissement",
     "plans": "Plans et surfaces"
   },
-  "lots_max": 30
+  "lots_max": 30,
+  "etapes_chantier": {
+    "preparation": "En préparation",
+    "consultation": "Consultation des artisans",
+    "enCours": "En cours",
+    "termine": "Terminé"
+  },
+  "statuts_devis": {
+    "enAttente": "En attente",
+    "accepte": "Accepté",
+    "refuse": "Refusé"
+  },
+  "roles_contact": {
+    "artisan": "Artisan",
+    "architecte": "Architecte / maître d'œuvre",
+    "agent": "Agent immobilier",
+    "vendeur": "Vendeur",
+    "notaire": "Notaire",
+    "banque": "Banque",
+    "courtier": "Courtier",
+    "assureur": "Assureur",
+    "diagnostiqueur": "Diagnostiqueur",
+    "syndic": "Syndic",
+    "comptable": "Expert-comptable",
+    "gestionnaire": "Gestionnaire",
+    "autre": "Autre"
+  },
+  "libelles": {
+    "societe": "Sociétés",
+    "immeuble": "Immeubles",
+    "bien": "Lots",
+    "locataire": "Locataires",
+    "bail": "Baux",
+    "paiement": "Paiements",
+    "recherche": "Recherches",
+    "piste": "Pistes",
+    "simulation": "Simulations",
+    "emprunt": "Emprunts",
+    "acquisition": "Acquisitions",
+    "contact": "Contacts",
+    "chantier": "Chantiers",
+    "tache": "Tâches de chantier",
+    "devis_facture": "Devis et factures",
+    "charge": "Charges",
+    "depense": "Dépenses",
+    "justificatif": "Justificatifs",
+    "modele_recurrent": "Dépenses récurrentes",
+    "alerte_justifiee": "Alertes justifiées",
+    "comptabilite": "Comptabilités",
+    "ecriture": "Écritures validées",
+    "brouillard": "Écritures manuelles au brouillard",
+    "operation_pret": "Échéances et déblocages",
+    "immobilisation": "Immobilisations",
+    "exercice": "Clôtures",
+    "ligne_releve": "Lignes de relevé",
+    "liste_controle": "Listes de contrôle",
+    "etat_des_lieux": "États des lieux",
+    "note": "Notes et tâches",
+    "visite": "Grilles de visite"
+  }
 }

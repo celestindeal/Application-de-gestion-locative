@@ -1,6 +1,7 @@
 # Connecteur Claude : écrire dans l'app depuis Claude
 
-Un projet Claude peut créer des pistes et les compléter directement dans l'app.
+Un projet Claude peut lire et compléter directement dans l'app la prospection,
+les travaux, les tâches et l'annuaire.
 Le connecteur est un conteneur à part (`connecteur/`), sur la même
 Raspberry Pi que le serveur de données : l'installer, l'arrêter ou le mettre à
 jour ne touche ni aux bases ni à l'app.
@@ -29,12 +30,37 @@ Claude (serveurs d'Anthropic) ──HTTPS 443──▶ Tailscale Funnel
 | `add_notes` | notes, appels, idées, choses à faire |
 | `fill_visit_sheet` | grille de visite et documents à demander |
 | `save_scenario` | hypothèses d'un scénario ; l'app calcule la rentabilité |
+| `list_notes`, `update_note` | tâches et notes de toute l'app ; marquer une tâche faite |
+| `list_works`, `get_work` | chantiers, postes et devis |
+| `save_work`, `save_work_items`, `save_quote` | chantier, postes chiffrés, devis reçus |
+| `list_contacts`, `save_contact` | annuaire ; refuse les doublons |
+| `delete_item` | supprimer ce que Claude a créé, et rien d'autre |
 
-Il ne peut pas : supprimer, joindre une photo ou un PDF, passer une piste à
-Offre, Compromis, Acquis ou Abandonné, modifier un bien acquis, ni lire ou
-écrire autre chose que la prospection. Une information déjà saisie n'est
-remplacée que si Claude le demande explicitement (`remplacer`), ce que ses
-consignes lui interdisent de faire sans votre accord.
+Il ne peut pas : joindre une photo ou un PDF, passer une piste à Offre,
+Compromis, Acquis ou Abandonné, ni modifier un bien acquis. Une information déjà
+saisie n'est remplacée que si Claude le demande explicitement (`remplacer`), ce
+que ses consignes lui interdisent de faire sans votre accord.
+
+**Hors d'accès** : patrimoine, location, dépenses et factures, sociétés, emprunts
+et comptabilité. Seule exception, pour situer un chantier ou une tâche : le nom
+et la ville des immeubles et le nom des lots, en lecture. Les notes sur un
+locataire, un emprunt ou une société ne lui sont pas montrées.
+
+### Ce qu'il peut supprimer
+
+Seulement ce que **Claude a créé** : piste, note, scénario, chantier, poste,
+devis, contact. La marque est dans l'identifiant de l'élément (UUID de version 8,
+que l'app ne fabrique jamais) : elle tient même si vous le modifiez ensuite.
+
+- Une piste part avec son projet, un chantier avec ses postes et ses devis.
+- **Refusé** si vous y avez rattaché quelque chose : une note, une photo, un lot,
+  une facture, un emprunt…
+- Si vous avez modifié l'élément depuis, Claude doit vous demander une
+  confirmation.
+- Ce que Claude a créé avant la version 1.1.0 n'a pas la marque : à supprimer
+  dans l'app.
+- Une suppression ne s'annule pas dans l'app : il faut repartir de la sauvegarde
+  de la nuit (docs/SERVEUR.md § 5).
 
 ## Installation (une fois)
 

@@ -1,10 +1,10 @@
 [
   {
-    "id": "0d0000000100004",
+    "id": "0d0000000100008",
     "type": "piste",
-    "uid": "00000001-0000-4000-8000-000000000000",
+    "uid": "00000001-0000-8000-8000-000000000000",
     "data": {
-      "id": "00000001-0000-4000-8000-000000000000",
+      "id": "00000001-0000-8000-8000-000000000000",
       "title": "Immeuble rue Victor Hugo",
       "searchId": null,
       "status": "repere",
@@ -24,7 +24,7 @@
       "rating": 0,
       "visits": [],
       "notes": "Vendu loué.",
-      "buildingId": "fdecf26f-fc69-5313-8491-105692e242ab",
+      "buildingId": "850f7c77-69dc-5025-9730-96259acab698",
       "offer": null,
       "mainSimulationId": null,
       "statusChangedAt": "2026-12-27T10:30:00.000",
@@ -32,11 +32,11 @@
     }
   },
   {
-    "id": "0bfdecf26ffc695",
+    "id": "0b850f7c7769dc5",
     "type": "immeuble",
-    "uid": "fdecf26f-fc69-5313-8491-105692e242ab",
+    "uid": "850f7c77-69dc-5025-9730-96259acab698",
     "data": {
-      "id": "fdecf26f-fc69-5313-8491-105692e242ab",
+      "id": "850f7c77-69dc-5025-9730-96259acab698",
       "name": "Immeuble rue Victor Hugo",
       "companyId": "",
       "status": "prospection",
@@ -66,13 +66,13 @@
     }
   },
   {
-    "id": "bdca52537dce256",
+    "id": "b5aafacee436755",
     "type": "bien",
-    "uid": "dca52537-dce2-56b8-82dc-fd5e6c20850d",
+    "uid": "5aafacee-4367-55c8-9896-7bf31671cb63",
     "data": {
-      "id": "dca52537-dce2-56b8-82dc-fd5e6c20850d",
+      "id": "5aafacee-4367-55c8-9896-7bf31671cb63",
       "name": "Lot 1",
-      "buildingId": "fdecf26f-fc69-5313-8491-105692e242ab",
+      "buildingId": "850f7c77-69dc-5025-9730-96259acab698",
       "type": "appartement",
       "address": "12 rue Victor Hugo",
       "postalCode": "42000",
@@ -116,13 +116,13 @@
     }
   },
   {
-    "id": "ba9f84af6a60952",
+    "id": "b6b721664a0aa56",
     "type": "bien",
-    "uid": "a9f84af6-a609-52b7-b5af-a178b8f43601",
+    "uid": "6b721664-a0aa-5668-96d4-d337adc9274c",
     "data": {
-      "id": "a9f84af6-a609-52b7-b5af-a178b8f43601",
+      "id": "6b721664-a0aa-5668-96d4-d337adc9274c",
       "name": "Lot 2",
-      "buildingId": "fdecf26f-fc69-5313-8491-105692e242ab",
+      "buildingId": "850f7c77-69dc-5025-9730-96259acab698",
       "type": "appartement",
       "address": "12 rue Victor Hugo",
       "postalCode": "42000",
@@ -166,13 +166,13 @@
     }
   },
   {
-    "id": "b643253560ecd50",
+    "id": "b852c5557323052",
     "type": "bien",
-    "uid": "64325356-0ecd-5016-bc5e-f41d7237aec7",
+    "uid": "852c5557-3230-52e9-b9bc-9ce25e3cf03e",
     "data": {
-      "id": "64325356-0ecd-5016-bc5e-f41d7237aec7",
+      "id": "852c5557-3230-52e9-b9bc-9ce25e3cf03e",
       "name": "Lot 3",
-      "buildingId": "fdecf26f-fc69-5313-8491-105692e242ab",
+      "buildingId": "850f7c77-69dc-5025-9730-96259acab698",
       "type": "appartement",
       "address": "12 rue Victor Hugo",
       "postalCode": "42000",
@@ -216,12 +216,12 @@
     }
   },
   {
-    "id": "1a0000000200004",
+    "id": "1a0000000200008",
     "type": "note",
-    "uid": "00000002-0000-4000-8000-000000000000",
+    "uid": "00000002-0000-8000-8000-000000000000",
     "data": {
-      "id": "00000002-0000-4000-8000-000000000000",
-      "buildingId": "fdecf26f-fc69-5313-8491-105692e242ab",
+      "id": "00000002-0000-8000-8000-000000000000",
+      "buildingId": "850f7c77-69dc-5025-9730-96259acab698",
       "subjectType": null,
       "subjectId": null,
       "kind": "note",
@@ -235,12 +235,12 @@
     }
   },
   {
-    "id": "1a0000000300004",
+    "id": "1a0000000300008",
     "type": "note",
-    "uid": "00000003-0000-4000-8000-000000000000",
+    "uid": "00000003-0000-8000-8000-000000000000",
     "data": {
-      "id": "00000003-0000-4000-8000-000000000000",
-      "buildingId": "fdecf26f-fc69-5313-8491-105692e242ab",
+      "id": "00000003-0000-8000-8000-000000000000",
+      "buildingId": "850f7c77-69dc-5025-9730-96259acab698",
       "subjectType": null,
       "subjectId": null,
       "kind": "aFaire",
@@ -254,11 +254,11 @@
     }
   },
   {
-    "id": "1bfdecf26ffc695",
+    "id": "1b850f7c7769dc5",
     "type": "visite",
-    "uid": "fdecf26f-fc69-5313-8491-105692e242ab",
+    "uid": "850f7c77-69dc-5025-9730-96259acab698",
     "data": {
-      "id": "fdecf26f-fc69-5313-8491-105692e242ab",
+      "id": "850f7c77-69dc-5025-9730-96259acab698",
       "answers": {
         "toiture": {
           "state": null,
@@ -276,14 +276,14 @@
     }
   },
   {
-    "id": "0e0000000400004",
+    "id": "0e0000000400008",
     "type": "simulation",
-    "uid": "00000004-0000-4000-8000-000000000000",
+    "uid": "00000004-0000-8000-8000-000000000000",
     "data": {
-      "id": "00000004-0000-4000-8000-000000000000",
+      "id": "00000004-0000-8000-8000-000000000000",
       "name": "Prix affiché",
-      "opportunityId": "00000001-0000-4000-8000-000000000000",
-      "buildingId": "fdecf26f-fc69-5313-8491-105692e242ab",
+      "opportunityId": "00000001-0000-8000-8000-000000000000",
+      "buildingId": "850f7c77-69dc-5025-9730-96259acab698",
       "inputs": {
         "priceCents": 18500000,
         "notaryFeesCents": null,
@@ -326,6 +326,143 @@
       ],
       "workProjectIds": [],
       "updatedAt": "2026-12-27T10:30:00.000",
+      "createdAt": "2026-12-27T10:30:00.000"
+    }
+  },
+  {
+    "id": "0h0000000500008",
+    "type": "contact",
+    "uid": "00000005-0000-8000-8000-000000000000",
+    "data": {
+      "id": "00000005-0000-8000-8000-000000000000",
+      "name": "Paul Exemple",
+      "company": "Exemple Élec",
+      "role": "artisan",
+      "trades": "électricité",
+      "phone": "",
+      "email": "",
+      "address": "",
+      "rating": 0,
+      "notes": "",
+      "createdAt": "2026-12-27T10:30:00.000"
+    }
+  },
+  {
+    "id": "0i0000000600008",
+    "type": "chantier",
+    "uid": "00000006-0000-8000-8000-000000000000",
+    "data": {
+      "id": "00000006-0000-8000-8000-000000000000",
+      "buildingId": "850f7c77-69dc-5025-9730-96259acab698",
+      "propertyId": null,
+      "name": "Rénovation T2",
+      "status": "preparation",
+      "budgetCents": null,
+      "contingencyPct": 10,
+      "startDate": "2027-03-01",
+      "endDate": null,
+      "description": "",
+      "createdAt": "2026-12-27T10:30:00.000"
+    }
+  },
+  {
+    "id": "0j0000000700008",
+    "type": "tache",
+    "uid": "00000007-0000-8000-8000-000000000000",
+    "data": {
+      "id": "00000007-0000-8000-8000-000000000000",
+      "projectId": "00000006-0000-8000-8000-000000000000",
+      "name": "Peinture",
+      "trade": "",
+      "contactId": null,
+      "startDate": null,
+      "endDate": null,
+      "progress": 0,
+      "budgetCents": 177188,
+      "quantity": 62.5,
+      "unit": "m²",
+      "unitPriceCents": 2835,
+      "notes": "",
+      "createdAt": "2026-12-27T10:30:00.000"
+    }
+  },
+  {
+    "id": "0j0000000800008",
+    "type": "tache",
+    "uid": "00000008-0000-8000-8000-000000000000",
+    "data": {
+      "id": "00000008-0000-8000-8000-000000000000",
+      "projectId": "00000006-0000-8000-8000-000000000000",
+      "name": "Électricité",
+      "trade": "Électricité",
+      "contactId": "00000005-0000-8000-8000-000000000000",
+      "startDate": null,
+      "endDate": null,
+      "progress": 0,
+      "budgetCents": 420000,
+      "quantity": null,
+      "unit": "",
+      "unitPriceCents": null,
+      "notes": "",
+      "createdAt": "2026-12-27T10:30:00.000"
+    }
+  },
+  {
+    "id": "0k0000000900008",
+    "type": "devis_facture",
+    "uid": "00000009-0000-8000-8000-000000000000",
+    "data": {
+      "id": "00000009-0000-8000-8000-000000000000",
+      "projectId": "00000006-0000-8000-8000-000000000000",
+      "label": "Devis électricité",
+      "kind": "devis",
+      "status": "enAttente",
+      "taskId": "00000008-0000-8000-8000-000000000000",
+      "contactId": "00000005-0000-8000-8000-000000000000",
+      "amountCents": 398050,
+      "date": "2026-12-27",
+      "dueDate": null,
+      "reference": "",
+      "quoteId": null,
+      "notes": "",
+      "createdAt": "2026-12-27T10:30:00.000"
+    }
+  },
+  {
+    "id": "1a0000000a00008",
+    "type": "note",
+    "uid": "0000000a-0000-8000-8000-000000000000",
+    "data": {
+      "id": "0000000a-0000-8000-8000-000000000000",
+      "buildingId": "850f7c77-69dc-5025-9730-96259acab698",
+      "subjectType": "chantier",
+      "subjectId": "00000006-0000-8000-8000-000000000000",
+      "kind": "aFaire",
+      "text": "Relancer le devis",
+      "date": "2026-12-27",
+      "dueDate": null,
+      "doneDate": null,
+      "pinned": false,
+      "files": [],
+      "createdAt": "2026-12-27T10:30:00.000"
+    }
+  },
+  {
+    "id": "1a0000000b00008",
+    "type": "note",
+    "uid": "0000000b-0000-8000-8000-000000000000",
+    "data": {
+      "id": "0000000b-0000-8000-8000-000000000000",
+      "buildingId": null,
+      "subjectType": "contact",
+      "subjectId": "00000005-0000-8000-8000-000000000000",
+      "kind": "note",
+      "text": "Répond vite",
+      "date": "2026-12-27",
+      "dueDate": null,
+      "doneDate": null,
+      "pinned": false,
+      "files": [],
       "createdAt": "2026-12-27T10:30:00.000"
     }
   }
