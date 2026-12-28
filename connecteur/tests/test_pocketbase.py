@@ -9,7 +9,7 @@ from test_tools import LEAD, journey, works_journey
 
 from gestion_mcp.config import Base
 from gestion_mcp.store import DEVICE, Store, StoreError, remote_id
-from gestion_mcp.suivi import Suivi
+from gestion_mcp.donnees import Donnees
 
 URL, KEY = os.environ.get("PB_URL"), os.environ.get("PB_CLE")
 pytestmark = pytest.mark.skipif(not (URL and KEY), reason="PB_URL et PB_CLE non donnés")
@@ -17,7 +17,7 @@ pytestmark = pytest.mark.skipif(not (URL and KEY), reason="PB_URL et PB_CLE non 
 
 def test_real_server():
     store = Store(Base("test", URL, KEY, "t" * 43))
-    tools = Suivi(store)
+    tools = Donnees(store)
     lead_id = journey(tools)
     read = tools.get_lead(lead_id)
     assert read["prix_affiche"] == 185000 and len(read["lots"]) == 3 and len(read["notes"]) == 2
@@ -57,6 +57,31 @@ def test_real_server():
     assert r["supprime"] is True and r["data"] is None
     tools.delete_item("note", tools.list_notes(tout=True)["notes"][0]["note_id"])
     tools.delete_item("contact", contact)
+
+
+def test_every_kind_of_data():
+    """Crée, relit, complète et supprime hors prospection, puis reprend un
+    identifiant imposé."""
+    store = Store(Base("test", URL, KEY, "t" * 43))
+    tools = Donnees(store)
+    save = lambda genre, uid=None, **f: tools.save_data(genre, f, uid)["element_id"]  # noqa: E731
+    sci = save("societe", name="SCI Essai", kind="sciIs")
+    home = save("immeuble", name="Essai", companyId=sci, status="location")
+    lot = save("lot", name="T2", buildingId=home)
+    tenant = save("locataire", lastName="Essai")
+    lease = save("bail", propertyId=lot, tenantIds=[tenant], startDate="2026-01-01", rentEuros=500)
+    rent = save("paiement", leaseId=lease, year=2026, month=1, paymentDate="2026-01-05")
+    assert tools.get_data("paiement", rent)["champs"]["paidEuros"] == 500
+    loan = save("emprunt", label="Prêt", principalEuros=1000, annualRatePct=2, years=5, startDate="2026-01-05")
+    due = save("echeance", loanId=loan, date="2026-01-05", principalEuros=10)
+    tools.delete_item("echeance", due)
+    assert save("echeance", loanId=loan, date="2026-01-06", principalEuros=11) == due
+    with pytest.raises(StoreError, match="ailleurs"):
+        tools.delete_item("bail", lease)
+    for genre, uid in (("echeance", due), ("emprunt", loan), ("paiement", rent), ("bail", lease),
+                       ("locataire", tenant), ("lot", lot), ("immeuble", home), ("societe", sci)):
+        assert tools.delete_item(genre, uid)["supprime"]
+        assert tools.list_data(genre)["total"] == 0
 
 
 def test_wrong_key():

@@ -30,6 +30,8 @@ class Base:
     token: str
     # Créés par Claude avant la marque (version 1.1.0) : voir model.created_here.
     created: frozenset[str] = frozenset()
+    # Fichier où noter les créations dont l'identifiant est imposé.
+    register: str | None = None
 
     @property
     def is_test(self) -> bool:
@@ -73,7 +75,9 @@ def _base(name: str) -> Base | None:
     created = os.environ.get(f"CREES_{suffix}", "").split()
     if any(not UUID_PATTERN.match(c) for c in created):
         raise ConfigError(f"Base {name} : la liste des éléments déjà créés contient un identifiant invalide.")
-    return Base(name, url, key, token, frozenset(created))
+    folder = os.environ.get("DOSSIER_DONNEES", "").strip()
+    register = os.path.join(folder, f"crees-{name}.json") if folder else None
+    return Base(name, url, key, token, frozenset(created), register)
 
 
 def load_config() -> Config:

@@ -87,10 +87,11 @@ def test_each_token_reaches_only_its_base(two_bases, caplog):
         assert [t["name"] for t in listed] == [
             "list_leads", "get_lead", "create_lead", "update_lead", "add_notes", "fill_visit_sheet", "save_scenario",
             "list_notes", "update_note", "list_works", "get_work", "save_work", "save_work_items", "save_quote",
-            "list_contacts", "save_contact", "delete_item",
+            "list_contacts", "save_contact", "describe_data", "list_data", "get_data", "save_data", "delete_item",
         ]
         assert [t["name"] for t in listed if t["annotations"]["readOnlyHint"]] == [
             "list_leads", "get_lead", "list_notes", "list_works", "get_work", "list_contacts",
+            "describe_data", "list_data", "get_data",
         ]
 
         out, error = await call(client, "create_lead", {"champs": {"titre": "Bien confidentiel", "prix_affiche": 90000}})
@@ -138,6 +139,11 @@ def test_bad_arguments_write_nothing(two_bases):
             ("delete_item", {"genre": "depense", "element_id": out["piste_id"]}),
             ("save_work", {"champs": {"nom": "x", "immeuble": "y"}, "piste_id": out["piste_id"]}),
             ("save_contact", {"champs": {"nom": "x", "role": "locataire"}}),
+            ("delete_item", {"genre": "ecriture_validee", "element_id": out["piste_id"]}),
+            ("save_data", {"genre": "parametres", "champs": {"name": "x"}}),
+            ("save_data", {"genre": "immeuble", "champs": {"name": "x"}}),
+            ("save_data", {"genre": "ecriture_validee", "champs": {"label": "x"}}),
+            ("save_data", {"genre": "locataire", "champs": {}}),
         ):
             _, error = await call(client, name, args)
             assert error, name

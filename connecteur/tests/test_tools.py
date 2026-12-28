@@ -157,27 +157,25 @@ def test_unknown_fields_and_newer_clock_are_kept(tools, pb):
     assert record["t"] == 9_000_000_000_001
 
 
-def test_purchase_steps_belong_to_the_app(tools, pb):
+def test_only_the_app_acquires(tools, pb):
     lead_id = tools.create_lead({"titre": "Maison"})["piste_id"]
-    for step in ("offre", "compromis", "acquis", "abandonne"):
-        with pytest.raises(StoreError, match="dans l'application"):
-            tools.update_lead(lead_id, {}, etape=step)
-    lead = pb.records[remote_id("piste", lead_id)]["data"]
-    lead["status"] = "offre"
-    with pytest.raises(StoreError, match="Offre"):
-        tools.update_lead(lead_id, {}, etape="visite")
-    # Acquis : l'immeuble est au patrimoine, plus rien ne s'écrit.
-    lead["status"] = "acquis"
     before = copy.deepcopy(pb.records)
-    for write in (
-        lambda: tools.update_lead(lead_id, {"ville": "Lyon"}),
-        lambda: tools.add_notes([{"texte": "x"}], lead_id),
-        lambda: tools.fill_visit_sheet(lead_id, documents=[{"cle": "taxe", "etat": "recu"}]),
-        lambda: tools.save_scenario(lead_id, "x", {"prix": 1}),
-    ):
-        with pytest.raises(StoreError, match="patrimoine"):
-            write()
+    with pytest.raises(StoreError, match="dans l'application"):
+        tools.update_lead(lead_id, {}, etape="acquis")
     assert pb.records == before
+    with pytest.raises(StoreError, match="commence"):
+        tools.create_lead({"titre": "Autre"}, etape="offre")
+    # Acquis : la fiche et le carnet se complètent, l'étape ne bouge plus.
+    lead = pb.records[remote_id("piste", lead_id)]["data"]
+    lead["status"] = "acquis"
+    home = pb.records[remote_id("immeuble", lead["buildingId"])]["data"]
+    home |= {"status": "location", "name": "Nom au patrimoine"}
+    with pytest.raises(StoreError, match="acquis"):
+        tools.update_lead(lead_id, {}, etape="visite")
+    out = tools.update_lead(lead_id, {"ville": "Lyon"})
+    assert out["lien"].endswith(f"#/patrimoine/{lead['buildingId']}")
+    tools.add_notes([{"texte": "x"}], lead_id)
+    assert pb.records[remote_id("immeuble", lead["buildingId"])]["data"] == home
 
 
 def test_interrupted_creation_is_completed(tools, pb):
@@ -202,22 +200,6 @@ def test_notes(tools, pb):
     with pytest.raises(StoreError, match="échéance"):
         tools.add_notes([{"texte": "ok"}, {"texte": "x", "echeance": date(2027, 1, 1)}])
     assert len(pb.of("note")) == 2
-
-
-def test_notes_of_an_acquired_lead(tools, pb):
-    """Une fois le bien acheté, ses notes de gestion ne sont pas lues."""
-    lead_id = tools.create_lead({"titre": "Maison"})["piste_id"]
-    tools.add_notes([{"texte": "Avant l'achat"}], lead_id)
-    lead = pb.records[remote_id("piste", lead_id)]["data"]
-    [note] = pb.of("note")
-    later = {**note, "id": "n2", "text": "Locataire en retard", "createdAt": "2030-01-01T10:00:00.000"}
-    pb.records["x"] = {**next(r for r in pb.records.values() if r["type"] == "note"), "id": "x", "uid": "n2", "data": later}
-    assert len(tools.get_lead(lead_id)["notes"]) == 2
-    lead |= {"status": "acquis", "statusChangedAt": "2029-01-01T10:00:00.000"}
-    assert [n["texte"] for n in tools.get_lead(lead_id)["notes"]] == ["Avant l'achat"]
-    # Une note générale sur un locataire ou un contact ne compte pas comme déjà connue.
-    pb.records["y"] = {**pb.records["x"], "id": "y", "uid": "n3", "data": {**later, "id": "n3", "buildingId": None, "subjectType": "locataire", "subjectId": "t"}}
-    assert tools.add_notes([{"texte": "Locataire en retard"}]) == {"notes_ajoutees": 1}
 
 
 def test_visit_sheet_merges(tools, pb):
@@ -263,10 +245,10 @@ def test_scenarios(tools, pb):
     assert sim["workProjectIds"] == [] and sim["rentLines"] == []
 
 
-def test_only_prospecting_is_reachable(store, pb):
-    for type_ in ("locataire", "bail", "paiement", "ecriture", "depense", "parametres", "fichier", "emprunt", "societe", "charge", "comptabilite"):
+def test_settings_and_files_are_out_of_reach(store, pb):
+    for type_ in ("parametres", "fichier", "inconnu"):
         for call in (lambda: store.all(type_), lambda: store.get(type_, "x"), lambda: store.create(type_, {"id": "x"})):
-            with pytest.raises(StoreError, match="prospection"):
+            with pytest.raises(StoreError, match="pas accessibles"):
                 call()
     assert pb.requests == []
 

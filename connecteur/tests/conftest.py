@@ -11,7 +11,7 @@ import pytest
 
 from gestion_mcp.config import Base
 from gestion_mcp.store import Store
-from gestion_mcp.suivi import Suivi
+from gestion_mcp.donnees import Donnees
 
 KEY = "cle-de-synchro-de-test-123"
 TOKEN = "t" * 43
@@ -92,6 +92,6 @@ def store(pb, base):
 @pytest.fixture
 def tools(store):
     ids = (f"{n:08x}-0000-8000-8000-000000000000" for n in itertools.count(1))
-    return Suivi(
+    return Donnees(
         store, "https://app.test/", now=lambda: datetime(2026, 12, 27, 10, 30), new_id=lambda: next(ids)
     )

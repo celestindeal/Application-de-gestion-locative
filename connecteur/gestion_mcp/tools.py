@@ -1,10 +1,12 @@
 """Les outils, sans le protocole : lecture et écriture de la prospection
-(travaux, tâches, annuaire et suppression : suivi.py).
+(travaux, tâches, annuaire et suppression : suivi.py ; toutes les autres
+données : donnees.py).
 
 Garanties (testées dans tests/) :
-- ni locataires, ni baux, ni dépenses, ni comptabilité ;
-- une valeur déjà saisie n'est remplacée que si `remplacer` est demandé ;
-- offre, compromis, achat et abandon se décident dans l'application.
+- une valeur déjà saisie n'est remplacée que si `remplacer` est demandé, et ce
+  que l'utilisateur a saisi n'est jamais effacé ;
+- « acquis » se fait dans l'application, qui demande la société, la date
+  d'acte et les frais.
 """
 
 from __future__ import annotations
@@ -13,11 +15,13 @@ import re
 import unicodedata
 import uuid
 from datetime import date, datetime
-from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Callable
 from zoneinfo import ZoneInfo
 
+from . import champs as fiche
 from . import model
+from .champs import cents, euros
+from .registre import Registre
 from .store import Json, Store, StoreError
 
 PARIS = ZoneInfo("Europe/Paris")
@@ -32,11 +36,20 @@ def _instant(value: Any) -> datetime | None:
     return at if at.tzinfo else at.replace(tzinfo=PARIS)
 
 
-# Étapes que Claude peut donner ; les suivantes ouvrent le suivi d'achat.
-EDITABLE_STATUS = ("repere", "visite", "analyse")
+# Étapes d'une nouvelle piste, puis celles que Claude peut donner ensuite.
+NEW_STATUS = ("repere", "visite", "analyse")
+EDITABLE_STATUS = (*NEW_STATUS, "offre", "compromis", "abandonne")
+PROJECT_STATUS = ("prospection", "acquisition")
 
-# Notes de gestion que Claude ne lit pas : location, emprunts, sociétés.
-HIDDEN_SUBJECTS = ("locataire", "emprunt", "societe")
+# Ce qu'une note peut concerner -> type sur le serveur.
+SUBJECTS = {
+    "lot": "bien",
+    "chantier": "chantier",
+    "locataire": "locataire",
+    "emprunt": "emprunt",
+    "societe": "societe",
+    "contact": "contact",
+}
 
 # Nom de l'outil -> (clé dans l'app, montant en euros ?)
 LEAD_FIELDS: dict[str, tuple[str, bool]] = {
@@ -101,16 +114,6 @@ _SHARED_INPUTS = (
 )
 
 
-def cents(euros: float | int) -> int:
-    return int((Decimal(str(euros)) * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
-
-
-def euros(value: int | None) -> float | int | None:
-    if value is None:
-        return None
-    return value // 100 if value % 100 == 0 else value / 100
-
-
 def _empty(value: Any) -> bool:
     return value is None or value == ""
 
@@ -163,11 +166,40 @@ class Prospection:
         app_url: str = "",
         now: Callable[[], datetime] = lambda: datetime.now(PARIS),
         new_id: Callable[[], str] = model.new_id,
+        created: frozenset[str] = frozenset(),
+        register: Registre | None = None,
     ):
         self._store = store
         self._app_url = app_url
         self._now = now
         self._new_id = new_id
+        self._created = created
+        self._register = register or Registre()
+
+    # -- Ce qui est à l'utilisateur ----------------------------------------
+
+    def _ours(self, type_: str, uid: str, data: Json) -> bool:
+        """Créé par Claude : la marque, la liste d'avant la marque, ou le
+        registre pour un identifiant imposé par l'app."""
+        return (
+            model.created_here(uid)
+            or uid in self._created
+            or self._register.has(type_, uid, data.get("createdAt"))
+        )
+
+    def _keep_users_data(self, type_: str, old: Json, new: Json, skip: tuple[str, ...] = ()) -> None:
+        """Refuse d'effacer ce que l'utilisateur a saisi : le remplacer se
+        demande, l'effacer se fait dans l'application."""
+        if self._ours(type_, old["id"], old):
+            return
+        fields = {k: s for k, s in fiche.FIELDS[type_].items() if k not in skip}
+        _, erased = fiche.changes(fields, old, new, model.blank(type_))
+        if erased:
+            raise StoreError(
+                f"Rien n'a été modifié : cela effacerait des informations saisies par l'utilisateur "
+                f"({', '.join(erased)}). Une liste se redonne entière, avec toutes ses lignes et leurs "
+                "champs. Pour effacer, l'utilisateur le fait dans l'application."
+            )
 
     # -- Lecture -----------------------------------------------------------
 
@@ -183,16 +215,15 @@ class Prospection:
 
     def _writable_lead(self, lead_id: str) -> Json:
         lead = self._lead(lead_id)
-        if lead.get("status") == "acquis":
-            raise StoreError(
-                "Ce bien est acquis : il fait partie du patrimoine, que ce connecteur ne modifie pas."
-            )
+        if lead.get("status") == "acquis" and _empty(lead.get("buildingId")):
+            raise StoreError("Cette piste acquise n'a pas d'immeuble : la compléter dans l'application.")
         return self._ensure_project(lead)
 
     def _link(self, lead: Json) -> Json:
         if not self._app_url or not lead.get("buildingId"):
             return {}
-        return {"lien": f"{self._app_url}#/prospection/projets/{lead['buildingId']}"}
+        page = "patrimoine" if lead.get("status") == "acquis" else "prospection/projets"
+        return {"lien": f"{self._app_url}#/{page}/{lead['buildingId']}"}
 
     def _summary(self, lead: Json) -> Json:
         return {
@@ -222,22 +253,17 @@ class Prospection:
         lead = self._lead(piste_id)
         building = lead.get("buildingId")
         notes = [n for n in self._store.all("note") if building and n.get("buildingId") == building]
-        notes = [n for n in notes if n.get("subjectType") not in HIDDEN_SUBJECTS]
-        if lead.get("status") == "acquis":
-            # Le bien est au patrimoine : les notes prises depuis relèvent de
-            # la gestion (locataires, travaux…), pas de la prospection.
-            limit = _instant(lead.get("statusChangedAt"))
-            notes = [n for n in notes if limit and (at := _instant(n.get("createdAt"))) and at <= limit]
         notes.sort(key=lambda n: str(n.get("date") or ""), reverse=True)
         sheet = (self._store.get("visite", building) if building else None) or {}
         lots = [b for b in self._store.all("bien") if building and b.get("buildingId") == building]
         return {
             "piste_id": lead["id"],
+            "immeuble_id": building,
             "etape": model.STATUS.get(lead.get("status"), lead.get("status")),
             **_decode(LEAD_FIELDS, lead),
             "derniere_offre": euros(lead.get("offerPriceCents")),
             "visites": lead.get("visits") or [],
-            "lots": [{"nom": b.get("name"), "surface": b.get("surface")} for b in lots],
+            "lots": [{"lot_id": b["id"], "nom": b.get("name"), "surface": b.get("surface")} for b in lots],
             "notes": [self._show_note(n) for n in notes],
             "grille_visite": {
                 "points": {
@@ -318,7 +344,8 @@ class Prospection:
         values = _encode(LEAD_FIELDS, champs)
         if _empty(values.get("title")):
             raise StoreError("Le titre est obligatoire.")
-        self._check_status(etape)
+        if etape not in NEW_STATUS:
+            raise StoreError("Une nouvelle piste commence à repere, visite ou analyse.")
         if not autoriser_doublon and (known := self._duplicate(values)):
             raise StoreError(
                 f"Une piste ressemble déjà à celle-ci : « {known.get('title')} » "
@@ -355,13 +382,16 @@ class Prospection:
             return lead
         building = model.building_id(lead["id"])
         place = {k: lead.get(k) or "" for k in ("address", "postalCode", "city")}
-        created = {"createdAt": lead["createdAt"]}
-        self._store.create(
+        ours = self._ours("piste", lead["id"], lead)
+
+        def add(type_: str, values: Json) -> None:
+            data = {**model.blank(type_), **place, **values, "createdAt": lead["createdAt"]}
+            if self._store.create(type_, data) and ours:
+                self._register.add(type_, data["id"], data["createdAt"])
+
+        add(
             "immeuble",
             {
-                **model.blank("immeuble"),
-                **place,
-                **created,
                 "id": building,
                 "name": lead["title"],
                 "notes": f"Annonce : {lead['url']}" if lead.get("url") else "",
@@ -369,12 +399,9 @@ class Prospection:
         )
         count = min(max(lead.get("lotCount") or 1, 1), model.MAX_LOTS)
         for k in range(1, count + 1):
-            self._store.create(
+            add(
                 "bien",
                 {
-                    **model.blank("bien"),
-                    **place,
-                    **created,
                     "id": model.lot_id(lead["id"], k),
                     "name": lead["title"] if count == 1 else f"Lot {k}",
                     "buildingId": building,
@@ -386,14 +413,6 @@ class Prospection:
             "piste", lead["id"], lambda p: {**p, "buildingId": p.get("buildingId") or building}
         )
 
-    @staticmethod
-    def _check_status(status: str) -> None:
-        if status not in EDITABLE_STATUS:
-            raise StoreError(
-                "Étapes possibles ici : repere, visite, analyse. Offre, compromis, achat et "
-                "abandon se décident dans l'application."
-            )
-
     def update_lead(
         self, piste_id: str, champs: Json, etape: str | None = None, remplacer: bool = False
     ) -> Json:
@@ -402,11 +421,17 @@ class Prospection:
             values["dpe"] = values["dpe"].upper()
         if values.get("title") == "":
             raise StoreError("Le titre ne peut pas être vide.")
-        if etape is not None:
-            self._check_status(etape)
         if not values and etape is None:
             raise StoreError("Rien à modifier.")
         lead = self._writable_lead(piste_id)
+        moving = etape is not None and etape != lead.get("status")
+        if etape is not None and etape not in EDITABLE_STATUS:
+            raise StoreError(
+                "« Acquis » se fait dans l'application (« Passer en acquis ») : elle demande la "
+                "société, la date d'acte, le prix et les frais."
+            )
+        if moving and lead.get("status") == "acquis":
+            raise StoreError("Ce bien est acquis : son étape ne change plus ici.")
         names = {key: name for name, (key, _) in LEAD_FIELDS.items()}
         money = {key for key, is_money in LEAD_FIELDS.values() if is_money}
         changed: list[str] = []
@@ -414,22 +439,16 @@ class Prospection:
         def change(p: Json) -> Json:
             diff = {k: v for k, v in values.items() if p.get(k) != v}
             show = lambda k, v: euros(v) if k in money else v  # noqa: E731
-            self._guard(
-                [
-                    f"{names[k]} : « {show(k, p[k])} » → « {show(k, v)} »"
-                    for k, v in diff.items()
-                    if not _empty(p.get(k))
-                ],
-                remplacer,
-            )
-            if etape is not None and etape != p.get("status"):
-                if p.get("status") not in EDITABLE_STATUS:
-                    raise StoreError(
-                        f"La piste est à l'étape « {model.STATUS.get(p.get('status'))} » : "
-                        "son étape se change dans l'application."
-                    )
-                diff |= {"status": etape, "statusChangedAt": self._stamp()}
-                changed.append("etape")
+            conflicts = [
+                f"{names[k]} : « {show(k, p[k])} » → « {show(k, v)} »"
+                for k, v in diff.items()
+                if not _empty(p.get(k))
+            ]
+            # Revenir d'une offre, d'un compromis ou d'un abandon.
+            if moving and p.get("status") not in NEW_STATUS:
+                conflicts.append(f"etape : « {model.STATUS.get(p['status'])} » → « {model.STATUS[etape]} »")
+            self._keep_users_data("piste", p, {**p, **diff})
+            self._guard(conflicts, remplacer)
             # Autre personne : l'app la rattache à la bonne fiche de l'annuaire.
             if "contactName" in diff:
                 diff["contactId"] = None
@@ -437,26 +456,85 @@ class Prospection:
             return {**p, **diff}
 
         lead = self._store.update("piste", lead["id"], change)
-        self._sync_building(lead)
+        if moving:
+            lead = self._set_status(lead, etape)
+            changed.append("etape")
+        else:
+            self._sync_building(lead)
         out: Json = {"champs_modifies": changed, **self._summary(lead), **self._link(lead)}
         if "nombre_lots" in changed:
-            out["a_savoir"] = "Les lots eux-mêmes s'ajoutent dans l'onglet Lots du projet."
+            out["a_savoir"] = "Les lots eux-mêmes ne changent pas : genre lot de save_data."
         return out
 
     def _sync_building(self, lead: Json) -> None:
-        """Nom et adresse reportés sur l'immeuble (`ProjectStore.syncBuilding`)."""
+        """Nom, adresse et étape reportés sur l'immeuble du projet
+        (`ProjectStore.syncBuilding`)."""
         building = self._store.get("immeuble", lead["buildingId"])
-        if building is None or building.get("status") not in ("prospection", "acquisition"):
+        if building is None or building.get("status") not in PROJECT_STATUS or lead["status"] == "acquis":
             return
+        buying = lead["status"] in ("offre", "compromis")
         self._store.update(
             "immeuble",
             building["id"],
             lambda b: {
                 **b,
                 "name": lead["title"],
+                "status": "acquisition" if buying else "prospection",
                 **{k: lead.get(k) or "" for k in ("address", "postalCode", "city")},
             },
         )
+
+    def _set_status(self, lead: Json, status: str) -> Json:
+        """Change l'étape, et ouvre le suivi d'achat dès l'offre
+        (`ProjectStore.setStatus`)."""
+        stamp = self._stamp()
+        lead = self._store.update(
+            "piste", lead["id"], lambda p: {**p, "status": status, "statusChangedAt": stamp}
+        )
+        self._sync_building(lead)
+        building = self._store.get("immeuble", lead["buildingId"])
+        if status not in ("offre", "compromis") or building is None or building["status"] not in PROJECT_STATUS:
+            return lead
+        today = self._now().date().isoformat()
+        followed = next(
+            (a for a in self._store.all("acquisition") if a.get("buildingId") == building["id"]), None
+        )
+        if followed is None:
+            done = ("offre",) if status == "offre" else ("offre", "compromis")
+            blank = model.blank("acquisition")
+            price = building.get("purchasePriceCents")
+            self._store.create(
+                "acquisition",
+                {
+                    **blank,
+                    "id": self._new_id(),
+                    "buildingId": building["id"],
+                    "opportunityId": lead["id"],
+                    "priceCents": lead.get("offerPriceCents") if price is None else price,
+                    "agent": lead.get("contactName") or "",
+                    "steps": [{**s, "doneDate": today} if s["kind"] in done else s for s in blank["steps"]],
+                    "createdAt": stamp,
+                },
+            )
+        elif status == "compromis":
+
+            def check(a: Json) -> Json:
+                return {
+                    **a,
+                    "steps": [
+                        {**s, "doneDate": s.get("doneDate") or today} if s["kind"] == "compromis" else s
+                        for s in self._steps(a)
+                    ],
+                }
+
+            self._store.update("acquisition", followed["id"], check)
+        return lead
+
+    @staticmethod
+    def _steps(acquisition: Json) -> list[Json]:
+        """Tous les jalons d'un achat, dans l'ordre, même ceux jamais touchés."""
+        known = {s["kind"]: s for s in acquisition.get("steps") or []}
+        return [{**s, **known.get(s["kind"], {})} for s in model.blank("acquisition")["steps"]]
 
     @staticmethod
     def _guard(conflicts: list[str], remplacer: bool) -> None:
@@ -472,7 +550,7 @@ class Prospection:
     def _building(self, immeuble_id: str) -> Json:
         """Immeuble du patrimoine, seulement pour y rattacher un élément."""
         building = self._store.get("immeuble", uid_of(immeuble_id, "immeuble_id"))
-        if building is None or building.get("status") in ("prospection", "acquisition"):
+        if building is None or building.get("status") in PROJECT_STATUS:
             raise StoreError("Immeuble introuvable au patrimoine : voir list_works (pour un projet : piste_id).")
         return building
 
@@ -483,8 +561,20 @@ class Prospection:
         immeuble_id: str | None = None,
         chantier_id: str | None = None,
         contact_id: str | None = None,
+        lot_id: str | None = None,
+        locataire_id: str | None = None,
+        emprunt_id: str | None = None,
+        societe_id: str | None = None,
     ) -> Json:
-        if sum(map(bool, (piste_id, immeuble_id, chantier_id, contact_id))) > 1:
+        subjects = {
+            "chantier": chantier_id,
+            "contact": contact_id,
+            "lot": lot_id,
+            "locataire": locataire_id,
+            "emprunt": emprunt_id,
+            "societe": societe_id,
+        }
+        if sum(map(bool, (piste_id, immeuble_id, *subjects.values()))) > 1:
             raise StoreError("Une note concerne un seul élément : donner un seul identifiant.")
         lead = self._writable_lead(piste_id) if piste_id else None
         # Mêmes clés que NoteTarget dans l'app.
@@ -493,16 +583,17 @@ class Prospection:
             target["buildingId"] = lead["buildingId"]
         elif immeuble_id:
             target["buildingId"] = self._building(immeuble_id)["id"]
-        elif chantier_id:
-            work = self._store.get("chantier", uid_of(chantier_id, "chantier_id"))
-            if work is None:
-                raise StoreError("Chantier introuvable : voir list_works.")
-            target = {"buildingId": work["buildingId"], "subjectType": "chantier", "subjectId": work["id"]}
-        elif contact_id:
-            contact = self._store.get("contact", uid_of(contact_id, "contact_id"))
-            if contact is None:
-                raise StoreError("Contact introuvable : voir list_contacts.")
-            target |= {"subjectType": "contact", "subjectId": contact["id"]}
+        for subject, given in subjects.items():
+            if not given:
+                continue
+            item = self._store.get(SUBJECTS[subject], uid_of(given, f"{subject}_id"))
+            if item is None:
+                raise StoreError(f"Aucun élément du genre {subject} avec cet identifiant.")
+            target = {
+                "buildingId": item.get("buildingId"),
+                "subjectType": subject,
+                "subjectId": item["id"],
+            }
         for n in notes:
             if not n["texte"].strip():
                 raise StoreError("Une note est vide : rien n'a été enregistré.")
@@ -633,12 +724,13 @@ class Prospection:
 
             def change(s: Json) -> Json:
                 out = {**s, "name": nom, "inputs": {**s["inputs"], **given}, "updatedAt": stamp}
+                if remarques is not None:
+                    out["notes"] = remarques.strip()
                 if lines:
                     out["rentLines"] = lines
                 elif given.get("monthlyRentCents") not in (None, s["inputs"].get("monthlyRentCents")):
                     out["rentLines"] = []  # le détail ne correspond plus au total
-                if remarques is not None:
-                    out["notes"] = remarques.strip()
+                self._keep_users_data("simulation", s, out)
                 # Montant donné ici : il ne suit plus le chiffrage des travaux.
                 if given.get("worksCents") not in (None, s["inputs"].get("worksCents")):
                     out["workProjectIds"] = []

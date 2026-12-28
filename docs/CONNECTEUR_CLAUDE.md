@@ -1,7 +1,7 @@
 # Connecteur Claude : écrire dans l'app depuis Claude
 
-Un projet Claude peut lire et compléter directement dans l'app la prospection,
-les travaux, les tâches et l'annuaire.
+Un projet Claude peut lire et compléter toutes les données de l'app. Il ne
+supprime que ce qu'il a lui-même créé.
 Le connecteur est un conteneur à part (`connecteur/`), sur la même
 Raspberry Pi que le serveur de données : l'installer, l'arrêter ou le mettre à
 jour ne touche ni aux bases ni à l'app.
@@ -26,35 +26,58 @@ Claude (serveurs d'Anthropic) ──HTTPS 443──▶ Tailscale Funnel
 |---|---|
 | `list_leads`, `get_lead` | lire les pistes, leurs notes, visites et scénarios |
 | `create_lead` | créer une piste, son projet et ses lots ; refuse les doublons |
-| `update_lead` | compléter la fiche ; étapes Repéré, Visité, Analysé |
-| `add_notes` | notes, appels, idées, choses à faire |
+| `update_lead` | compléter la fiche et changer l'étape (sauf Acquis) |
+| `add_notes` | notes, appels, idées, choses à faire, sur n'importe quel élément |
 | `fill_visit_sheet` | grille de visite et documents à demander |
 | `save_scenario` | hypothèses d'un scénario ; l'app calcule la rentabilité |
 | `list_notes`, `update_note` | tâches et notes de toute l'app ; marquer une tâche faite |
-| `list_works`, `get_work` | chantiers, postes et devis |
+| `list_works`, `get_work` | chantiers, postes, devis et factures |
 | `save_work`, `save_work_items`, `save_quote` | chantier, postes chiffrés, devis reçus |
 | `list_contacts`, `save_contact` | annuaire ; refuse les doublons |
+| `list_data`, `get_data` | chercher et lire **tout le reste** |
+| `describe_data`, `save_data` | connaître les champs d'un genre, puis créer ou compléter |
 | `delete_item` | supprimer ce que Claude a créé, et rien d'autre |
 
-Il ne peut pas : joindre une photo ou un PDF, passer une piste à Offre,
-Compromis, Acquis ou Abandonné, ni modifier un bien acquis. Une information déjà
-saisie n'est remplacée que si Claude le demande explicitement (`remplacer`), ce
-que ses consignes lui interdisent de faire sans votre accord.
+« Tout le reste » : sociétés, immeubles, lots, locataires, baux, loyers, listes
+de contrôle et états des lieux, dépenses et modèles récurrents, emprunts et
+échéances, suivi d'achat, comptabilité (réglages, écritures au brouillard,
+immobilisations, exercices, relevés bancaires).
 
-**Hors d'accès** : patrimoine, location, dépenses et factures, sociétés, emprunts
-et comptabilité. Seule exception, pour situer un chantier ou une tâche : le nom
-et la ville des immeubles et le nom des lots, en lecture. Les notes sur un
-locataire, un emprunt ou une société ne lui sont pas montrées.
+**Données personnelles** : Claude voit donc les noms, coordonnées et dates de
+naissance des locataires, quand la demande le conduit à lire ces fiches.
+
+### Ce qui protège vos données
+
+- Chaque valeur est contrôlée (nombre, date, choix, élément cité existant) et
+  suit les règles des formulaires : prorata d'un loyer, numéro de quittance,
+  dépense à compléter ou validée, écriture équilibrée, exercice clos…
+- Une information déjà saisie n'est **remplacée** que si Claude le demande
+  explicitement (`remplacer`), ce que ses consignes lui interdisent de faire sans
+  votre accord.
+- Une information que **vous** avez saisie n'est jamais **effacée** : ni un champ
+  vidé, ni une ligne retirée d'une liste. Cela se fait dans l'app.
+
+### Ce qui se fait seulement dans l'app
+
+- « Passer en acquis » (l'app demande la société, la date d'acte et les frais) ;
+- joindre une photo, un PDF ou un justificatif ;
+- envoyer une quittance : un loyer enregistré par Claude n'envoie aucun mail ;
+- valider ou annuler une écriture, clore un exercice, annuler une dépense ;
+- les réglages de l'app (Gmail).
 
 ### Ce qu'il peut supprimer
 
-Seulement ce que **Claude a créé** : piste, note, scénario, chantier, poste,
-devis, contact. La marque est dans l'identifiant de l'élément (UUID de version 8,
-que l'app ne fabrique jamais) : elle tient même si vous le modifiez ensuite.
+Seulement ce que **Claude a créé**, quel que soit le genre. La marque est dans
+l'identifiant de l'élément (UUID de version 8, que l'app ne fabrique jamais) :
+elle tient même si vous le modifiez ensuite. Quelques éléments ont un identifiant
+imposé (échéance de prêt, exercice, état des lieux, liste de contrôle, ligne de
+relevé, réglages comptables, immeuble et lots d'une piste) : ceux de Claude sont
+notés dans `crees-prod.json`, à côté de `options.json`.
 
 - Une piste part avec son projet, un chantier avec ses postes et ses devis.
-- **Refusé** si vous y avez rattaché quelque chose : une note, une photo, un lot,
-  une facture, un emprunt…
+- **Refusé** si autre chose en dépend (un bail avec des loyers…), si vous y avez
+  joint un fichier, si la quittance est partie, si la dépense est comptabilisée
+  ou l'exercice clos.
 - Si vous avez modifié l'élément depuis, Claude doit vous demander une
   confirmation.
 - Ce que Claude a créé avant la version 1.1.0 n'a pas la marque : ces
@@ -72,7 +95,8 @@ Dans PowerShell sur le PC, puis à garder dans le gestionnaire de mots de passe 
 $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b).TrimEnd('=').Replace('+','-').Replace('/','_')
 ```
 
-**Qui a l'adresse complète peut lire et compléter vos pistes.**
+**Qui a l'adresse complète peut lire et compléter toutes vos données**, celles des
+locataires comprises : la traiter comme un mot de passe.
 
 ### 2. Démarrer le conteneur
 
@@ -110,15 +134,18 @@ Dans les instructions du projet, on peut ajouter :
 
 - **Changer le jeton** : `jeton_prod` dans `options.json`, redémarrer, puis retirer et rajouter
   le connecteur dans Claude (son adresse ne se modifie pas).
-- **Développement** : ce que le connecteur sait de l'app (champs, étapes, points
-  de visite) est dans `connecteur/gestion_mcp/app_model.json`, écrit depuis le
+- **Développement** : ce que le connecteur sait de l'app (genre de chaque champ,
+  étapes, points de visite) est dans `connecteur/gestion_mcp/app_model.json`, écrit depuis le
   code de l'app. `test/connecteur_test.dart` échoue s'il n'est plus à jour :
 
   ```bash
   CONNECTOR_MODEL=write flutter test test/connecteur_test.dart
   ```
 
-  puis augmenter `version` dans `connecteur/config.yaml`.
+  puis augmenter `version` dans `connecteur/config.yaml`. Un champ ou un type
+  nouveau est reconnu tout seul (`test/connecteur_modele.dart`) ; le test échoue
+  s'il faut préciser ses choix ou l'élément qu'il désigne. Les règles propres à un
+  genre sont dans `connecteur/gestion_mcp/donnees.py`.
 - **Tests** (Python 3.12, dans un environnement hors du Drive) :
   `pip install -r requirements-dev.txt`, puis `python -m pytest` dans
   `connecteur/`. Si les éléments écrits changent volontairement :

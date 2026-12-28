@@ -1,9 +1,8 @@
 # Gestion locative (connecteur Claude)
 
-Permet à Claude (web, ordinateur, iPhone) de lire et de compléter la
-prospection, les travaux, les tâches et l'annuaire de l'app. Il n'a accès ni aux
-locataires, ni aux baux, ni aux dépenses, ni aux emprunts, ni à la comptabilité,
-et ne supprime que ce qu'il a créé.
+Permet à Claude (web, ordinateur, iPhone) de lire et de compléter toutes les
+données de l'app, locataires et comptabilité compris. Il ne supprime que ce
+qu'il a créé, et n'efface rien de ce que vous avez saisi.
 
 ## Réglages (onglet Configuration)
 

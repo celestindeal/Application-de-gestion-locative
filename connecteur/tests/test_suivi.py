@@ -36,7 +36,7 @@ def touch(pb, type_, uid, **data):
 
 @pytest.fixture
 def home(pb):
-    app_item(pb, "immeuble", id=HOME, name="35 Marengo", city="Saint-Étienne", status="exploitation", notes="privé")
+    app_item(pb, "immeuble", id=HOME, name="35 Marengo", city="Saint-Étienne", status="location", notes="privé")
     app_item(pb, "bien", id=FLAT, buildingId=HOME, name="T2")
     return HOME
 
@@ -87,11 +87,12 @@ def test_works(tools, pb, home):
     refused(pb, "remplacer", lambda: tools.save_work({"etape": "termine"}, work))
 
 
-def test_quotes_but_never_invoices(tools, pb, home):
+def test_quotes_and_invoices(tools, pb, home):
     work = tools.save_work({"nom": "Toit"}, immeuble_id=HOME)["chantier_id"]
     quote = tools.save_quote(work, {"libelle": "Devis", "montant": 100})["devis_id"]
     invoice = app_item(pb, "devis_facture", projectId=work, kind="facture", status="paye", label="Facture", amountCents=5)
     assert [q["devis_id"] for q in tools.get_work(work)["devis"]] == [quote]
+    assert [q["element_id"] for q in tools.get_work(work)["factures"]] == [invoice]
     refused(pb, "introuvable", lambda: tools.save_quote(work, {"montant": 1}, devis_id=invoice, remplacer=True))
     refused(pb, "Contact introuvable", lambda: tools.save_quote(work, {"libelle": "x", "montant": 1, "contact_id": HOME}))
     # La facture de l'utilisateur empêche de supprimer le chantier.
@@ -111,18 +112,20 @@ def test_contacts(tools, pb):
 def test_tasks(tools, pb, home):
     tools.add_notes([{"texte": "Relever le compteur", "type": "aFaire", "echeance": date(2027, 1, 9)}], immeuble_id=HOME)
     tools.add_notes([{"texte": "Impôts", "type": "aFaire", "echeance": date(2027, 1, 2)}, {"texte": "Mémo"}])
-    for subject in ("locataire", "emprunt", "societe"):
-        secret = app_item(pb, "note", subjectType=subject, subjectId="x", kind="aFaire", text="Impayé", buildingId=HOME)
+    tenant = app_item(pb, "locataire", firstName="Paul", lastName="Exemple")
+    late = app_item(pb, "note", subjectType="locataire", subjectId=tenant, kind="aFaire", text="Impayé")
     app_item(pb, "note", subjectType="lot", subjectId=FLAT, kind="aFaire", text="Volet", buildingId=HOME)
     out = tools.list_notes()
     assert [(n["texte"], n["concerne"]) for n in out["notes"]] == [
-        ("Impôts", "général"), ("Relever le compteur", "35 Marengo"), ("Volet", "lot : T2 (35 Marengo)"),
+        ("Impôts", "général"), ("Relever le compteur", "35 Marengo"), ("Impayé", "locataire : Paul Exemple"),
+        ("Volet", "lot : T2 (35 Marengo)"),
     ]
-    assert out["non_affichees"] == 3 and "Impayé" not in str(tools.list_notes(tout=True))
-    refused(pb, "introuvable", lambda: tools.update_note(secret, {}, faite=True))
+    assert "non_affichees" not in out
+    tools.update_note(late, {}, faite=True)
+    tools.update_note(late, {}, faite=False)
     task = out["notes"][0]["note_id"]
     assert tools.update_note(task, {}, faite=True)["faite_le"] == "2026-12-27"
-    assert len(tools.list_notes()["notes"]) == 2
+    assert len(tools.list_notes()["notes"]) == 3
     assert tools.update_note(task, {}, faite=False)["faite_le"] is None
     refused(pb, "remplacer", lambda: tools.update_note(task, {"texte": "Autre"}))
     refused(pb, "un seul", lambda: tools.add_notes([{"texte": "x"}], immeuble_id=HOME, contact_id=HOME))
@@ -199,7 +202,7 @@ def test_whole_lead(tools, pb, home):
         ("simulation", "buildingId", "Simulations"),
         ("chantier", "buildingId", "Chantiers"),
         ("emprunt", "buildingId", "ailleurs"),
-        ("acquisition", "buildingId", "ailleurs"),
+        ("acquisition", "buildingId", "Acquisitions"),
         ("depense", "buildingId", "ailleurs"),
     ],
 )
@@ -223,7 +226,7 @@ def test_other_protections_of_a_lead(tools, pb):
     touch(pb, "piste", lead_id, status="offre")
     refused(pb, "Offre", lambda: tools.delete_item("piste", lead_id, confirme=True))
     touch(pb, "piste", lead_id, status="analyse")
-    touch(pb, "immeuble", building, status="exploitation")
+    touch(pb, "immeuble", building, status="location")
     refused(pb, "prospection", lambda: tools.delete_item("piste", lead_id, confirme=True))
     touch(pb, "immeuble", building, status="prospection")
     refused(pb, "3 élément", lambda: tools.delete_item("piste", lead_id))

@@ -1,10 +1,7 @@
 """Travaux, tâches, annuaire et suppression (en plus de la prospection).
 
 Garanties (testées dans tests/test_suivi.py) :
-- d'un immeuble du patrimoine, on ne lit que le nom, la ville et le nom des
-  lots, pour situer un chantier ou une tâche ; rien ne s'y écrit ;
-- les factures sont des dépenses : ni lues, ni modifiées, seuls les devis le sont ;
-- les notes sur un locataire, un emprunt ou une société ne sont pas montrées ;
+- les factures sont des dépenses : montrées ici, saisies avec save_data ;
 - on ne supprime que ce que Claude a créé (`model.created_here`), et jamais si
   un élément saisi dans l'application en dépend.
 """
@@ -14,10 +11,12 @@ from __future__ import annotations
 from typing import Any
 
 from . import model
+from .champs import DELETABLE, title
 from .store import DEVICE, Json, StoreError
 from .tools import (
-    EDITABLE_STATUS,
-    HIDDEN_SUBJECTS,
+    NEW_STATUS,
+    PROJECT_STATUS,
+    SUBJECTS,
     Prospection,
     _decode,
     _empty,
@@ -81,20 +80,20 @@ NOTE_FIELDS: dict[str, tuple[str, bool]] = {
     "echeance": ("dueDate", False),
 }
 
-# Ce que Claude peut supprimer -> type sur le serveur.
-DELETABLE: dict[str, str] = {
-    "piste": "piste",
-    "note": "note",
-    "scenario": "simulation",
-    "chantier": "chantier",
-    "poste": "tache",
-    "devis": "devis_facture",
-    "contact": "contact",
-}
-
 # Supprimés avec leur parent, dans cet ordre, comme dans l'app
 # (ProjectStore.deleteProject) : l'immeuble avant la piste.
-_ORDER = ("simulation", "tache", "devis_facture", "chantier", "note", "visite", "bien", "immeuble", "piste")
+_ORDER = (
+    "simulation",
+    "tache",
+    "devis_facture",
+    "chantier",
+    "note",
+    "visite",
+    "acquisition",
+    "bien",
+    "immeuble",
+    "piste",
+)
 _CHILDREN: dict[str, tuple[str, ...]] = {
     "piste": _ORDER,
     "chantier": ("tache", "devis_facture", "note"),
@@ -102,14 +101,6 @@ _CHILDREN: dict[str, tuple[str, ...]] = {
 
 
 class Suivi(Prospection):
-    def __init__(self, *args, created: frozenset[str] = frozenset(), **kwargs):
-        super().__init__(*args, **kwargs)
-        self._created = created
-
-    def _ours(self, uid: str) -> bool:
-        """Créé par Claude : la marque, ou la liste d'avant la marque."""
-        return model.created_here(uid) or uid in self._created
-
     # -- Commun ------------------------------------------------------------
 
     def _change(
@@ -139,9 +130,16 @@ class Suivi(Prospection):
                 remplacer,
             )
             changed[:] = [names[k][0] for k in diff]
-            return finish({**old, **diff}, values)
+            new = finish({**old, **diff}, values)
+            self._keep_users_data(type_, old, {**new, **self._undone(type_, old)})
+            return new
 
         return self._store.update(type_, uid, change), changed
+
+    @staticmethod
+    def _undone(type_: str, old: Json) -> Json:
+        """Remettre une tâche « à faire » n'efface rien de saisi."""
+        return {"doneDate": old.get("doneDate")} if type_ == "note" else {}
 
     def _add(self, type_: str, values: Json) -> Json:
         data = {**model.blank(type_), **values, "id": self._new_id(), "createdAt": self._stamp()}
@@ -169,15 +167,13 @@ class Suivi(Prospection):
     # -- Tâches et notes ---------------------------------------------------
 
     def list_notes(self, tout: bool = False) -> Json:
-        names = {
-            t: {e["id"]: e for e in self._store.all(t)} for t in ("immeuble", "bien", "chantier", "contact")
-        }
+        names = {t: {e["id"]: e for e in self._store.all(t)} for t in ("immeuble", *SUBJECTS.values())}
         abandoned = self._abandoned()
         shown, hidden = [], 0
         for n in self._store.all("note"):
             if not tout and (n.get("kind") != "aFaire" or n.get("doneDate")):
                 continue
-            if n.get("subjectType") in HIDDEN_SUBJECTS or n.get("buildingId") in abandoned:
+            if n.get("buildingId") in abandoned:
                 hidden += 1
                 continue
             shown.append(n)
@@ -189,18 +185,15 @@ class Suivi(Prospection):
             subject = n.get("subjectType")
             if not subject:
                 return building or ("général" if not n.get("buildingId") else "élément supprimé")
-            type_ = {"lot": "bien"}.get(subject, subject)
+            type_ = SUBJECTS.get(subject, subject)
             item = names.get(type_, {}).get(n.get("subjectId") or "")
-            label = (item.get("name") or item.get("company")) if item else "élément supprimé"
+            label = title(type_, item) if item else "élément supprimé"
             return f"{subject} : {label}" + (f" ({building})" if building else "")
 
         out: Json = {"notes": [{**self._show_note(n), "concerne": about(n)} for n in shown]}
         if hidden:
             out["non_affichees"] = hidden
-            out["a_savoir"] = (
-                "Certaines concernent un locataire, un emprunt, une société ou une piste abandonnée : "
-                "elles se lisent dans l'application."
-            )
+            out["a_savoir"] = "Elles concernent une piste abandonnée : voir get_lead."
         return out
 
     def update_note(
@@ -208,7 +201,7 @@ class Suivi(Prospection):
     ) -> Json:
         uid = uid_of(note_id, "note_id")
         note = self._store.get("note", uid)
-        if note is None or note.get("subjectType") in HIDDEN_SUBJECTS:
+        if note is None:
             raise StoreError("Note introuvable : voir list_notes ou get_lead.")
         values = _encode(NOTE_FIELDS, champs)
         if values.get("text") == "":
@@ -278,7 +271,7 @@ class Suivi(Prospection):
             "immeubles": [
                 {"immeuble_id": b["id"], "nom": b.get("name"), "ville": b.get("city")}
                 for b in buildings.values()
-                if b.get("status") not in ("prospection", "acquisition")
+                if b.get("status") not in PROJECT_STATUS
             ],
         }
 
@@ -295,12 +288,41 @@ class Suivi(Prospection):
             **self._show_work(work, items, self._store.get("immeuble", work["buildingId"]), lot),
             "postes": [{"poste_id": t["id"], **_decode(ITEM_FIELDS, t)} for t in items],
             "devis": [{"devis_id": q["id"], **_decode(QUOTE_FIELDS, q)} for q in quotes],
+            "factures": self._invoices(work["id"]),
             "notes": [
                 self._show_note(n)
                 for n in self._store.all("note")
                 if n.get("subjectType") == "chantier" and n.get("subjectId") == work["id"]
             ],
         }
+
+    def _invoices(self, work_id: str) -> list[Json]:
+        """Dépenses rattachées au chantier, et factures de l'ancien format."""
+        spent = [
+            {
+                "genre": "depense",
+                "element_id": e["id"],
+                "libelle": " — ".join(x for x in (e.get("supplier"), e.get("label")) if x),
+                "montant": euros(e.get("totalCents")),
+                "date": e.get("invoiceDate"),
+                "payee_le": e.get("paymentDate"),
+            }
+            for e in self._store.all("depense")
+            if e.get("workProjectId") == work_id and e.get("state") != "annulee"
+        ]
+        taken = {e.get("legacyId") for e in self._store.all("depense") if e.get("legacyId")}
+        return spent + [
+            {
+                "genre": "devis",
+                "element_id": q["id"],
+                "libelle": q.get("label"),
+                "montant": euros(q.get("amountCents")),
+                "date": q.get("date"),
+                "payee_le": q.get("date") if q.get("status") == "paye" else None,
+            }
+            for q in self._store.all("devis_facture")
+            if q.get("projectId") == work_id and q.get("kind") == "facture" and q["id"] not in taken
+        ]
 
     def save_work(
         self,
@@ -354,6 +376,13 @@ class Suivi(Prospection):
             data["budgetCents"] = budget
         return data
 
+    def _keep_budget(self, old: Json, new: Json, remplacer: bool) -> None:
+        """Un budget saisi à la main n'est pas recalculé sans le dire."""
+        before, after = old.get("budgetCents"), new.get("budgetCents")
+        by_hand = old.get("quantity") is None or old.get("unitPriceCents") is None
+        if by_hand and before and before != after:
+            self._guard([f"budget : « {euros(before)} » → « {euros(after)} »"], remplacer)
+
     def save_work_items(self, chantier_id: str, postes: list[Json], remplacer: bool = False) -> Json:
         work = self._writable_work(chantier_id)
         known = {t["id"]: t for t in self._store.all("tache") if t.get("projectId") == work["id"]}
@@ -376,6 +405,8 @@ class Suivi(Prospection):
                 names[_key(values["name"])] = ""
             self._check_contact(values.get("contactId"))
             merged = self._measure({**(known.get(uid) or model.blank("tache")), **values}, values)
+            if uid:
+                self._keep_budget(known[uid], merged, remplacer)
             self._dates(merged.get("startDate"), merged.get("endDate"))
             todo.append((uid, values))
         done = []
@@ -471,16 +502,17 @@ class Suivi(Prospection):
         root = self._store.record(type_, uid)
         if root is None or root.get("supprime"):
             raise StoreError("Élément introuvable, ou déjà supprimé.")
-        if not self._ours(uid):
+        data = root["data"]
+        if not self._ours(type_, uid, data):
             raise StoreError(
                 "Suppression refusée : cet élément n'a pas été créé par Claude. "
                 "L'utilisateur peut le supprimer lui-même dans l'application."
             )
-        data = root["data"]
+        self._refuse_deletion(type_, data)
         chosen: dict[tuple[str, str], Json] = {(type_, uid): root}
         derived: set[str] = set()
         if type_ == "piste":
-            if data.get("status") not in EDITABLE_STATUS:
+            if data.get("status") not in (*NEW_STATUS, "abandonne"):
                 raise StoreError(
                     f"La piste est à l'étape « {model.STATUS.get(data.get('status'))} » : "
                     "elle se supprime dans l'application."
@@ -494,7 +526,10 @@ class Suivi(Prospection):
                 if record["data"].get("status") != "prospection":
                     raise StoreError("Ce bien n'est plus en prospection : le supprimer dans l'application.")
                 chosen[("immeuble", building)] = record
-        self._collect(type_, chosen, derived)
+        # Même identifiant que sa société, que son lot : on ne peut pas savoir
+        # ce qui les cite. Voir _refuse_deletion.
+        if type_ not in ("comptabilite", "liste_controle"):
+            self._collect(type_, chosen, derived)
 
         edited = [k for k, r in chosen.items() if r.get("appareil") != DEVICE]
         if edited and not confirme:
@@ -506,7 +541,11 @@ class Suivi(Prospection):
         rank = {t: i for i, t in enumerate(_ORDER)}
         for t, u in sorted(chosen, key=lambda k: rank.get(k[0], 0)):
             self._store.delete(t, u)
+            self._register.remove(t, u)
         return {"supprime": True, "elements_supprimes": len(chosen)}
+
+    def _refuse_deletion(self, type_: str, data: Json) -> None:
+        """Cas propres à un genre (donnees.py)."""
 
     def _collect(self, type_: str, chosen: dict[tuple[str, str], Json], derived: set[str]) -> None:
         """Ajoute à `chosen` tout ce qui dépend de l'élément à supprimer.
@@ -529,7 +568,7 @@ class Suivi(Prospection):
                 # La grille de visite a le même identifiant que l'immeuble : on
                 # ne sait pas qui l'a commencée, seulement qui l'a écrite.
                 ours = record.get("appareil") == DEVICE if t == "visite" else (
-                    self._ours(u) or u in derived
+                    self._ours(t, u, record["data"]) or u in derived
                 )
                 if not ours or (t == "devis_facture" and record["data"].get("kind") != "devis"):
                     raise StoreError(

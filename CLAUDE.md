@@ -47,15 +47,17 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   appareil dans Paramètres › Synchronisation (`SyncConfig`, store `device`).
 - **Connecteur Claude** (`connecteur/`, Python, docs/CONNECTEUR_CLAUDE.md) :
   conteneur à part (serveur MCP), relié à la **prod** uniquement (jamais
-  d'écriture d'essai avec lui), par lequel un projet Claude lit et
-  complète prospection, travaux (devis, jamais les factures), tâches et
-  annuaire, rien d'autre. Il ne supprime que ce qu'il a créé, reconnu à son
-  identifiant : UUID de version 8, donc **ne jamais en fabriquer dans l'app**. Il
-  écrit directement des éléments au format de l'app : après un changement des
-  modèles piste, immeuble, lot, note, visite, simulation, chantier, tâche de
-  chantier, devis ou contact, ou du catalogue de visite,
+  d'écriture d'essai avec lui), par lequel un projet Claude lit et complète
+  **toutes** les données (décision du 28/12/2026), sauf écritures validées,
+  justificatifs et réglages. Il n'efface rien de ce que l'utilisateur a saisi et
+  ne supprime que ce qu'il a créé, reconnu à son identifiant : UUID de version 8,
+  donc **ne jamais en fabriquer dans l'app** (identifiants imposés : registre
+  `crees-prod.json`). Il écrit directement des éléments au format de l'app : après
+  un changement de **n'importe quel modèle** ou du catalogue de visite,
   `CONNECTOR_MODEL=write flutter test test/connecteur_test.dart`, puis augmenter
-  `version` dans `connecteur/config.yaml`.
+  `version` dans `connecteur/config.yaml`. Genre des champs déduit dans
+  `test/connecteur_modele.dart` ; une règle de formulaire qui change se reporte
+  dans `connecteur/gestion_mcp/donnees.py`.
 
 ## Conventions
 

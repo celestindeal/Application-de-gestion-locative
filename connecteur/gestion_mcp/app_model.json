@@ -1,17 +1,58 @@
 {
   "prefixes": {
+    "societe": "0a",
     "immeuble": "0b",
     "bien": "b",
+    "locataire": "l",
+    "bail": "c",
+    "paiement": "p",
+    "recherche": "0c",
     "piste": "0d",
     "simulation": "0e",
-    "note": "1a",
-    "visite": "1b",
+    "emprunt": "0f",
+    "acquisition": "0g",
+    "contact": "0h",
     "chantier": "0i",
     "tache": "0j",
     "devis_facture": "0k",
-    "contact": "0h"
+    "charge": "0l",
+    "depense": "0m",
+    "justificatif": "0n",
+    "modele_recurrent": "0o",
+    "alerte_justifiee": "0p",
+    "comptabilite": "0q",
+    "ecriture": "0r",
+    "brouillard": "0s",
+    "operation_pret": "0t",
+    "immobilisation": "0u",
+    "exercice": "0v",
+    "ligne_releve": "0w",
+    "liste_controle": "0x",
+    "etat_des_lieux": "0y",
+    "note": "1a",
+    "visite": "1b"
   },
   "modeles": {
+    "societe": {
+      "id": "",
+      "name": "",
+      "kind": "sciIr",
+      "siren": "",
+      "address": "",
+      "postalCode": "",
+      "city": "",
+      "managerName": "",
+      "email": "",
+      "fiscalYearEndMonth": 12,
+      "notes": "",
+      "capitalCents": null,
+      "rcsCity": "",
+      "managerTitle": "gérant",
+      "managerAuthority": "",
+      "familyCompany": null,
+      "phone": "",
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
     "immeuble": {
       "id": "",
       "name": "",
@@ -86,6 +127,109 @@
       },
       "createdAt": "2000-01-01T00:00:00.000"
     },
+    "locataire": {
+      "id": "",
+      "civility": "",
+      "firstName": "",
+      "lastName": "",
+      "email": "",
+      "phone": "",
+      "notes": "",
+      "birthDate": null,
+      "birthPlace": "",
+      "student": false,
+      "scholarship": false,
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "bail": {
+      "id": "",
+      "propertyId": "",
+      "tenantIds": [],
+      "startDate": "2000-01-01",
+      "endDate": null,
+      "rentCents": 0,
+      "chargesCents": 0,
+      "dueDay": 1,
+      "paymentDay": 5,
+      "sendReceipts": true,
+      "depositCents": 0,
+      "depositReceivedOn": null,
+      "notes": "",
+      "durationMonths": null,
+      "irlQuarter": "",
+      "irlValue": null,
+      "chargesFlat": false,
+      "paymentMethod": "",
+      "tenseZone": false,
+      "referenceRentCents": null,
+      "majoredReferenceRentCents": null,
+      "rentSupplementCents": null,
+      "previousRentCents": null,
+      "worksDescription": "",
+      "specialConditions": "",
+      "contract": {
+        "mixedUse": false,
+        "agent": "",
+        "reducedDurationEvent": "",
+        "rentRevision": true,
+        "revisionDate": "",
+        "previousTenantRecent": null,
+        "previousRentPaidDate": null,
+        "previousRentRevisionDate": null,
+        "savingsContribution": "",
+        "paidInArrears": false,
+        "paymentPlace": "",
+        "worksAmountCents": null,
+        "landlordWorksIncrease": "",
+        "tenantWorksDecrease": "",
+        "guarantee": "none",
+        "guarantorName": "",
+        "guarantorAddress": "",
+        "guarantorOpenEnded": true,
+        "guarantorDuration": "",
+        "guarantorMaxCents": null,
+        "guaranteeOrganization": "",
+        "gli": false,
+        "clauseInsurance": true,
+        "clauseNuisance": true,
+        "clauseMainResidence": true,
+        "signPlace": "",
+        "signDate": null,
+        "backdatedConfirmed": false,
+        "electronicSignature": false,
+        "providedAnnexes": []
+      },
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "paiement": {
+      "id": "",
+      "leaseId": "",
+      "propertyId": "",
+      "year": 2000,
+      "month": 1,
+      "rentCents": 0,
+      "chargesCents": 0,
+      "paidCents": 0,
+      "paymentDate": "2000-01-01",
+      "receiptNumber": "",
+      "periodStart": null,
+      "periodEnd": null,
+      "sentAt": null,
+      "sentTo": [],
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "recherche": {
+      "id": "",
+      "name": "",
+      "objective": "",
+      "cities": "",
+      "budgetMaxCents": null,
+      "minYieldPct": null,
+      "minCashflowCents": null,
+      "criteria": "",
+      "active": true,
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
     "piste": {
       "id": "",
       "title": "",
@@ -151,25 +295,94 @@
       "updatedAt": "2000-01-01T00:00:00.000",
       "createdAt": "2000-01-01T00:00:00.000"
     },
-    "note": {
+    "emprunt": {
       "id": "",
+      "label": "",
+      "bank": "",
+      "companyId": null,
       "buildingId": null,
-      "subjectType": null,
-      "subjectId": null,
-      "kind": "note",
-      "text": "",
-      "date": "2000-01-01",
-      "dueDate": null,
-      "doneDate": null,
-      "pinned": false,
-      "files": [],
+      "principalCents": 0,
+      "annualRatePct": 0.0,
+      "years": 20,
+      "insuranceRatePct": 0.0,
+      "deferralMonths": 0,
+      "startDate": "2000-01-01",
+      "feesCents": 0,
+      "notes": "",
+      "bankSchedule": [],
       "createdAt": "2000-01-01T00:00:00.000"
     },
-    "visite": {
+    "acquisition": {
       "id": "",
-      "answers": {},
-      "documents": {},
-      "updatedAt": "2000-01-01T00:00:00.000"
+      "buildingId": "",
+      "opportunityId": null,
+      "steps": [
+        {
+          "kind": "offre",
+          "plannedDate": null,
+          "doneDate": null,
+          "notes": ""
+        },
+        {
+          "kind": "compromis",
+          "plannedDate": null,
+          "doneDate": null,
+          "notes": ""
+        },
+        {
+          "kind": "retractation",
+          "plannedDate": null,
+          "doneDate": null,
+          "notes": ""
+        },
+        {
+          "kind": "demandePret",
+          "plannedDate": null,
+          "doneDate": null,
+          "notes": ""
+        },
+        {
+          "kind": "accordPret",
+          "plannedDate": null,
+          "doneDate": null,
+          "notes": ""
+        },
+        {
+          "kind": "conditions",
+          "plannedDate": null,
+          "doneDate": null,
+          "notes": ""
+        },
+        {
+          "kind": "acte",
+          "plannedDate": null,
+          "doneDate": null,
+          "notes": ""
+        }
+      ],
+      "priceCents": null,
+      "agencyFeesCents": null,
+      "notaryFeesCents": null,
+      "depositCents": null,
+      "loanAmountCents": null,
+      "notary": "",
+      "agent": "",
+      "bank": "",
+      "notes": "",
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "contact": {
+      "id": "",
+      "name": "",
+      "company": "",
+      "role": "artisan",
+      "trades": "",
+      "phone": "",
+      "email": "",
+      "address": "",
+      "rating": 0,
+      "notes": "",
+      "createdAt": "2000-01-01T00:00:00.000"
     },
     "chantier": {
       "id": "",
@@ -216,18 +429,251 @@
       "notes": "",
       "createdAt": "2000-01-01T00:00:00.000"
     },
-    "contact": {
+    "charge": {
       "id": "",
-      "name": "",
-      "company": "",
-      "role": "artisan",
-      "trades": "",
-      "phone": "",
-      "email": "",
-      "address": "",
-      "rating": 0,
+      "buildingId": "",
+      "propertyId": null,
+      "category": "autre",
+      "label": "",
+      "amountCents": 0,
+      "date": "2000-01-01",
       "notes": "",
       "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "depense": {
+      "id": "",
+      "companyId": "",
+      "supplier": "",
+      "contactId": null,
+      "label": "",
+      "invoiceNumber": "",
+      "invoiceDate": "2000-01-01",
+      "paymentDate": null,
+      "dueDate": null,
+      "totalCents": 0,
+      "payer": null,
+      "payerName": "",
+      "state": "aCompleter",
+      "lines": [],
+      "receiptIds": [],
+      "noReceiptReason": "",
+      "workProjectId": null,
+      "taskId": null,
+      "quoteId": null,
+      "recurringId": null,
+      "loanClaim": "",
+      "expectedFile": "",
+      "openingLineId": "",
+      "legacyType": "",
+      "legacyId": "",
+      "notes": "",
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "justificatif": {
+      "id": "",
+      "fileName": "",
+      "mimeType": "",
+      "sha256": "",
+      "size": 0,
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "modele_recurrent": {
+      "id": "",
+      "companyId": "",
+      "supplier": "",
+      "amountCents": 0,
+      "everyMonths": 1,
+      "startDate": "2000-01-01",
+      "endDate": null,
+      "line": {
+        "category": null,
+        "buildingId": null,
+        "propertyId": null,
+        "general": false,
+        "amountCents": 0,
+        "recoverableCents": 0,
+        "periodStart": null,
+        "periodEnd": null,
+        "decision": null
+      },
+      "payer": null,
+      "payerName": "",
+      "skipped": [],
+      "automatic": false,
+      "noReceiptReason": "",
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "alerte_justifiee": {
+      "id": "",
+      "reason": "",
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "comptabilite": {
+      "id": "",
+      "regime": "lmnpReel",
+      "treasury": "exploitant108",
+      "startDate": "2000-01-01",
+      "ownerName": "",
+      "acquisitionFees": null,
+      "openingDone": false,
+      "opening": [],
+      "household": "",
+      "deferred": [],
+      "deficits": [],
+      "partners": [],
+      "capitalPaidUp": null,
+      "rentTaxExemptions": {},
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "ecriture": {
+      "id": "",
+      "companyId": "",
+      "fiscalYear": 2000,
+      "journal": "od",
+      "number": null,
+      "date": "2000-01-01",
+      "piece": "",
+      "label": "",
+      "lines": [],
+      "origin": "manuelle",
+      "originId": "",
+      "reversesId": "",
+      "validatedAt": null,
+      "note": "",
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "brouillard": {
+      "id": "",
+      "companyId": "",
+      "fiscalYear": 2000,
+      "journal": "od",
+      "number": null,
+      "date": "2000-01-01",
+      "piece": "",
+      "label": "",
+      "lines": [],
+      "origin": "manuelle",
+      "originId": "",
+      "reversesId": "",
+      "validatedAt": null,
+      "note": "",
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "operation_pret": {
+      "id": "",
+      "loanId": "",
+      "kind": "echeance",
+      "date": "2000-01-01",
+      "principalCents": 0,
+      "interestCents": 0,
+      "insuranceCents": 0,
+      "feesCents": 0,
+      "capitalizedCents": 0,
+      "expenseIds": [],
+      "notes": "",
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "immobilisation": {
+      "id": "",
+      "companyId": "",
+      "buildingId": null,
+      "propertyId": null,
+      "account": "",
+      "label": "",
+      "valueCents": 0,
+      "acquiredOn": "2000-01-01",
+      "inServiceOn": null,
+      "years": 0,
+      "annualCents": null,
+      "partOfPremises": true,
+      "sources": [],
+      "openingLineId": "",
+      "priorCents": 0,
+      "disposedOn": null,
+      "disposal": null,
+      "salePriceCents": 0,
+      "disposalReason": "",
+      "notes": "",
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "exercice": {
+      "id": "96a92622-aa93-5d12-a815-b028d5af9d3d",
+      "companyId": "",
+      "year": 2000,
+      "excluded": {},
+      "extra": [],
+      "loanBalances": {},
+      "bankCents": null,
+      "rulesCheckedOn": null,
+      "generalInLimit": null,
+      "deficitsFirst": false,
+      "otherIncomeCents": null,
+      "partnerRate": null,
+      "partnerMaxRate": null,
+      "taxAdjustments": [],
+      "allocation": null,
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "ligne_releve": {
+      "id": "",
+      "companyId": "",
+      "account": "",
+      "date": "2000-01-01",
+      "amountCents": 0,
+      "label": "",
+      "balanceCents": null,
+      "links": [],
+      "ignoredReason": "",
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "liste_controle": {
+      "id": "",
+      "content": {
+        "rooms": [],
+        "furniture": [],
+        "keys": [],
+        "meters": []
+      },
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "etat_des_lieux": {
+      "id": "",
+      "leaseId": "",
+      "propertyId": "",
+      "kind": "entree",
+      "date": "2000-01-01",
+      "place": "",
+      "content": {
+        "rooms": [],
+        "furniture": [],
+        "keys": [],
+        "meters": []
+      },
+      "observations": "",
+      "representative": "",
+      "newAddress": "",
+      "entryDate": null,
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "note": {
+      "id": "",
+      "buildingId": null,
+      "subjectType": null,
+      "subjectId": null,
+      "kind": "note",
+      "text": "",
+      "date": "2000-01-01",
+      "dueDate": null,
+      "doneDate": null,
+      "pinned": false,
+      "files": [],
+      "createdAt": "2000-01-01T00:00:00.000"
+    },
+    "visite": {
+      "id": "",
+      "answers": {},
+      "documents": {},
+      "updatedAt": "2000-01-01T00:00:00.000"
     }
   },
   "etapes": {
@@ -492,5 +938,3241 @@
     "etat_des_lieux": "États des lieux",
     "note": "Notes et tâches",
     "visite": "Grilles de visite"
+  },
+  "donnees": {
+    "societe": {
+      "name": {
+        "type": "texte"
+      },
+      "kind": {
+        "type": "choix",
+        "choix": {
+          "personal": "Nom propre",
+          "sciIr": "SCI à l'IR",
+          "sciIs": "SCI à l'IS",
+          "sarlFamille": "SARL de famille",
+          "autre": "Autre société"
+        }
+      },
+      "siren": {
+        "type": "texte"
+      },
+      "address": {
+        "type": "texte"
+      },
+      "postalCode": {
+        "type": "texte"
+      },
+      "city": {
+        "type": "texte"
+      },
+      "managerName": {
+        "type": "texte",
+        "aide": "Gérant ; en nom propre : prénom et nom du propriétaire (le bailleur)."
+      },
+      "email": {
+        "type": "texte"
+      },
+      "fiscalYearEndMonth": {
+        "type": "entier",
+        "aide": "Mois de clôture de l'exercice, 1 à 12."
+      },
+      "notes": {
+        "type": "texte"
+      },
+      "capitalCents": {
+        "type": "montant",
+        "vide": true
+      },
+      "rcsCity": {
+        "type": "texte"
+      },
+      "managerTitle": {
+        "type": "texte"
+      },
+      "managerAuthority": {
+        "type": "texte"
+      },
+      "familyCompany": {
+        "type": "booleen",
+        "vide": true,
+        "aide": "Société civile entre parents et alliés."
+      },
+      "phone": {
+        "type": "texte"
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "immeuble": {
+      "name": {
+        "type": "texte"
+      },
+      "companyId": {
+        "type": "lien",
+        "vers": "societe",
+        "aide": "Société propriétaire."
+      },
+      "status": {
+        "type": "choix",
+        "choix": {
+          "prospection": "Prospection",
+          "acquisition": "Acquisition",
+          "travaux": "Travaux",
+          "location": "En location",
+          "vendu": "Vendu"
+        }
+      },
+      "address": {
+        "type": "texte"
+      },
+      "postalCode": {
+        "type": "texte"
+      },
+      "city": {
+        "type": "texte"
+      },
+      "constructionYear": {
+        "type": "entier",
+        "vide": true
+      },
+      "coOwnership": {
+        "type": "booleen"
+      },
+      "purchaseDate": {
+        "type": "date",
+        "vide": true
+      },
+      "purchasePriceCents": {
+        "type": "montant",
+        "vide": true,
+        "aide": "Prix net vendeur."
+      },
+      "acquisitionCostsCents": {
+        "type": "montant",
+        "vide": true,
+        "aide": "Notaire, agence, dossier…"
+      },
+      "notes": {
+        "type": "texte"
+      },
+      "leaseInfo": {
+        "type": "objet",
+        "champs": {
+          "collective": {
+            "type": "booleen",
+            "vide": true,
+            "defaut": null
+          },
+          "constructionPeriod": {
+            "type": "texte",
+            "defaut": "",
+            "aide": "avant 1949, de 1949 à 1974, de 1975 à 1989, de 1989 à 2005 ou depuis 2005."
+          },
+          "tenseZone": {
+            "type": "booleen",
+            "vide": true,
+            "defaut": null
+          },
+          "rentControl": {
+            "type": "booleen",
+            "vide": true,
+            "defaut": null
+          },
+          "rentalPermit": {
+            "type": "choix",
+            "choix": {
+              "unknown": "Non renseigné",
+              "none": "Aucune formalité",
+              "declaration": "Déclaration de mise en location",
+              "authorization": "Autorisation préalable de mise en location"
+            },
+            "defaut": "unknown"
+          },
+          "rentalPermitRef": {
+            "type": "texte",
+            "defaut": ""
+          },
+          "mainResidenceEasement": {
+            "type": "booleen",
+            "defaut": false
+          },
+          "noiseZone": {
+            "type": "booleen",
+            "defaut": false
+          },
+          "erpDate": {
+            "type": "date",
+            "vide": true,
+            "defaut": null,
+            "aide": "Date de l'état des risques."
+          },
+          "coLandlords": {
+            "type": "liste",
+            "de": {
+              "type": "objet",
+              "champs": {
+                "name": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "address": {
+                  "type": "texte",
+                  "defaut": ""
+                }
+              }
+            },
+            "defaut": []
+          },
+          "coLandlordsMandate": {
+            "type": "booleen",
+            "defaut": false
+          }
+        }
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "bien": {
+      "name": {
+        "type": "texte"
+      },
+      "buildingId": {
+        "type": "lien",
+        "vers": "immeuble",
+        "vide": true
+      },
+      "type": {
+        "type": "choix",
+        "choix": {
+          "appartement": "Appartement",
+          "maison": "Maison",
+          "studio": "Studio",
+          "immeuble": "Immeuble",
+          "parking": "Parking / Garage",
+          "localCommercial": "Local commercial",
+          "autre": "Autre"
+        }
+      },
+      "address": {
+        "type": "texte"
+      },
+      "postalCode": {
+        "type": "texte"
+      },
+      "city": {
+        "type": "texte"
+      },
+      "surface": {
+        "type": "nombre",
+        "vide": true,
+        "aide": "Surface habitable en m²."
+      },
+      "rooms": {
+        "type": "entier",
+        "vide": true,
+        "aide": "Nombre de pièces principales."
+      },
+      "floor": {
+        "type": "texte"
+      },
+      "furnished": {
+        "type": "booleen",
+        "aide": "Loué meublé."
+      },
+      "purchaseDate": {
+        "type": "date",
+        "vide": true
+      },
+      "purchasePriceCents": {
+        "type": "montant",
+        "vide": true
+      },
+      "notes": {
+        "type": "texte"
+      },
+      "door": {
+        "type": "texte"
+      },
+      "heating": {
+        "type": "texte",
+        "aide": "individuel ou collectif."
+      },
+      "hotWater": {
+        "type": "texte",
+        "aide": "individuelle ou collective."
+      },
+      "energyClass": {
+        "type": "texte",
+        "aide": "A à G."
+      },
+      "otherParts": {
+        "type": "texte"
+      },
+      "equipment": {
+        "type": "texte"
+      },
+      "privateAnnexes": {
+        "type": "texte"
+      },
+      "commonAreas": {
+        "type": "texte"
+      },
+      "itAccess": {
+        "type": "texte"
+      },
+      "leaseInfo": {
+        "type": "objet",
+        "champs": {
+          "fiscalId": {
+            "type": "texte",
+            "defaut": "",
+            "aide": "Identifiant fiscal du logement, 12 chiffres."
+          },
+          "buildingPart": {
+            "type": "texte",
+            "defaut": ""
+          },
+          "staircase": {
+            "type": "texte",
+            "defaut": ""
+          },
+          "heatingSplit": {
+            "type": "texte",
+            "defaut": ""
+          },
+          "hotWaterSplit": {
+            "type": "texte",
+            "defaut": ""
+          },
+          "dpeDate": {
+            "type": "date",
+            "vide": true,
+            "defaut": null
+          },
+          "dpeNumber": {
+            "type": "texte",
+            "defaut": ""
+          },
+          "energyCostMinEuros": {
+            "type": "entier",
+            "vide": true,
+            "defaut": null
+          },
+          "energyCostMaxEuros": {
+            "type": "entier",
+            "vide": true,
+            "defaut": null
+          },
+          "energyPriceYear": {
+            "type": "entier",
+            "vide": true,
+            "defaut": null
+          },
+          "ceilingHeight": {
+            "type": "nombre",
+            "vide": true,
+            "defaut": null
+          },
+          "electricityOver15Years": {
+            "type": "booleen",
+            "vide": true,
+            "defaut": null
+          },
+          "electricityInstallationYear": {
+            "type": "entier",
+            "vide": true,
+            "defaut": null
+          },
+          "gas": {
+            "type": "choix",
+            "choix": {
+              "unknown": "Non renseigné",
+              "none": "Pas de gaz",
+              "present": "Gaz, âge non renseigné",
+              "recent": "Gaz, installation de moins de 15 ans",
+              "old": "Gaz, installation de plus de 15 ans"
+            },
+            "defaut": "unknown"
+          },
+          "gasInstallationYear": {
+            "type": "entier",
+            "vide": true,
+            "defaut": null
+          },
+          "equipmentItems": {
+            "type": "liste",
+            "de": {
+              "type": "choix",
+              "choix": {
+                "kitchen": "cuisine équipée",
+                "kitchenette": "coin cuisine (kitchenette) équipé",
+                "kitchenUnequipped": "cuisine non équipée (arrivées et évacuations d’eau, alimentation des appareils de cuisson)",
+                "showerRoom": "salle d’eau avec douche",
+                "bathroom": "salle de bains avec baignoire",
+                "separateWc": "WC séparés",
+                "wcInBathroom": "WC dans la salle d’eau",
+                "washingMachine": "branchement pour lave-linge",
+                "dishwasher": "branchement pour lave-vaisselle",
+                "wardrobes": "placards intégrés",
+                "ventilation": "ventilation mécanique contrôlée (VMC)",
+                "doubleGlazing": "double vitrage",
+                "intercom": "interphone ou visiophone"
+              }
+            },
+            "defaut": []
+          },
+          "furniture": {
+            "type": "liste",
+            "de": {
+              "type": "objet",
+              "champs": {
+                "minimal": {
+                  "type": "choix",
+                  "choix": {
+                    "bedding": "Literie comprenant couette ou couverture",
+                    "blackout": "Dispositif d'occultation des fenêtres dans les pièces destinées à être utilisées comme chambre à coucher",
+                    "hob": "Plaques de cuisson",
+                    "oven": "Four ou four à micro-ondes",
+                    "fridge": "Réfrigérateur et congélateur, ou réfrigérateur doté d’un compartiment de congélation à −6 °C maximum",
+                    "dishes": "Vaisselle nécessaire à la prise des repas",
+                    "utensils": "Ustensiles de cuisine",
+                    "tableChairs": "Table et sièges",
+                    "shelves": "Étagères de rangement",
+                    "lights": "Luminaires",
+                    "cleaning": "Matériel d'entretien ménager adapté aux caractéristiques du logement"
+                  },
+                  "vide": true,
+                  "defaut": null
+                },
+                "label": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "quantity": {
+                  "type": "entier",
+                  "defaut": 1
+                },
+                "condition": {
+                  "type": "texte",
+                  "defaut": ""
+                }
+              }
+            },
+            "defaut": []
+          }
+        }
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "locataire": {
+      "civility": {
+        "type": "texte",
+        "aide": "M., Mme ou vide."
+      },
+      "firstName": {
+        "type": "texte"
+      },
+      "lastName": {
+        "type": "texte"
+      },
+      "email": {
+        "type": "texte"
+      },
+      "phone": {
+        "type": "texte"
+      },
+      "notes": {
+        "type": "texte"
+      },
+      "birthDate": {
+        "type": "date",
+        "vide": true
+      },
+      "birthPlace": {
+        "type": "texte"
+      },
+      "student": {
+        "type": "booleen"
+      },
+      "scholarship": {
+        "type": "booleen"
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "bail": {
+      "propertyId": {
+        "type": "lien",
+        "vers": "bien"
+      },
+      "tenantIds": {
+        "type": "liste",
+        "de": {
+          "type": "lien",
+          "vers": "locataire"
+        }
+      },
+      "startDate": {
+        "type": "date"
+      },
+      "endDate": {
+        "type": "date",
+        "vide": true,
+        "aide": "Dernier jour d'occupation ; vide si le bail court."
+      },
+      "rentCents": {
+        "type": "montant",
+        "aide": "Loyer mensuel hors charges."
+      },
+      "chargesCents": {
+        "type": "montant",
+        "aide": "Charges mensuelles."
+      },
+      "dueDay": {
+        "type": "entier",
+        "aide": "Jour d'échéance, 1 à 31."
+      },
+      "paymentDay": {
+        "type": "entier",
+        "aide": "Jour habituel de paiement, 1 à 31."
+      },
+      "sendReceipts": {
+        "type": "booleen",
+        "aide": "Proposer d’envoyer la quittance par mail."
+      },
+      "depositCents": {
+        "type": "montant"
+      },
+      "depositReceivedOn": {
+        "type": "date",
+        "vide": true
+      },
+      "notes": {
+        "type": "texte"
+      },
+      "durationMonths": {
+        "type": "entier",
+        "vide": true
+      },
+      "irlQuarter": {
+        "type": "texte",
+        "aide": "Ex. « 2e trimestre 2026 »."
+      },
+      "irlValue": {
+        "type": "nombre",
+        "vide": true
+      },
+      "chargesFlat": {
+        "type": "booleen",
+        "aide": "Charges au forfait (sinon provisions)."
+      },
+      "paymentMethod": {
+        "type": "texte"
+      },
+      "tenseZone": {
+        "type": "booleen"
+      },
+      "referenceRentCents": {
+        "type": "montant",
+        "vide": true
+      },
+      "majoredReferenceRentCents": {
+        "type": "montant",
+        "vide": true
+      },
+      "rentSupplementCents": {
+        "type": "montant",
+        "vide": true
+      },
+      "previousRentCents": {
+        "type": "montant",
+        "vide": true
+      },
+      "worksDescription": {
+        "type": "texte"
+      },
+      "specialConditions": {
+        "type": "texte"
+      },
+      "contract": {
+        "type": "objet",
+        "champs": {
+          "mixedUse": {
+            "type": "booleen",
+            "defaut": false
+          },
+          "agent": {
+            "type": "texte",
+            "defaut": ""
+          },
+          "reducedDurationEvent": {
+            "type": "texte",
+            "defaut": ""
+          },
+          "rentRevision": {
+            "type": "booleen",
+            "defaut": true
+          },
+          "revisionDate": {
+            "type": "texte",
+            "defaut": ""
+          },
+          "previousTenantRecent": {
+            "type": "booleen",
+            "vide": true,
+            "defaut": null
+          },
+          "previousRentPaidDate": {
+            "type": "date",
+            "vide": true,
+            "defaut": null
+          },
+          "previousRentRevisionDate": {
+            "type": "date",
+            "vide": true,
+            "defaut": null
+          },
+          "savingsContribution": {
+            "type": "texte",
+            "defaut": ""
+          },
+          "paidInArrears": {
+            "type": "booleen",
+            "defaut": false
+          },
+          "paymentPlace": {
+            "type": "texte",
+            "defaut": ""
+          },
+          "worksAmountCents": {
+            "type": "montant",
+            "vide": true,
+            "defaut": null
+          },
+          "landlordWorksIncrease": {
+            "type": "texte",
+            "defaut": ""
+          },
+          "tenantWorksDecrease": {
+            "type": "texte",
+            "defaut": ""
+          },
+          "guarantee": {
+            "type": "choix",
+            "choix": {
+              "none": "Aucune",
+              "person": "Caution personne physique",
+              "visale": "Garantie Visale",
+              "organization": "Autre organisme de cautionnement"
+            },
+            "defaut": "none"
+          },
+          "guarantorName": {
+            "type": "texte",
+            "defaut": ""
+          },
+          "guarantorAddress": {
+            "type": "texte",
+            "defaut": ""
+          },
+          "guarantorOpenEnded": {
+            "type": "booleen",
+            "defaut": true
+          },
+          "guarantorDuration": {
+            "type": "texte",
+            "defaut": ""
+          },
+          "guarantorMaxCents": {
+            "type": "montant",
+            "vide": true,
+            "defaut": null
+          },
+          "guaranteeOrganization": {
+            "type": "texte",
+            "defaut": ""
+          },
+          "gli": {
+            "type": "booleen",
+            "defaut": false
+          },
+          "clauseInsurance": {
+            "type": "booleen",
+            "defaut": true
+          },
+          "clauseNuisance": {
+            "type": "booleen",
+            "defaut": true
+          },
+          "clauseMainResidence": {
+            "type": "booleen",
+            "defaut": true
+          },
+          "signPlace": {
+            "type": "texte",
+            "defaut": ""
+          },
+          "signDate": {
+            "type": "date",
+            "vide": true,
+            "defaut": null
+          },
+          "backdatedConfirmed": {
+            "type": "booleen",
+            "defaut": false
+          },
+          "electronicSignature": {
+            "type": "booleen",
+            "defaut": false
+          },
+          "providedAnnexes": {
+            "type": "liste",
+            "de": {
+              "type": "texte"
+            },
+            "defaut": []
+          }
+        }
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "paiement": {
+      "leaseId": {
+        "type": "lien",
+        "vers": "bail"
+      },
+      "propertyId": {
+        "type": "lien",
+        "vers": "bien"
+      },
+      "year": {
+        "type": "entier"
+      },
+      "month": {
+        "type": "entier"
+      },
+      "rentCents": {
+        "type": "montant",
+        "aide": "Loyer dû. Par défaut : celui du bail, au prorata."
+      },
+      "chargesCents": {
+        "type": "montant",
+        "aide": "Charges dues. Par défaut : celles du bail."
+      },
+      "paidCents": {
+        "type": "montant",
+        "aide": "Montant reçu. Par défaut : tout ce qui est dû."
+      },
+      "paymentDate": {
+        "type": "date"
+      },
+      "receiptNumber": {
+        "type": "texte"
+      },
+      "periodStart": {
+        "type": "date",
+        "vide": true
+      },
+      "periodEnd": {
+        "type": "date",
+        "vide": true
+      },
+      "sentAt": {
+        "type": "instant",
+        "vide": true
+      },
+      "sentTo": {
+        "type": "liste",
+        "de": {
+          "type": "texte"
+        }
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "recherche": {
+      "name": {
+        "type": "texte"
+      },
+      "objective": {
+        "type": "texte"
+      },
+      "cities": {
+        "type": "texte"
+      },
+      "budgetMaxCents": {
+        "type": "montant",
+        "vide": true
+      },
+      "minYieldPct": {
+        "type": "nombre",
+        "vide": true
+      },
+      "minCashflowCents": {
+        "type": "montant",
+        "vide": true,
+        "aide": "Par mois."
+      },
+      "criteria": {
+        "type": "texte"
+      },
+      "active": {
+        "type": "booleen"
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "piste": {
+      "title": {
+        "type": "texte"
+      },
+      "searchId": {
+        "type": "lien",
+        "vers": "recherche",
+        "vide": true
+      },
+      "status": {
+        "type": "choix",
+        "choix": {
+          "repere": "Repéré",
+          "visite": "Visité",
+          "analyse": "Analysé",
+          "offre": "Offre",
+          "compromis": "Compromis",
+          "acquis": "Acquis",
+          "abandonne": "Abandonné"
+        }
+      },
+      "url": {
+        "type": "texte"
+      },
+      "address": {
+        "type": "texte"
+      },
+      "postalCode": {
+        "type": "texte"
+      },
+      "city": {
+        "type": "texte"
+      },
+      "askingPriceCents": {
+        "type": "montant",
+        "vide": true
+      },
+      "offerPriceCents": {
+        "type": "montant",
+        "vide": true
+      },
+      "surface": {
+        "type": "nombre",
+        "vide": true
+      },
+      "lotCount": {
+        "type": "entier",
+        "vide": true
+      },
+      "currentRentCents": {
+        "type": "montant",
+        "vide": true
+      },
+      "dpe": {
+        "type": "texte"
+      },
+      "contactName": {
+        "type": "texte"
+      },
+      "contactPhone": {
+        "type": "texte"
+      },
+      "contactId": {
+        "type": "lien",
+        "vers": "contact",
+        "vide": true
+      },
+      "rating": {
+        "type": "entier",
+        "aide": "0 à 5."
+      },
+      "visits": {
+        "type": "liste",
+        "de": {
+          "type": "objet",
+          "champs": {
+            "date": {
+              "type": "date",
+              "requis": true
+            },
+            "notes": {
+              "type": "texte",
+              "defaut": ""
+            }
+          }
+        }
+      },
+      "notes": {
+        "type": "texte"
+      },
+      "buildingId": {
+        "type": "lien",
+        "vers": "immeuble",
+        "vide": true
+      },
+      "offer": {
+        "type": "objet",
+        "champs": {
+          "date": {
+            "type": "date",
+            "requis": true
+          },
+          "priceCents": {
+            "type": "montant",
+            "defaut": 0
+          },
+          "agencyFeesPayer": {
+            "type": "choix",
+            "choix": {
+              "seller": "Vendeur (inclus dans le prix)",
+              "buyer": "Acquéreur (en plus du prix)",
+              "none": "Pas d’agence"
+            },
+            "defaut": "seller"
+          },
+          "agencyFeesCents": {
+            "type": "montant",
+            "vide": true,
+            "defaut": null
+          },
+          "financing": {
+            "type": "choix",
+            "choix": {
+              "loan": "Avec prêt",
+              "cash": "Sans prêt (fonds propres)"
+            },
+            "defaut": "loan"
+          },
+          "loanCents": {
+            "type": "montant",
+            "vide": true,
+            "defaut": null
+          },
+          "loanYears": {
+            "type": "entier",
+            "vide": true,
+            "defaut": null
+          },
+          "loanRatePct": {
+            "type": "nombre",
+            "vide": true,
+            "defaut": null
+          },
+          "downPaymentCents": {
+            "type": "montant",
+            "vide": true,
+            "defaut": null
+          },
+          "loanDelayDays": {
+            "type": "entier",
+            "defaut": 60
+          },
+          "conditions": {
+            "type": "liste",
+            "de": {
+              "type": "texte"
+            },
+            "defaut": []
+          },
+          "otherTerms": {
+            "type": "texte",
+            "defaut": ""
+          },
+          "validUntil": {
+            "type": "date",
+            "vide": true,
+            "defaut": null
+          },
+          "compromisBy": {
+            "type": "date",
+            "vide": true,
+            "defaut": null
+          },
+          "deedBy": {
+            "type": "date",
+            "vide": true,
+            "defaut": null
+          },
+          "notary": {
+            "type": "texte",
+            "defaut": ""
+          },
+          "recipient": {
+            "type": "texte",
+            "defaut": ""
+          },
+          "place": {
+            "type": "texte",
+            "defaut": ""
+          },
+          "substitution": {
+            "type": "booleen",
+            "defaut": true
+          },
+          "buyerCompanyId": {
+            "type": "lien",
+            "vers": "societe",
+            "vide": true,
+            "defaut": null
+          }
+        },
+        "vide": true
+      },
+      "mainSimulationId": {
+        "type": "lien",
+        "vers": "simulation",
+        "vide": true
+      },
+      "statusChangedAt": {
+        "type": "instant"
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "simulation": {
+      "name": {
+        "type": "texte"
+      },
+      "opportunityId": {
+        "type": "lien",
+        "vers": "piste",
+        "vide": true
+      },
+      "buildingId": {
+        "type": "lien",
+        "vers": "immeuble",
+        "vide": true
+      },
+      "inputs": {
+        "type": "objet",
+        "champs": {
+          "priceCents": {
+            "type": "montant",
+            "defaut": 0
+          },
+          "notaryFeesCents": {
+            "type": "montant",
+            "vide": true,
+            "defaut": null
+          },
+          "agencyFeesCents": {
+            "type": "montant",
+            "defaut": 0
+          },
+          "worksCents": {
+            "type": "montant",
+            "defaut": 0
+          },
+          "furnitureCents": {
+            "type": "montant",
+            "defaut": 0
+          },
+          "bankFeesCents": {
+            "type": "montant",
+            "defaut": 0
+          },
+          "downPaymentCents": {
+            "type": "montant",
+            "defaut": 0
+          },
+          "loanRatePct": {
+            "type": "nombre",
+            "defaut": 3.5
+          },
+          "loanYears": {
+            "type": "entier",
+            "defaut": 20
+          },
+          "loanInsurancePct": {
+            "type": "nombre",
+            "defaut": 0.3
+          },
+          "monthlyRentCents": {
+            "type": "montant",
+            "defaut": 0
+          },
+          "vacancyPct": {
+            "type": "nombre",
+            "defaut": 4.0
+          },
+          "propertyTaxCents": {
+            "type": "montant",
+            "defaut": 0
+          },
+          "insuranceCents": {
+            "type": "montant",
+            "defaut": 0
+          },
+          "coproChargesCents": {
+            "type": "montant",
+            "defaut": 0
+          },
+          "managementPct": {
+            "type": "nombre",
+            "defaut": 0.0
+          },
+          "maintenanceCents": {
+            "type": "montant",
+            "defaut": 0
+          },
+          "otherChargesCents": {
+            "type": "montant",
+            "defaut": 0
+          },
+          "regime": {
+            "type": "choix",
+            "choix": {
+              "microFoncier": "Micro-foncier (nu)",
+              "reelFoncier": "Réel foncier (nu)",
+              "lmnpMicro": "LMNP micro-BIC (meublé)",
+              "lmnpReel": "LMNP réel (meublé)",
+              "sciIs": "SCI à l'IS"
+            },
+            "defaut": "reelFoncier"
+          },
+          "marginalTaxPct": {
+            "type": "nombre",
+            "defaut": 30.0
+          },
+          "rentIndexPct": {
+            "type": "nombre",
+            "defaut": 1.5
+          },
+          "chargesIndexPct": {
+            "type": "nombre",
+            "defaut": 2.0
+          },
+          "appreciationPct": {
+            "type": "nombre",
+            "defaut": 1.0
+          },
+          "holdYears": {
+            "type": "entier",
+            "defaut": 20
+          },
+          "landSharePct": {
+            "type": "nombre",
+            "defaut": 15.0
+          }
+        }
+      },
+      "notes": {
+        "type": "texte"
+      },
+      "rentLines": {
+        "type": "liste",
+        "de": {
+          "type": "objet",
+          "champs": {
+            "label": {
+              "type": "texte",
+              "defaut": ""
+            },
+            "surface": {
+              "type": "nombre",
+              "vide": true,
+              "defaut": null
+            },
+            "rentCents": {
+              "type": "montant",
+              "defaut": 0
+            }
+          }
+        }
+      },
+      "workProjectIds": {
+        "type": "liste",
+        "de": {
+          "type": "lien",
+          "vers": "chantier"
+        }
+      },
+      "updatedAt": {
+        "type": "instant"
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "emprunt": {
+      "label": {
+        "type": "texte"
+      },
+      "bank": {
+        "type": "texte"
+      },
+      "companyId": {
+        "type": "lien",
+        "vers": "societe",
+        "vide": true,
+        "aide": "Société emprunteuse ; vide : nom propre."
+      },
+      "buildingId": {
+        "type": "lien",
+        "vers": "immeuble",
+        "vide": true
+      },
+      "principalCents": {
+        "type": "montant"
+      },
+      "annualRatePct": {
+        "type": "nombre",
+        "aide": "Taux nominal annuel, en %."
+      },
+      "years": {
+        "type": "entier"
+      },
+      "insuranceRatePct": {
+        "type": "nombre",
+        "aide": "En % du capital initial, par an."
+      },
+      "deferralMonths": {
+        "type": "entier",
+        "aide": "Différé, en mois."
+      },
+      "startDate": {
+        "type": "date",
+        "aide": "Date de la première échéance."
+      },
+      "feesCents": {
+        "type": "montant"
+      },
+      "notes": {
+        "type": "texte"
+      },
+      "bankSchedule": {
+        "type": "liste",
+        "de": {
+          "type": "ligne",
+          "champs": {
+            "date": {
+              "type": "date"
+            },
+            "principalCents": {
+              "type": "montant"
+            },
+            "interestCents": {
+              "type": "montant"
+            },
+            "insuranceCents": {
+              "type": "montant"
+            }
+          }
+        },
+        "aide": "Tableau d'amortissement de la banque."
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "acquisition": {
+      "buildingId": {
+        "type": "lien",
+        "vers": "immeuble"
+      },
+      "opportunityId": {
+        "type": "lien",
+        "vers": "piste",
+        "vide": true
+      },
+      "steps": {
+        "type": "liste",
+        "de": {
+          "type": "objet",
+          "champs": {
+            "kind": {
+              "type": "choix",
+              "choix": {
+                "offre": "Offre acceptée",
+                "compromis": "Compromis signé",
+                "retractation": "Fin du délai de rétractation",
+                "demandePret": "Demandes de prêt déposées",
+                "accordPret": "Accord de prêt",
+                "conditions": "Conditions suspensives levées",
+                "acte": "Acte authentique signé"
+              },
+              "requis": true
+            },
+            "plannedDate": {
+              "type": "date",
+              "vide": true,
+              "defaut": null
+            },
+            "doneDate": {
+              "type": "date",
+              "vide": true,
+              "defaut": null
+            },
+            "notes": {
+              "type": "texte",
+              "defaut": ""
+            }
+          }
+        }
+      },
+      "priceCents": {
+        "type": "montant",
+        "vide": true
+      },
+      "agencyFeesCents": {
+        "type": "montant",
+        "vide": true
+      },
+      "notaryFeesCents": {
+        "type": "montant",
+        "vide": true
+      },
+      "depositCents": {
+        "type": "montant",
+        "vide": true
+      },
+      "loanAmountCents": {
+        "type": "montant",
+        "vide": true
+      },
+      "notary": {
+        "type": "texte"
+      },
+      "agent": {
+        "type": "texte"
+      },
+      "bank": {
+        "type": "texte"
+      },
+      "notes": {
+        "type": "texte"
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "contact": {
+      "name": {
+        "type": "texte"
+      },
+      "company": {
+        "type": "texte"
+      },
+      "role": {
+        "type": "choix",
+        "choix": {
+          "artisan": "Artisan",
+          "architecte": "Architecte / maître d'œuvre",
+          "agent": "Agent immobilier",
+          "vendeur": "Vendeur",
+          "notaire": "Notaire",
+          "banque": "Banque",
+          "courtier": "Courtier",
+          "assureur": "Assureur",
+          "diagnostiqueur": "Diagnostiqueur",
+          "syndic": "Syndic",
+          "comptable": "Expert-comptable",
+          "gestionnaire": "Gestionnaire",
+          "autre": "Autre"
+        }
+      },
+      "trades": {
+        "type": "texte"
+      },
+      "phone": {
+        "type": "texte"
+      },
+      "email": {
+        "type": "texte"
+      },
+      "address": {
+        "type": "texte"
+      },
+      "rating": {
+        "type": "entier"
+      },
+      "notes": {
+        "type": "texte"
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "chantier": {
+      "buildingId": {
+        "type": "lien",
+        "vers": "immeuble"
+      },
+      "propertyId": {
+        "type": "lien",
+        "vers": "bien",
+        "vide": true
+      },
+      "name": {
+        "type": "texte"
+      },
+      "status": {
+        "type": "choix",
+        "choix": {
+          "preparation": "En préparation",
+          "consultation": "Consultation des artisans",
+          "enCours": "En cours",
+          "termine": "Terminé"
+        }
+      },
+      "budgetCents": {
+        "type": "montant",
+        "vide": true
+      },
+      "contingencyPct": {
+        "type": "nombre"
+      },
+      "startDate": {
+        "type": "date",
+        "vide": true
+      },
+      "endDate": {
+        "type": "date",
+        "vide": true
+      },
+      "description": {
+        "type": "texte"
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "tache": {
+      "projectId": {
+        "type": "lien",
+        "vers": "chantier"
+      },
+      "name": {
+        "type": "texte"
+      },
+      "trade": {
+        "type": "texte"
+      },
+      "contactId": {
+        "type": "lien",
+        "vers": "contact",
+        "vide": true
+      },
+      "startDate": {
+        "type": "date",
+        "vide": true
+      },
+      "endDate": {
+        "type": "date",
+        "vide": true
+      },
+      "progress": {
+        "type": "entier"
+      },
+      "budgetCents": {
+        "type": "montant",
+        "vide": true
+      },
+      "quantity": {
+        "type": "nombre",
+        "vide": true
+      },
+      "unit": {
+        "type": "texte"
+      },
+      "unitPriceCents": {
+        "type": "montant",
+        "vide": true
+      },
+      "notes": {
+        "type": "texte"
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "devis_facture": {
+      "projectId": {
+        "type": "lien",
+        "vers": "chantier"
+      },
+      "label": {
+        "type": "texte"
+      },
+      "kind": {
+        "type": "choix",
+        "choix": {
+          "devis": "Devis",
+          "facture": "Facture"
+        }
+      },
+      "status": {
+        "type": "choix",
+        "choix": {
+          "enAttente": "En attente",
+          "accepte": "Accepté",
+          "refuse": "Refusé",
+          "aPayer": "À payer",
+          "paye": "Payée"
+        }
+      },
+      "taskId": {
+        "type": "lien",
+        "vers": "tache",
+        "vide": true
+      },
+      "contactId": {
+        "type": "lien",
+        "vers": "contact",
+        "vide": true
+      },
+      "amountCents": {
+        "type": "montant"
+      },
+      "date": {
+        "type": "date"
+      },
+      "dueDate": {
+        "type": "date",
+        "vide": true
+      },
+      "reference": {
+        "type": "texte"
+      },
+      "quoteId": {
+        "type": "lien",
+        "vers": "devis_facture",
+        "vide": true
+      },
+      "notes": {
+        "type": "texte"
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "charge": {
+      "buildingId": {
+        "type": "lien",
+        "vers": "immeuble"
+      },
+      "propertyId": {
+        "type": "lien",
+        "vers": "bien",
+        "vide": true
+      },
+      "category": {
+        "type": "choix",
+        "choix": {
+          "copropriete": "Charges de copropriété",
+          "taxeFonciere": "Taxe foncière",
+          "assurance": "Assurance (PNO)",
+          "impot": "Impôts sur les revenus",
+          "cfe": "CFE",
+          "gestion": "Gestion locative, agence",
+          "comptabilite": "Comptabilité, juridique",
+          "entretien": "Entretien, petites réparations",
+          "energie": "Eau, énergie",
+          "banque": "Frais bancaires",
+          "autre": "Autre"
+        }
+      },
+      "label": {
+        "type": "texte"
+      },
+      "amountCents": {
+        "type": "montant"
+      },
+      "date": {
+        "type": "date"
+      },
+      "notes": {
+        "type": "texte"
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "depense": {
+      "companyId": {
+        "type": "lien",
+        "vers": "societe"
+      },
+      "supplier": {
+        "type": "texte"
+      },
+      "contactId": {
+        "type": "lien",
+        "vers": "contact",
+        "vide": true
+      },
+      "label": {
+        "type": "texte",
+        "aide": "Objet, ex. « Appel T1 »."
+      },
+      "invoiceNumber": {
+        "type": "texte"
+      },
+      "invoiceDate": {
+        "type": "date"
+      },
+      "paymentDate": {
+        "type": "date",
+        "vide": true,
+        "aide": "Vide : pas encore payée."
+      },
+      "dueDate": {
+        "type": "date",
+        "vide": true
+      },
+      "totalCents": {
+        "type": "montant",
+        "aide": "Total TTC, égal à la somme des lignes."
+      },
+      "payer": {
+        "type": "choix",
+        "choix": {
+          "entite": "Compte de l'entité",
+          "personne": "Compte personnel",
+          "especes": "Espèces"
+        },
+        "vide": true
+      },
+      "payerName": {
+        "type": "texte",
+        "aide": "Si payé sur un compte personnel : le nom."
+      },
+      "state": {
+        "type": "choix",
+        "choix": {
+          "aCompleter": "À compléter",
+          "validee": "Validée",
+          "comptabilisee": "Comptabilisée",
+          "annulee": "Annulée"
+        }
+      },
+      "lines": {
+        "type": "liste",
+        "de": {
+          "type": "objet",
+          "champs": {
+            "category": {
+              "type": "choix",
+              "choix": {
+                "taxeFonciere": "Taxe foncière (635120, charge)",
+                "syndicCourant": "Syndic : charges courantes (614000, charge)",
+                "syndicAlur": "Syndic : fonds travaux ALUR (614100, charge)",
+                "entretien": "Entretien, réparation, peinture (615200, charge)",
+                "petitEquipement": "Petit équipement (606300, charge)",
+                "energie": "Électricité, eau, gaz du logement (606100, charge)",
+                "assurancePno": "Assurance propriétaire (PNO) (616100, charge)",
+                "assuranceEmprunteur": "Assurance emprunteur (616800, charge)",
+                "gestionLocative": "Gestion locative, agence (622600, charge)",
+                "comptable": "Comptable, logiciel, expertise (622600, charge)",
+                "annonces": "Annonces (623000, charge)",
+                "deplacements": "Déplacements (625100, charge)",
+                "internet": "Internet, téléphone (626000, charge)",
+                "banque": "Frais bancaires, dossier, garantie (627000, charge)",
+                "cfe": "CFE (635110, charge)",
+                "meubles": "Meubles et électroménager immobilisés (218400, immobilisation)",
+                "travauxImmobilises": "Travaux et agencements immobilisés (213500, immobilisation)",
+                "chantierEnCours": "Chantier en cours (pas encore louable) (231000, immobilisation)",
+                "achatNotaire": "Achat : notaire (622700, charge)",
+                "achatAgence": "Achat : agence, courtier (622600, charge)",
+                "achatEnregistrement": "Achat : droits d’enregistrement (635400, charge)",
+                "achatTerrain": "Achat du logement : terrain (211500, immobilisation)",
+                "achatBati": "Achat du logement : bâti (213100, immobilisation)",
+                "depotRendu": "Dépôt de garantie rendu (165000, hors résultat)",
+                "impotRevenus": "Impôts sur les revenus (108000, hors résultat)",
+                "crl": "Contribution sur les revenus locatifs (SCI) (635800, hors résultat)",
+                "personnelle": "Dépense personnelle (108000, hors résultat)",
+                "amende": "Amende, pénalité (671 ou 658, charge)"
+              },
+              "vide": true,
+              "defaut": null
+            },
+            "buildingId": {
+              "type": "lien",
+              "vers": "immeuble",
+              "vide": true,
+              "defaut": null
+            },
+            "propertyId": {
+              "type": "lien",
+              "vers": "bien",
+              "vide": true,
+              "defaut": null
+            },
+            "general": {
+              "type": "booleen",
+              "defaut": false,
+              "aide": "Frais de l'entité, sans immeuble."
+            },
+            "amountCents": {
+              "type": "montant",
+              "defaut": 0
+            },
+            "recoverableCents": {
+              "type": "montant",
+              "defaut": 0,
+              "aide": "Part récupérable sur le locataire."
+            },
+            "periodStart": {
+              "type": "date",
+              "vide": true,
+              "defaut": null
+            },
+            "periodEnd": {
+              "type": "date",
+              "vide": true,
+              "defaut": null
+            },
+            "decision": {
+              "type": "objet",
+              "champs": {
+                "capitalized": {
+                  "type": "booleen",
+                  "defaut": false
+                },
+                "reason": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "by": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "date": {
+                  "type": "date",
+                  "requis": true
+                }
+              },
+              "vide": true,
+              "defaut": null,
+              "aide": "Charge ou immobilisation : choix justifié."
+            }
+          }
+        }
+      },
+      "receiptIds": {
+        "type": "liste",
+        "de": {
+          "type": "lien",
+          "vers": "justificatif"
+        }
+      },
+      "noReceiptReason": {
+        "type": "texte",
+        "aide": "Motif d'absence de justificatif. Le fichier se joint dans l'application."
+      },
+      "workProjectId": {
+        "type": "lien",
+        "vers": "chantier",
+        "vide": true,
+        "aide": "Facture de chantier."
+      },
+      "taskId": {
+        "type": "lien",
+        "vers": "tache",
+        "vide": true
+      },
+      "quoteId": {
+        "type": "lien",
+        "vers": "devis_facture",
+        "vide": true
+      },
+      "recurringId": {
+        "type": "lien",
+        "vers": "modele_recurrent",
+        "vide": true
+      },
+      "loanClaim": {
+        "type": "texte"
+      },
+      "expectedFile": {
+        "type": "texte"
+      },
+      "openingLineId": {
+        "type": "texte",
+        "aide": "Dette des soldes de départ que ce paiement règle."
+      },
+      "legacyType": {
+        "type": "texte"
+      },
+      "legacyId": {
+        "type": "texte"
+      },
+      "notes": {
+        "type": "texte"
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "justificatif": {
+      "fileName": {
+        "type": "texte"
+      },
+      "mimeType": {
+        "type": "texte"
+      },
+      "sha256": {
+        "type": "texte"
+      },
+      "size": {
+        "type": "entier"
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "modele_recurrent": {
+      "companyId": {
+        "type": "lien",
+        "vers": "societe"
+      },
+      "supplier": {
+        "type": "texte"
+      },
+      "amountCents": {
+        "type": "montant"
+      },
+      "everyMonths": {
+        "type": "entier"
+      },
+      "startDate": {
+        "type": "date",
+        "aide": "Première échéance ; son jour est repris."
+      },
+      "endDate": {
+        "type": "date",
+        "vide": true
+      },
+      "line": {
+        "type": "objet",
+        "champs": {
+          "category": {
+            "type": "choix",
+            "choix": {
+              "taxeFonciere": "Taxe foncière (635120, charge)",
+              "syndicCourant": "Syndic : charges courantes (614000, charge)",
+              "syndicAlur": "Syndic : fonds travaux ALUR (614100, charge)",
+              "entretien": "Entretien, réparation, peinture (615200, charge)",
+              "petitEquipement": "Petit équipement (606300, charge)",
+              "energie": "Électricité, eau, gaz du logement (606100, charge)",
+              "assurancePno": "Assurance propriétaire (PNO) (616100, charge)",
+              "assuranceEmprunteur": "Assurance emprunteur (616800, charge)",
+              "gestionLocative": "Gestion locative, agence (622600, charge)",
+              "comptable": "Comptable, logiciel, expertise (622600, charge)",
+              "annonces": "Annonces (623000, charge)",
+              "deplacements": "Déplacements (625100, charge)",
+              "internet": "Internet, téléphone (626000, charge)",
+              "banque": "Frais bancaires, dossier, garantie (627000, charge)",
+              "cfe": "CFE (635110, charge)",
+              "meubles": "Meubles et électroménager immobilisés (218400, immobilisation)",
+              "travauxImmobilises": "Travaux et agencements immobilisés (213500, immobilisation)",
+              "chantierEnCours": "Chantier en cours (pas encore louable) (231000, immobilisation)",
+              "achatNotaire": "Achat : notaire (622700, charge)",
+              "achatAgence": "Achat : agence, courtier (622600, charge)",
+              "achatEnregistrement": "Achat : droits d’enregistrement (635400, charge)",
+              "achatTerrain": "Achat du logement : terrain (211500, immobilisation)",
+              "achatBati": "Achat du logement : bâti (213100, immobilisation)",
+              "depotRendu": "Dépôt de garantie rendu (165000, hors résultat)",
+              "impotRevenus": "Impôts sur les revenus (108000, hors résultat)",
+              "crl": "Contribution sur les revenus locatifs (SCI) (635800, hors résultat)",
+              "personnelle": "Dépense personnelle (108000, hors résultat)",
+              "amende": "Amende, pénalité (671 ou 658, charge)"
+            },
+            "vide": true,
+            "defaut": null
+          },
+          "buildingId": {
+            "type": "lien",
+            "vers": "immeuble",
+            "vide": true,
+            "defaut": null
+          },
+          "propertyId": {
+            "type": "lien",
+            "vers": "bien",
+            "vide": true,
+            "defaut": null
+          },
+          "general": {
+            "type": "booleen",
+            "defaut": false
+          },
+          "amountCents": {
+            "type": "montant",
+            "defaut": 0
+          },
+          "recoverableCents": {
+            "type": "montant",
+            "defaut": 0
+          },
+          "periodStart": {
+            "type": "date",
+            "vide": true,
+            "defaut": null
+          },
+          "periodEnd": {
+            "type": "date",
+            "vide": true,
+            "defaut": null
+          },
+          "decision": {
+            "type": "objet",
+            "champs": {
+              "capitalized": {
+                "type": "booleen",
+                "defaut": false
+              },
+              "reason": {
+                "type": "texte",
+                "defaut": ""
+              },
+              "by": {
+                "type": "texte",
+                "defaut": ""
+              },
+              "date": {
+                "type": "date",
+                "requis": true
+              }
+            },
+            "vide": true,
+            "defaut": null
+          }
+        }
+      },
+      "payer": {
+        "type": "choix",
+        "choix": {
+          "entite": "Compte de l'entité",
+          "personne": "Compte personnel",
+          "especes": "Espèces"
+        },
+        "vide": true
+      },
+      "payerName": {
+        "type": "texte"
+      },
+      "skipped": {
+        "type": "liste",
+        "de": {
+          "type": "date"
+        },
+        "aide": "Échéances ignorées."
+      },
+      "automatic": {
+        "type": "booleen",
+        "aide": "true : l'application l'enregistre seule à chaque échéance."
+      },
+      "noReceiptReason": {
+        "type": "texte"
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "alerte_justifiee": {
+      "reason": {
+        "type": "texte"
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "comptabilite": {
+      "regime": {
+        "type": "choix",
+        "choix": {
+          "lmnpReel": "LMNP au réel",
+          "sciIs": "SCI à l'IS"
+        }
+      },
+      "treasury": {
+        "type": "choix",
+        "choix": {
+          "exploitant108": "Compte personnel de l'exploitant",
+          "banque512": "Compte bancaire dédié"
+        }
+      },
+      "startDate": {
+        "type": "date"
+      },
+      "ownerName": {
+        "type": "texte"
+      },
+      "acquisitionFees": {
+        "type": "choix",
+        "choix": {
+          "charges": "Passés en charges",
+          "immobilisation": "Intégrés au coût du bien"
+        },
+        "vide": true
+      },
+      "openingDone": {
+        "type": "booleen"
+      },
+      "opening": {
+        "type": "liste",
+        "de": {
+          "type": "objet",
+          "champs": {
+            "id": {
+              "type": "texte",
+              "defaut": ""
+            },
+            "account": {
+              "type": "texte",
+              "defaut": ""
+            },
+            "label": {
+              "type": "texte",
+              "defaut": ""
+            },
+            "debitCents": {
+              "type": "montant",
+              "defaut": 0
+            },
+            "creditCents": {
+              "type": "montant",
+              "defaut": 0
+            },
+            "buildingId": {
+              "type": "lien",
+              "vers": "immeuble",
+              "vide": true,
+              "defaut": null
+            },
+            "loanId": {
+              "type": "lien",
+              "vers": "emprunt",
+              "vide": true,
+              "defaut": null
+            }
+          }
+        }
+      },
+      "household": {
+        "type": "texte"
+      },
+      "deferred": {
+        "type": "liste",
+        "de": {
+          "type": "objet",
+          "champs": {
+            "year": {
+              "type": "entier",
+              "defaut": 0
+            },
+            "cents": {
+              "type": "montant",
+              "defaut": 0
+            }
+          }
+        }
+      },
+      "deficits": {
+        "type": "liste",
+        "de": {
+          "type": "objet",
+          "champs": {
+            "year": {
+              "type": "entier",
+              "defaut": 0
+            },
+            "cents": {
+              "type": "montant",
+              "defaut": 0
+            }
+          }
+        }
+      },
+      "partners": {
+        "type": "liste",
+        "de": {
+          "type": "objet",
+          "champs": {
+            "name": {
+              "type": "texte",
+              "defaut": ""
+            },
+            "shares": {
+              "type": "entier",
+              "defaut": 0,
+              "aide": "Nombre de parts."
+            },
+            "isPerson": {
+              "type": "booleen",
+              "defaut": true
+            }
+          }
+        }
+      },
+      "capitalPaidUp": {
+        "type": "booleen",
+        "vide": true
+      },
+      "rentTaxExemptions": {
+        "type": "table",
+        "de": {
+          "type": "texte",
+          "defaut": null
+        },
+        "aide": "Immeuble (identifiant) exonéré de CRL : motif."
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "ecriture": {
+      "companyId": {
+        "type": "lien",
+        "vers": "societe"
+      },
+      "fiscalYear": {
+        "type": "entier"
+      },
+      "journal": {
+        "type": "choix",
+        "choix": {
+          "an": "À-nouveaux",
+          "ha": "Achats",
+          "lo": "Loyers",
+          "bq": "Banque",
+          "em": "Emprunts",
+          "im": "Immobilisations",
+          "od": "Opérations diverses"
+        }
+      },
+      "number": {
+        "type": "entier",
+        "vide": true
+      },
+      "date": {
+        "type": "date"
+      },
+      "piece": {
+        "type": "texte"
+      },
+      "label": {
+        "type": "texte"
+      },
+      "lines": {
+        "type": "liste",
+        "de": {
+          "type": "objet",
+          "champs": {
+            "account": {
+              "type": "texte",
+              "defaut": ""
+            },
+            "debitCents": {
+              "type": "montant",
+              "defaut": 0
+            },
+            "creditCents": {
+              "type": "montant",
+              "defaut": 0
+            },
+            "auxId": {
+              "type": "texte",
+              "defaut": ""
+            },
+            "auxLabel": {
+              "type": "texte",
+              "defaut": ""
+            },
+            "buildingId": {
+              "type": "lien",
+              "vers": "immeuble",
+              "vide": true,
+              "defaut": null
+            },
+            "propertyId": {
+              "type": "lien",
+              "vers": "bien",
+              "vide": true,
+              "defaut": null
+            },
+            "letter": {
+              "type": "texte",
+              "defaut": ""
+            }
+          }
+        }
+      },
+      "origin": {
+        "type": "choix",
+        "choix": {
+          "ouverture": "Soldes de départ",
+          "interetsCourus": "Intérêts courus repris",
+          "depense": "Dépense",
+          "depensePaiement": "Paiement de dépense",
+          "loyer": "Loyer reçu",
+          "appelLoyer": "Loyer appelé",
+          "depot": "Dépôt de garantie",
+          "emprunt": "Emprunt",
+          "miseEnService": "Mise en service",
+          "dotation": "Amortissement",
+          "sortie": "Sortie d'immobilisation",
+          "regularisation": "Régularisation de fin d’année",
+          "extourne": "Reprise de régularisation",
+          "aNouveau": "À-nouveaux",
+          "crl": "Contribution sur les revenus locatifs",
+          "interetsAssocies": "Intérêts des comptes d'associés",
+          "impot": "Impôt sur les sociétés",
+          "affectation": "Affectation du résultat",
+          "cloture": "Clôture de l'exercice",
+          "manuelle": "Saisie manuelle",
+          "contrepassation": "Contre-passation"
+        }
+      },
+      "originId": {
+        "type": "texte"
+      },
+      "reversesId": {
+        "type": "lien",
+        "vers": "ecriture"
+      },
+      "validatedAt": {
+        "type": "instant",
+        "vide": true
+      },
+      "note": {
+        "type": "texte"
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "brouillard": {
+      "companyId": {
+        "type": "lien",
+        "vers": "societe"
+      },
+      "fiscalYear": {
+        "type": "entier"
+      },
+      "journal": {
+        "type": "choix",
+        "choix": {
+          "an": "À-nouveaux",
+          "ha": "Achats",
+          "lo": "Loyers",
+          "bq": "Banque",
+          "em": "Emprunts",
+          "im": "Immobilisations",
+          "od": "Opérations diverses"
+        }
+      },
+      "number": {
+        "type": "entier",
+        "vide": true
+      },
+      "date": {
+        "type": "date"
+      },
+      "piece": {
+        "type": "texte"
+      },
+      "label": {
+        "type": "texte"
+      },
+      "lines": {
+        "type": "liste",
+        "de": {
+          "type": "objet",
+          "champs": {
+            "account": {
+              "type": "texte",
+              "defaut": ""
+            },
+            "debitCents": {
+              "type": "montant",
+              "defaut": 0
+            },
+            "creditCents": {
+              "type": "montant",
+              "defaut": 0
+            },
+            "auxId": {
+              "type": "texte",
+              "defaut": ""
+            },
+            "auxLabel": {
+              "type": "texte",
+              "defaut": ""
+            },
+            "buildingId": {
+              "type": "lien",
+              "vers": "immeuble",
+              "vide": true,
+              "defaut": null
+            },
+            "propertyId": {
+              "type": "lien",
+              "vers": "bien",
+              "vide": true,
+              "defaut": null
+            },
+            "letter": {
+              "type": "texte",
+              "defaut": ""
+            }
+          }
+        },
+        "aide": "Au moins deux lignes, débit égal au crédit."
+      },
+      "origin": {
+        "type": "choix",
+        "choix": {
+          "ouverture": "Soldes de départ",
+          "interetsCourus": "Intérêts courus repris",
+          "depense": "Dépense",
+          "depensePaiement": "Paiement de dépense",
+          "loyer": "Loyer reçu",
+          "appelLoyer": "Loyer appelé",
+          "depot": "Dépôt de garantie",
+          "emprunt": "Emprunt",
+          "miseEnService": "Mise en service",
+          "dotation": "Amortissement",
+          "sortie": "Sortie d'immobilisation",
+          "regularisation": "Régularisation de fin d’année",
+          "extourne": "Reprise de régularisation",
+          "aNouveau": "À-nouveaux",
+          "crl": "Contribution sur les revenus locatifs",
+          "interetsAssocies": "Intérêts des comptes d'associés",
+          "impot": "Impôt sur les sociétés",
+          "affectation": "Affectation du résultat",
+          "cloture": "Clôture de l'exercice",
+          "manuelle": "Saisie manuelle",
+          "contrepassation": "Contre-passation"
+        }
+      },
+      "originId": {
+        "type": "texte"
+      },
+      "reversesId": {
+        "type": "lien",
+        "vers": "ecriture"
+      },
+      "validatedAt": {
+        "type": "instant",
+        "vide": true
+      },
+      "note": {
+        "type": "texte"
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "operation_pret": {
+      "loanId": {
+        "type": "lien",
+        "vers": "emprunt"
+      },
+      "kind": {
+        "type": "choix",
+        "choix": {
+          "echeance": "Échéance",
+          "deblocage": "Déblocage"
+        }
+      },
+      "date": {
+        "type": "date"
+      },
+      "principalCents": {
+        "type": "montant"
+      },
+      "interestCents": {
+        "type": "montant"
+      },
+      "insuranceCents": {
+        "type": "montant"
+      },
+      "feesCents": {
+        "type": "montant"
+      },
+      "capitalizedCents": {
+        "type": "montant",
+        "aide": "Différé total : intérêts ajoutés au capital dû."
+      },
+      "expenseIds": {
+        "type": "liste",
+        "de": {
+          "type": "lien",
+          "vers": "depense"
+        }
+      },
+      "notes": {
+        "type": "texte"
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "immobilisation": {
+      "companyId": {
+        "type": "lien",
+        "vers": "societe"
+      },
+      "buildingId": {
+        "type": "lien",
+        "vers": "immeuble",
+        "vide": true
+      },
+      "propertyId": {
+        "type": "lien",
+        "vers": "bien",
+        "vide": true
+      },
+      "account": {
+        "type": "texte",
+        "aide": "211500 terrain, 213100 bâti, 213500 travaux, 218400 mobilier."
+      },
+      "label": {
+        "type": "texte"
+      },
+      "valueCents": {
+        "type": "montant"
+      },
+      "acquiredOn": {
+        "type": "date"
+      },
+      "inServiceOn": {
+        "type": "date",
+        "vide": true,
+        "aide": "Début de l'amortissement."
+      },
+      "years": {
+        "type": "entier",
+        "aide": "Durée d'amortissement."
+      },
+      "annualCents": {
+        "type": "montant",
+        "vide": true,
+        "aide": "Vide : valeur ÷ durée."
+      },
+      "partOfPremises": {
+        "type": "booleen",
+        "aide": "false pour du mobilier."
+      },
+      "sources": {
+        "type": "liste",
+        "de": {
+          "type": "objet",
+          "champs": {
+            "expenseId": {
+              "type": "lien",
+              "vers": "depense",
+              "defaut": ""
+            },
+            "line": {
+              "type": "entier",
+              "defaut": 0
+            },
+            "amountCents": {
+              "type": "montant",
+              "defaut": 0
+            }
+          }
+        }
+      },
+      "openingLineId": {
+        "type": "texte"
+      },
+      "priorCents": {
+        "type": "montant"
+      },
+      "disposedOn": {
+        "type": "date",
+        "vide": true
+      },
+      "disposal": {
+        "type": "choix",
+        "choix": {
+          "rebut": "Mise au rebut",
+          "vente": "Vente"
+        },
+        "vide": true
+      },
+      "salePriceCents": {
+        "type": "montant"
+      },
+      "disposalReason": {
+        "type": "texte"
+      },
+      "notes": {
+        "type": "texte"
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "exercice": {
+      "companyId": {
+        "type": "lien",
+        "vers": "societe"
+      },
+      "year": {
+        "type": "entier"
+      },
+      "excluded": {
+        "type": "table",
+        "de": {
+          "type": "texte",
+          "defaut": null
+        },
+        "aide": "Régularisation écartée : motif."
+      },
+      "extra": {
+        "type": "liste",
+        "de": {
+          "type": "objet",
+          "champs": {
+            "id": {
+              "type": "texte",
+              "defaut": ""
+            },
+            "kind": {
+              "type": "choix",
+              "choix": {
+                "factureARecevoir": "Facture à recevoir",
+                "chargeAvance": "Charge payée d'avance",
+                "loyerDu": "Loyer dû, pas encore reçu",
+                "loyerAvance": "Loyer reçu d'avance",
+                "interetsCourus": "Intérêts courus"
+              },
+              "requis": true
+            },
+            "label": {
+              "type": "texte",
+              "defaut": ""
+            },
+            "account": {
+              "type": "texte",
+              "defaut": ""
+            },
+            "amountCents": {
+              "type": "montant",
+              "defaut": 0
+            },
+            "buildingId": {
+              "type": "lien",
+              "vers": "immeuble",
+              "vide": true,
+              "defaut": null
+            }
+          }
+        }
+      },
+      "loanBalances": {
+        "type": "table",
+        "de": {
+          "type": "montant",
+          "defaut": null
+        },
+        "aide": "Capital restant dû par emprunt (identifiant)."
+      },
+      "bankCents": {
+        "type": "montant",
+        "vide": true
+      },
+      "rulesCheckedOn": {
+        "type": "date",
+        "vide": true
+      },
+      "generalInLimit": {
+        "type": "booleen",
+        "vide": true
+      },
+      "deficitsFirst": {
+        "type": "booleen"
+      },
+      "otherIncomeCents": {
+        "type": "montant",
+        "vide": true
+      },
+      "partnerRate": {
+        "type": "entier",
+        "vide": true,
+        "aide": "En centièmes de pour cent (350 = 3,5 %)."
+      },
+      "partnerMaxRate": {
+        "type": "entier",
+        "vide": true,
+        "aide": "En centièmes de pour cent (350 = 3,5 %)."
+      },
+      "taxAdjustments": {
+        "type": "liste",
+        "de": {
+          "type": "objet",
+          "champs": {
+            "label": {
+              "type": "texte",
+              "defaut": ""
+            },
+            "cents": {
+              "type": "montant",
+              "defaut": 0
+            }
+          }
+        }
+      },
+      "allocation": {
+        "type": "objet",
+        "champs": {
+          "date": {
+            "type": "date",
+            "requis": true
+          },
+          "dividendCents": {
+            "type": "montant",
+            "defaut": 0
+          },
+          "reserveCents": {
+            "type": "montant",
+            "defaut": 0
+          }
+        },
+        "vide": true,
+        "aide": "Affectation du résultat décidée par l'assemblée (SCI)."
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "ligne_releve": {
+      "companyId": {
+        "type": "lien",
+        "vers": "societe"
+      },
+      "account": {
+        "type": "texte",
+        "aide": "Nom du compte bancaire."
+      },
+      "date": {
+        "type": "date"
+      },
+      "amountCents": {
+        "type": "montant",
+        "aide": "Positif : argent reçu."
+      },
+      "label": {
+        "type": "texte"
+      },
+      "balanceCents": {
+        "type": "montant",
+        "vide": true
+      },
+      "links": {
+        "type": "liste",
+        "de": {
+          "type": "objet",
+          "champs": {
+            "kind": {
+              "type": "choix",
+              "choix": {
+                "depense": "depense",
+                "loyer": "loyer",
+                "depot": "depot",
+                "echeance": "echeance",
+                "ecriture": "ecriture"
+              },
+              "requis": true
+            },
+            "id": {
+              "type": "texte",
+              "defaut": ""
+            }
+          }
+        }
+      },
+      "ignoredReason": {
+        "type": "texte"
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "liste_controle": {
+      "content": {
+        "type": "objet",
+        "champs": {
+          "rooms": {
+            "type": "liste",
+            "de": {
+              "type": "objet",
+              "champs": {
+                "key": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "name": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "items": {
+                  "type": "liste",
+                  "de": {
+                    "type": "objet",
+                    "champs": {
+                      "key": {
+                        "type": "texte",
+                        "defaut": ""
+                      },
+                      "label": {
+                        "type": "texte",
+                        "defaut": ""
+                      },
+                      "reference": {
+                        "type": "texte",
+                        "defaut": ""
+                      },
+                      "quantity": {
+                        "type": "entier",
+                        "defaut": 1
+                      },
+                      "condition": {
+                        "type": "choix",
+                        "choix": {
+                          "neuf": "Neuf",
+                          "bon": "Bon",
+                          "usage": "Usagé",
+                          "mauvais": "Mauvais",
+                          "absent": "Absent"
+                        },
+                        "vide": true,
+                        "defaut": null
+                      },
+                      "value": {
+                        "type": "texte",
+                        "defaut": ""
+                      },
+                      "note": {
+                        "type": "texte",
+                        "defaut": ""
+                      }
+                    }
+                  },
+                  "defaut": []
+                }
+              }
+            },
+            "defaut": []
+          },
+          "furniture": {
+            "type": "liste",
+            "de": {
+              "type": "objet",
+              "champs": {
+                "key": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "label": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "reference": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "quantity": {
+                  "type": "entier",
+                  "defaut": 1
+                },
+                "condition": {
+                  "type": "choix",
+                  "choix": {
+                    "neuf": "Neuf",
+                    "bon": "Bon",
+                    "usage": "Usagé",
+                    "mauvais": "Mauvais",
+                    "absent": "Absent"
+                  },
+                  "vide": true,
+                  "defaut": null
+                },
+                "value": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "note": {
+                  "type": "texte",
+                  "defaut": ""
+                }
+              }
+            },
+            "defaut": []
+          },
+          "keys": {
+            "type": "liste",
+            "de": {
+              "type": "objet",
+              "champs": {
+                "key": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "label": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "reference": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "quantity": {
+                  "type": "entier",
+                  "defaut": 1
+                },
+                "condition": {
+                  "type": "choix",
+                  "choix": {
+                    "neuf": "Neuf",
+                    "bon": "Bon",
+                    "usage": "Usagé",
+                    "mauvais": "Mauvais",
+                    "absent": "Absent"
+                  },
+                  "vide": true,
+                  "defaut": null
+                },
+                "value": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "note": {
+                  "type": "texte",
+                  "defaut": ""
+                }
+              }
+            },
+            "defaut": []
+          },
+          "meters": {
+            "type": "liste",
+            "de": {
+              "type": "objet",
+              "champs": {
+                "key": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "label": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "reference": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "quantity": {
+                  "type": "entier",
+                  "defaut": 1
+                },
+                "condition": {
+                  "type": "choix",
+                  "choix": {
+                    "neuf": "Neuf",
+                    "bon": "Bon",
+                    "usage": "Usagé",
+                    "mauvais": "Mauvais",
+                    "absent": "Absent"
+                  },
+                  "vide": true,
+                  "defaut": null
+                },
+                "value": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "note": {
+                  "type": "texte",
+                  "defaut": ""
+                }
+              }
+            },
+            "defaut": []
+          }
+        }
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "etat_des_lieux": {
+      "leaseId": {
+        "type": "lien",
+        "vers": "bail"
+      },
+      "propertyId": {
+        "type": "lien",
+        "vers": "bien"
+      },
+      "kind": {
+        "type": "choix",
+        "choix": {
+          "entree": "Entrée",
+          "sortie": "Sortie"
+        }
+      },
+      "date": {
+        "type": "date"
+      },
+      "place": {
+        "type": "texte"
+      },
+      "content": {
+        "type": "objet",
+        "champs": {
+          "rooms": {
+            "type": "liste",
+            "de": {
+              "type": "objet",
+              "champs": {
+                "key": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "name": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "items": {
+                  "type": "liste",
+                  "de": {
+                    "type": "objet",
+                    "champs": {
+                      "key": {
+                        "type": "texte",
+                        "defaut": ""
+                      },
+                      "label": {
+                        "type": "texte",
+                        "defaut": ""
+                      },
+                      "reference": {
+                        "type": "texte",
+                        "defaut": ""
+                      },
+                      "quantity": {
+                        "type": "entier",
+                        "defaut": 1
+                      },
+                      "condition": {
+                        "type": "choix",
+                        "choix": {
+                          "neuf": "Neuf",
+                          "bon": "Bon",
+                          "usage": "Usagé",
+                          "mauvais": "Mauvais",
+                          "absent": "Absent"
+                        },
+                        "vide": true,
+                        "defaut": null
+                      },
+                      "value": {
+                        "type": "texte",
+                        "defaut": ""
+                      },
+                      "note": {
+                        "type": "texte",
+                        "defaut": ""
+                      }
+                    }
+                  },
+                  "defaut": []
+                }
+              }
+            },
+            "defaut": []
+          },
+          "furniture": {
+            "type": "liste",
+            "de": {
+              "type": "objet",
+              "champs": {
+                "key": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "label": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "reference": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "quantity": {
+                  "type": "entier",
+                  "defaut": 1
+                },
+                "condition": {
+                  "type": "choix",
+                  "choix": {
+                    "neuf": "Neuf",
+                    "bon": "Bon",
+                    "usage": "Usagé",
+                    "mauvais": "Mauvais",
+                    "absent": "Absent"
+                  },
+                  "vide": true,
+                  "defaut": null
+                },
+                "value": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "note": {
+                  "type": "texte",
+                  "defaut": ""
+                }
+              }
+            },
+            "defaut": []
+          },
+          "keys": {
+            "type": "liste",
+            "de": {
+              "type": "objet",
+              "champs": {
+                "key": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "label": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "reference": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "quantity": {
+                  "type": "entier",
+                  "defaut": 1
+                },
+                "condition": {
+                  "type": "choix",
+                  "choix": {
+                    "neuf": "Neuf",
+                    "bon": "Bon",
+                    "usage": "Usagé",
+                    "mauvais": "Mauvais",
+                    "absent": "Absent"
+                  },
+                  "vide": true,
+                  "defaut": null
+                },
+                "value": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "note": {
+                  "type": "texte",
+                  "defaut": ""
+                }
+              }
+            },
+            "defaut": []
+          },
+          "meters": {
+            "type": "liste",
+            "de": {
+              "type": "objet",
+              "champs": {
+                "key": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "label": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "reference": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "quantity": {
+                  "type": "entier",
+                  "defaut": 1
+                },
+                "condition": {
+                  "type": "choix",
+                  "choix": {
+                    "neuf": "Neuf",
+                    "bon": "Bon",
+                    "usage": "Usagé",
+                    "mauvais": "Mauvais",
+                    "absent": "Absent"
+                  },
+                  "vide": true,
+                  "defaut": null
+                },
+                "value": {
+                  "type": "texte",
+                  "defaut": ""
+                },
+                "note": {
+                  "type": "texte",
+                  "defaut": ""
+                }
+              }
+            },
+            "defaut": []
+          }
+        }
+      },
+      "observations": {
+        "type": "texte"
+      },
+      "representative": {
+        "type": "texte",
+        "aide": "Personne mandatée pour l'établir."
+      },
+      "newAddress": {
+        "type": "texte"
+      },
+      "entryDate": {
+        "type": "date",
+        "vide": true
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "note": {
+      "buildingId": {
+        "type": "lien",
+        "vers": "immeuble",
+        "vide": true
+      },
+      "subjectType": {
+        "type": "choix",
+        "choix": {
+          "lot": "Lot",
+          "chantier": "Chantier",
+          "locataire": "Locataire",
+          "emprunt": "Emprunt",
+          "societe": "Société",
+          "contact": "Contact"
+        },
+        "vide": true
+      },
+      "subjectId": {
+        "type": "texte",
+        "vide": true
+      },
+      "kind": {
+        "type": "choix",
+        "choix": {
+          "note": "Note",
+          "appel": "Appel",
+          "idee": "Idée",
+          "aFaire": "À faire"
+        }
+      },
+      "text": {
+        "type": "texte"
+      },
+      "date": {
+        "type": "date"
+      },
+      "dueDate": {
+        "type": "date",
+        "vide": true
+      },
+      "doneDate": {
+        "type": "date",
+        "vide": true
+      },
+      "pinned": {
+        "type": "booleen"
+      },
+      "files": {
+        "type": "liste",
+        "de": {
+          "type": "objet",
+          "champs": {
+            "id": {
+              "type": "texte",
+              "defaut": ""
+            },
+            "fileName": {
+              "type": "texte",
+              "defaut": ""
+            },
+            "mimeType": {
+              "type": "texte",
+              "defaut": ""
+            }
+          }
+        }
+      },
+      "createdAt": {
+        "type": "instant"
+      }
+    },
+    "visite": {
+      "answers": {
+        "type": "table",
+        "de": {
+          "type": "objet",
+          "champs": {
+            "state": {
+              "type": "choix",
+              "choix": {
+                "bon": "Bon",
+                "moyen": "Moyen",
+                "aReprendre": "À reprendre"
+              },
+              "vide": true,
+              "defaut": null
+            },
+            "note": {
+              "type": "texte",
+              "defaut": ""
+            }
+          },
+          "defaut": null
+        }
+      },
+      "documents": {
+        "type": "table",
+        "de": {
+          "type": "choix",
+          "choix": {
+            "demande": "Demandé",
+            "recu": "Reçu",
+            "sansObjet": "Sans objet"
+          },
+          "vide": true,
+          "defaut": null
+        }
+      },
+      "updatedAt": {
+        "type": "instant"
+      }
+    }
   }
 }

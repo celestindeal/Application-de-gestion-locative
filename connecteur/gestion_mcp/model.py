@@ -59,3 +59,22 @@ def building_id(lead_id: str) -> str:
 
 def lot_id(lead_id: str, index: int) -> str:
     return str(uuid.uuid5(uuid.NAMESPACE_URL, f"{_NS}:lot:{lead_id}:{index}"))
+
+
+# Identifiants imposés par l'app, un par mois, par exercice, par bail… : deux
+# appareils qui saisissent la même chose retombent sur le même élément.
+def installment_id(loan_id: str, day: str) -> str:
+    year, month = int(day[:4]), int(day[5:7])
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"echeance:{loan_id}:{year}-{month}"))
+
+
+def closing_id(company_id: str, year: int) -> str:
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"exercice:{company_id}:{year}"))
+
+
+def inspection_id(lease_id: str, kind: str) -> str:
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"etat-des-lieux:{lease_id}:{kind}"))
+
+
+def bank_line_id(company_id: str, account: str, day: str, cents: int, rank: int = 0) -> str:
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"releve:{company_id}:{account}:{day}:{cents}:{rank}"))

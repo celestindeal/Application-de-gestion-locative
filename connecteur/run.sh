@@ -16,6 +16,7 @@ export JETON_PROD="$(opt jeton_prod)"
 export CREES_PROD="$(opt crees_prod)"
 export ADRESSE_PROD="$(opt adresse_prod)"
 export RATE_LIMIT_PER_MINUTE="$(opt limite_par_minute)"
+export DOSSIER_DONNEES=/data
 export LISTEN_HOST=127.0.0.1
 export LISTEN_PORT=8000
 NOM="$(opt nom_tailscale)"

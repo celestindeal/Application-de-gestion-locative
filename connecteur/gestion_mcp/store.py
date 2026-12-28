@@ -2,11 +2,12 @@
 
 Mêmes règles que l'app (lib/data/sync/sync_remote.dart) : un enregistrement
 par élément, la modification la plus récente gagne (champ t). En plus :
-- seuls les types de la prospection, des travaux, des notes et de l'annuaire
-  sont accessibles, tout autre est refusé ici, avant même d'interroger le
-  serveur ;
+- seuls les types d'éléments de l'app sont accessibles : ni les réglages
+  (Gmail), ni le contenu des fichiers ;
+- une écriture comptable validée ne se crée, ne se modifie et ne se supprime
+  jamais ici (le serveur refuse aussi de la modifier) ;
 - supprimer, c'est marquer « supprime », comme l'app, et seulement ce que
-  Claude a créé (contrôlé dans suivi.py) ;
+  Claude a créé (contrôlé dans suivi.py et donnees.py) ;
 - une modification repart toujours de ce que le serveur contient, pour garder
   les champs que ce connecteur ne connaît pas.
 """
@@ -26,6 +27,9 @@ Json = dict[str, Any]
 
 # Type sur le serveur -> préfixe de l'identifiant (SyncType dans l'app).
 TYPES = PREFIXES
+
+# Définitif dès sa création, fait par l'app seulement.
+FROZEN_TYPES = frozenset({"ecriture"})
 
 DEVICE = "connecteur-claude"
 _PATH = "/api/collections/donnees/records"
@@ -66,7 +70,13 @@ class Store:
     @staticmethod
     def _check_type(type_: str) -> None:
         if type_ not in TYPES:
-            raise StoreError("Ce connecteur n'a accès qu'à la prospection, aux travaux, aux tâches et à l'annuaire.")
+            raise StoreError("Ces données ne sont pas accessibles par ce connecteur.")
+
+    @classmethod
+    def _check_writable(cls, type_: str) -> None:
+        cls._check_type(type_)
+        if type_ in FROZEN_TYPES:
+            raise StoreError("Une écriture validée est définitive : elle ne se change pas.")
 
     def all(self, type_: str) -> list[Json]:
         """Tous les éléments non supprimés d'un type."""
@@ -110,9 +120,12 @@ class Store:
             return None
         return record.get("data")
 
-    def create(self, type_: str, data: Json) -> bool:
-        """Crée un élément. Faux s'il existe déjà (jamais écrasé)."""
-        self._check_type(type_)
+    def create(self, type_: str, data: Json, restore: bool = False) -> bool:
+        """Crée un élément. Faux s'il existe déjà (jamais écrasé).
+
+        `restore` : un identifiant imposé (une échéance par mois…) peut avoir
+        été supprimé ; on le reprend alors."""
+        self._check_writable(type_)
         uid = data["id"]
         body = {
             "id": remote_id(type_, uid),
@@ -126,7 +139,11 @@ class Store:
         r = self._call("POST", json=body)
         if r.status_code == 200:
             return True
-        if self.record(type_, uid) is not None:
+        known = self.record(type_, uid)
+        if known is not None and known.get("supprime") and restore:
+            self._replace(known, data)
+            return True
+        if known is not None:
             return False
         raise StoreError(f"Enregistrement refusé par le serveur de données ({r.status_code}).")
 
@@ -175,6 +192,7 @@ class Store:
             page += 1
 
     def _replace(self, record: Json, data: Json | None) -> None:
+        self._check_writable(record["type"])
         body = {
             "type": record["type"],
             "uid": record["uid"],
