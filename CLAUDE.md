@@ -315,3 +315,12 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   (`landlord_migration.dart`). `ReceiptIssuer.resolve`.
 - Le projet est dans un dossier Google Drive : `build/` et `.dart_tool/` y sont
   synchronisés (lent). Ne pas s'inquiéter de fichiers verrouillés pendant un build.
+
+## Qui fait quoi
+Avant chaque tâche, demande-toi : collecte ou réflexion ?
+- Collecte (lire des pages ou plusieurs fichiers, chercher, extraire, lister) : délègue à
+haiku-collecte, plusieurs en parallèle s'il y a beaucoup à lire.
+- Fouiller du code ou croiser des sources : délègue à sonnet-verif.
+- Réfléchir, résumer, décider, me répondre : garde-le pour toi.
+Ne relis pas ce qu'un sous-agent a déjà lu, sauf un passage précis à vérifier. Pour une
+question courte ou un seul petit fichier, ne délègue rien.
