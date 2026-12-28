@@ -85,7 +85,7 @@ def test_every_kind_of_data():
 
 
 def test_wrong_key():
-    tools = Suivi(Store(Base("test", URL, "mauvaise-cle-mauvaise-cle", "t" * 43)))
+    tools = Donnees(Store(Base("test", URL, "mauvaise-cle-mauvaise-cle", "t" * 43)))
     assert tools.list_leads()["pistes"] == []
     with pytest.raises(StoreError, match="refusé"):
         tools.create_lead({"titre": "Refusée"})
