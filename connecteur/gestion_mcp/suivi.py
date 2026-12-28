@@ -17,6 +17,7 @@ from .tools import (
     NEW_STATUS,
     PROJECT_STATUS,
     SUBJECTS,
+    on_hold,
     Prospection,
     _decode,
     _empty,
@@ -164,16 +165,21 @@ class Suivi(Prospection):
             if p.get("status") == "abandonne" and p.get("buildingId")
         }
 
+    def _shelved(self) -> set[str]:
+        """Avec celles en attente : masquées aussi des listes générales."""
+        held = {p["buildingId"] for p in self._store.all("piste") if on_hold(p) and p.get("buildingId")}
+        return held | self._abandoned()
+
     # -- Tâches et notes ---------------------------------------------------
 
     def list_notes(self, tout: bool = False) -> Json:
         names = {t: {e["id"]: e for e in self._store.all(t)} for t in ("immeuble", *SUBJECTS.values())}
-        abandoned = self._abandoned()
+        shelved = self._shelved()
         shown, hidden = [], 0
         for n in self._store.all("note"):
             if not tout and (n.get("kind") != "aFaire" or n.get("doneDate")):
                 continue
-            if n.get("buildingId") in abandoned:
+            if n.get("buildingId") in shelved:
                 hidden += 1
                 continue
             shown.append(n)
@@ -193,7 +199,7 @@ class Suivi(Prospection):
         out: Json = {"notes": [{**self._show_note(n), "concerne": about(n)} for n in shown]}
         if hidden:
             out["non_affichees"] = hidden
-            out["a_savoir"] = "Elles concernent une piste abandonnée : voir get_lead."
+            out["a_savoir"] = "Elles concernent une piste en attente ou abandonnée : voir get_lead."
         return out
 
     def update_note(
@@ -255,8 +261,8 @@ class Suivi(Prospection):
     def list_works(self) -> Json:
         buildings = {b["id"]: b for b in self._store.all("immeuble")}
         lots = {b["id"]: b for b in self._store.all("bien")}
-        abandoned, items = self._abandoned(), self._store.all("tache")
-        works = [w for w in self._store.all("chantier") if w.get("buildingId") not in abandoned]
+        shelved, items = self._shelved(), self._store.all("tache")
+        works = [w for w in self._store.all("chantier") if w.get("buildingId") not in shelved]
         works.sort(key=lambda w: str(w.get("createdAt") or ""), reverse=True)
         return {
             "chantiers": [

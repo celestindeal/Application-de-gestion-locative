@@ -89,9 +89,8 @@ class ReportSources {
   /// sans immeuble (nom propre : aussi ceux sans société).
   CompanyReportData company(Company c, DateTime today) {
     final owned = buildings.where((b) => b.companyId == c.id).toList();
-    bool abandoned(Building b) => opportunities.any(
-      (o) => o.buildingId == b.id && o.status == OpportunityStatus.abandonne,
-    );
+    bool shelved(Building b) =>
+        opportunities.any((o) => o.buildingId == b.id && o.isShelved);
     return CompanyReportData(
       company: c,
       today: today,
@@ -99,7 +98,7 @@ class ReportSources {
         for (final b in owned.where((b) => !b.isProject)) building(b, today),
       ],
       projects: [
-        for (final b in owned.where((b) => b.isProject && !abandoned(b)))
+        for (final b in owned.where((b) => b.isProject && !shelved(b)))
           building(b, today),
       ],
       otherLoans: loans

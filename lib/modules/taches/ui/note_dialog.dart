@@ -148,7 +148,7 @@ class _NoteDialogState extends ConsumerState<_NoteDialog> {
   /// Éléments à choisir pour [place], par nom.
   List<_Option> _options(_Place place) {
     final buildings = ref.watch(buildingsProvider).value ?? const <Building>[];
-    final hidden = ref.watch(abandonedBuildingIdsProvider);
+    final hidden = ref.watch(shelvedBuildingIdsProvider);
     String? nameOf(String? id) =>
         buildings.where((b) => b.id == id).firstOrNull?.name;
     _Option inBuilding(String name, NoteSubject s, String id, String? b) {
@@ -364,7 +364,7 @@ class _NoteDialogState extends ConsumerState<_NoteDialog> {
                       // Une autre liste : un autre champ.
                       key: ValueKey(_place),
                       label: _place.label,
-                      // Élément absent de la liste (piste abandonnée,
+                      // Élément absent de la liste (piste mise de côté,
                       // supprimé) : proposé tel quel, pour ne pas le perdre.
                       value: selected?.target ?? _target,
                       items: {

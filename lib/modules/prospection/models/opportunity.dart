@@ -70,6 +70,8 @@ class Opportunity implements Entity {
     this.buildingId,
     this.offer,
     this.mainSimulationId,
+    this.onHoldSince,
+    this.onHoldReason = '',
     DateTime? statusChangedAt,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now(),
@@ -124,8 +126,25 @@ class Opportunity implements Entity {
   /// Scénario retenu : celui des comparaisons, du tableau et des dossiers
   /// (null : le dernier modifié).
   final String? mainSimulationId;
+
+  /// Mise en attente (vendeur pas encore décidé…) : jour, ou null. L'étape
+  /// atteinte est gardée, la piste la retrouve à la reprise.
+  final DateTime? onHoldSince;
+
+  /// Ce qu'on attend.
+  final String onHoldReason;
   final DateTime statusChangedAt;
   final DateTime createdAt;
+
+  /// En attente : hors du tableau, à retrouver dans l'onglet *En attente*.
+  bool get isOnHold =>
+      onHoldSince != null &&
+      status != OpportunityStatus.acquis &&
+      status != OpportunityStatus.abandonne;
+
+  /// Mise de côté (en attente ou abandonnée) : masquée des listes générales
+  /// avec tout ce qui en dépend.
+  bool get isShelved => isOnHold || status == OpportunityStatus.abandonne;
 
   String get location =>
       [postalCode, city].where((s) => s.isNotEmpty).join(' ');
@@ -159,6 +178,9 @@ class Opportunity implements Entity {
     String? buildingId,
     PurchaseOffer? offer,
     String? mainSimulationId,
+    DateTime? onHoldSince,
+    String? onHoldReason,
+    bool clearHold = false,
   }) => Opportunity(
     id: id,
     title: title ?? this.title,
@@ -183,11 +205,21 @@ class Opportunity implements Entity {
     buildingId: buildingId ?? this.buildingId,
     offer: offer ?? this.offer,
     mainSimulationId: mainSimulationId ?? this.mainSimulationId,
+    // Abandonner ou acquérir met fin à l'attente.
+    onHoldSince: clearHold || _endsHold(status)
+        ? null
+        : (onHoldSince ?? this.onHoldSince),
+    onHoldReason: clearHold || _endsHold(status)
+        ? ''
+        : (onHoldReason ?? this.onHoldReason),
     statusChangedAt: status != null && status != this.status
         ? DateTime.now()
         : statusChangedAt,
     createdAt: createdAt,
   );
+
+  static bool _endsHold(OpportunityStatus? s) =>
+      s == OpportunityStatus.abandonne || s == OpportunityStatus.acquis;
 
   @override
   Map<String, Object?> toJson() => {
@@ -214,6 +246,8 @@ class Opportunity implements Entity {
     'buildingId': buildingId,
     'offer': offer?.toJson(),
     'mainSimulationId': mainSimulationId,
+    'onHoldSince': onHoldSince == null ? null : Dates.isoDate(onHoldSince!),
+    'onHoldReason': onHoldReason,
     'statusChangedAt': statusChangedAt.toIso8601String(),
     'createdAt': createdAt.toIso8601String(),
   };
@@ -246,6 +280,8 @@ class Opportunity implements Entity {
         ? PurchaseOffer.fromJson((j['offer'] as Map).cast<String, Object?>())
         : null,
     mainSimulationId: j['mainSimulationId'] as String?,
+    onHoldSince: Dates.tryParseIso(j['onHoldSince']),
+    onHoldReason: j['onHoldReason'] as String? ?? '',
     statusChangedAt: Dates.tryParseIso(j['statusChangedAt']),
     createdAt: Dates.tryParseIso(j['createdAt']),
   );

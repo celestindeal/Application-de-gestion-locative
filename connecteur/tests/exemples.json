@@ -27,6 +27,8 @@
       "buildingId": "850f7c77-69dc-5025-9730-96259acab698",
       "offer": null,
       "mainSimulationId": null,
+      "onHoldSince": null,
+      "onHoldReason": "",
       "statusChangedAt": "2026-12-27T10:30:00.000",
       "createdAt": "2026-12-27T10:30:00.000"
     }

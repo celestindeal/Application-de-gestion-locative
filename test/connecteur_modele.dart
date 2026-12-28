@@ -404,6 +404,8 @@ const _help = {
   'paiement.chargesCents': 'Charges dues. Par défaut : celles du bail.',
   'paiement.paidCents': 'Montant reçu. Par défaut : tout ce qui est dû.',
   'piste.rating': '0 à 5.',
+  'piste.onHoldSince': "Mise en attente depuis ce jour, sur décision de l'utilisateur. La reprise se fait dans l'application.",
+  'piste.onHoldReason': "Ce qu'on attend.",
   'recherche.minCashflowCents': 'Par mois.',
   'emprunt.annualRatePct': 'Taux nominal annuel, en %.',
   'emprunt.insuranceRatePct': 'En % du capital initial, par an.',

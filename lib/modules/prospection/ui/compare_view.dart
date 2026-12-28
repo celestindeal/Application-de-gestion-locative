@@ -81,7 +81,7 @@ class _CompareProjectsViewState extends ConsumerState<CompareProjectsView>
         final open = [
           for (final o in all)
             if (o.buildingId != null &&
-                o.status != OpportunityStatus.abandonne &&
+                !o.isShelved &&
                 o.status != OpportunityStatus.acquis)
               o,
         ];

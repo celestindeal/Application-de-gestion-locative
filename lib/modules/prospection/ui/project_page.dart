@@ -63,6 +63,8 @@ class ProjectPage extends ConsumerWidget {
     final company = companies.where((c) => c.id == b.companyId).firstOrNull;
     final tabs = buildingTabsFor(ref, b);
     final abandoned = o?.status == OpportunityStatus.abandonne;
+    final onHold = o?.isOnHold ?? false;
+    final open = !abandoned && !onHold;
 
     return BuildingTabController(
       tabs: tabs,
@@ -91,6 +93,12 @@ class ProjectPage extends ConsumerWidget {
                 o,
                 OpportunityStatus.abandonne,
               ),
+              'attente' when o != null => holdOpportunity(context, ref, o),
+              'reprendre' when o != null && onHold => resumeOpportunity(
+                context,
+                ref,
+                o,
+              ),
               'reprendre' when o != null => moveOpportunity(
                 context,
                 ref,
@@ -106,29 +114,35 @@ class ProjectPage extends ConsumerWidget {
                 icon: AppIcons.building,
                 label: "Caractéristiques de l'immeuble",
               ),
-              if (!abandoned)
+              if (open)
                 AppMenuItem(
                   value: 'offre',
                   icon: AppIcons.quote,
                   label: "Rédiger une offre d'achat",
                 ),
-              if (!abandoned)
+              if (open)
                 AppMenuItem(
                   value: 'acquis',
                   icon: AppIcons.purchase,
                   label: 'Passer en acquis…',
                 ),
-              if (o != null && !abandoned)
+              if (o != null && open)
                 AppMenuItem(
-                  value: 'abandon',
-                  icon: AppIcons.close,
-                  label: 'Abandonner',
+                  value: 'attente',
+                  icon: AppIcons.hold,
+                  label: 'Mettre en attente…',
                 )
               else if (o != null)
                 AppMenuItem(
                   value: 'reprendre',
                   icon: AppIcons.undo,
                   label: 'Reprendre le projet',
+                ),
+              if (o != null && !abandoned)
+                AppMenuItem(
+                  value: 'abandon',
+                  icon: AppIcons.close,
+                  label: 'Abandonner',
                 ),
               AppMenuItem(
                 value: 'supprimer',
@@ -139,9 +153,7 @@ class ProjectPage extends ConsumerWidget {
           ),
         ],
         header: BuildingMeta(
-          status: o == null
-              ? null
-              : StatusText(o.status.label, tone: opportunityTone(o.status)),
+          status: o == null ? null : opportunityStatusText(o),
           owner: company == null ? 'Société à définir' : 'Pour ${company.name}',
           address: b.fullAddress,
         ),

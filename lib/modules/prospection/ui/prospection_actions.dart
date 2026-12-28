@@ -19,6 +19,11 @@ AppTone opportunityTone(OpportunityStatus s) => switch (s) {
   _ => AppTone.neutral,
 };
 
+/// Étape d'une piste, ou « En attente ».
+StatusText opportunityStatusText(Opportunity o) => o.isOnHold
+    ? const StatusText('En attente', tone: AppTone.neutral)
+    : StatusText(o.status.label, tone: opportunityTone(o.status));
+
 /// Un cash-flow négatif se signale ; positif, il se lit en vert.
 AppTone cashflowTone(int cents) => cents < 0 ? AppTone.bad : AppTone.ok;
 

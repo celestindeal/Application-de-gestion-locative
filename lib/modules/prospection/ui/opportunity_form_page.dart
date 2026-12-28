@@ -158,6 +158,8 @@ class _OpportunityFormPageState extends ConsumerState<OpportunityFormPage> {
       buildingId: e?.buildingId,
       offer: e?.offer,
       mainSimulationId: e?.mainSimulationId,
+      onHoldSince: e?.onHoldSince,
+      onHoldReason: e?.onHoldReason ?? '',
       statusChangedAt: e == null || e.status != _status
           ? DateTime.now()
           : e.statusChangedAt,

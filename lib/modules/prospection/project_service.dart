@@ -239,6 +239,28 @@ class ProjectStore {
     return updated;
   }
 
+  /// Met une piste en attente, sans toucher à son étape ; sur une piste déjà
+  /// en attente, change seulement le motif.
+  Future<Opportunity> hold(Opportunity o, {String reason = ''}) async {
+    final current = await opportunities.getById(o.id) ?? o;
+    final now = DateTime.now();
+    final updated = current.copyWith(
+      onHoldSince:
+          current.onHoldSince ?? DateTime(now.year, now.month, now.day),
+      onHoldReason: reason.trim(),
+    );
+    await opportunities.save(updated);
+    return updated;
+  }
+
+  /// Reprend une piste en attente, à l'étape où elle s'était arrêtée.
+  Future<Opportunity> resume(Opportunity o) async {
+    final current = await opportunities.getById(o.id) ?? o;
+    final updated = current.copyWith(clearHold: true);
+    await opportunities.save(updated);
+    return updated;
+  }
+
   /// Enregistre une offre d'achat rédigée : termes et prix sur la piste ;
   /// si [advance], la piste passe à l'étape « Offre » (si elle n'y est pas
   /// déjà ou plus loin), ce qui ouvre le suivi d'achat.

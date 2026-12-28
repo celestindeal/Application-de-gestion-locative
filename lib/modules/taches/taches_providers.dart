@@ -30,11 +30,11 @@ final projectNotesProvider = StreamProvider<List<ProjectNote>>(
       .map((l) => l..sort(ProjectNote.newestFirst)),
 );
 
-/// Notes à lister hors d'une fiche : sans celles des projets abandonnés.
+/// Notes à lister hors d'une fiche : sans celles des projets mis de côté.
 final activeNotesProvider = Provider<List<ProjectNote>>((ref) {
-  final abandoned = ref.watch(abandonedBuildingIdsProvider);
+  final shelved = ref.watch(shelvedBuildingIdsProvider);
   return (ref.watch(projectNotesProvider).value ?? const <ProjectNote>[])
-      .where((n) => !abandoned.contains(n.buildingId))
+      .where((n) => !shelved.contains(n.buildingId))
       .toList();
 });
 

@@ -41,6 +41,12 @@ NEW_STATUS = ("repere", "visite", "analyse")
 EDITABLE_STATUS = (*NEW_STATUS, "offre", "compromis", "abandonne")
 PROJECT_STATUS = ("prospection", "acquisition")
 
+
+def on_hold(lead: Json) -> bool:
+    """Piste en attente : l'étape atteinte est gardée."""
+    return bool(lead.get("onHoldSince")) and lead.get("status") not in ("acquis", "abandonne")
+
+
 # Ce qu'une note peut concerner -> type sur le serveur.
 SUBJECTS = {
     "lot": "bien",
@@ -237,7 +243,15 @@ class Prospection:
             "surface": lead.get("surface"),
             "nombre_lots": lead.get("lotCount"),
             "lien_annonce": lead.get("url"),
+            **self._hold(lead),
         }
+
+    @staticmethod
+    def _hold(lead: Json) -> Json:
+        """Mise en attente (`Opportunity.isOnHold`)."""
+        if not on_hold(lead):
+            return {}
+        return {"en_attente_depuis": lead["onHoldSince"], "motif_attente": lead.get("onHoldReason") or ""}
 
     def list_leads(self, inclure_terminees: bool = False) -> Json:
         leads = self._store.all("piste")
@@ -260,6 +274,7 @@ class Prospection:
             "piste_id": lead["id"],
             "immeuble_id": building,
             "etape": model.STATUS.get(lead.get("status"), lead.get("status")),
+            **self._hold(lead),
             **_decode(LEAD_FIELDS, lead),
             "derniere_offre": euros(lead.get("offerPriceCents")),
             "visites": lead.get("visits") or [],
@@ -488,8 +503,10 @@ class Prospection:
         """Change l'étape, et ouvre le suivi d'achat dès l'offre
         (`ProjectStore.setStatus`)."""
         stamp = self._stamp()
+        # Abandonner met fin à l'attente.
+        ended = {"onHoldSince": None, "onHoldReason": ""} if status == "abandonne" else {}
         lead = self._store.update(
-            "piste", lead["id"], lambda p: {**p, "status": status, "statusChangedAt": stamp}
+            "piste", lead["id"], lambda p: {**p, "status": status, "statusChangedAt": stamp, **ended}
         )
         self._sync_building(lead)
         building = self._store.get("immeuble", lead["buildingId"])

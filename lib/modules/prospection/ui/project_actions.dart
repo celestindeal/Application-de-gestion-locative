@@ -48,6 +48,83 @@ Future<void> moveOpportunity(
   }
 }
 
+/// Met une piste en attente (vendeur pas encore décidé…) après avoir demandé
+/// ce qu'on attend ; déjà en attente : change ce motif.
+Future<void> holdOpportunity(
+  BuildContext context,
+  WidgetRef ref,
+  Opportunity o,
+) async {
+  final reason = TextEditingController(text: o.onHoldReason);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      title: Text(o.isOnHold ? 'Projet en attente' : 'Mettre en attente'),
+      scrollable: true,
+      content: SizedBox(
+        width: AppSize.reading,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!o.isOnHold) ...[
+              const Text(
+                'Rien n’est supprimé. Le projet quitte le tableau et se '
+                'retrouve dans l’onglet « En attente ». Ses tâches, '
+                'simulations, travaux et emprunts n’apparaissent plus '
+                'ailleurs, même à leur échéance, jusqu’à la reprise.',
+              ),
+              const SizedBox(height: AppSpace.m),
+            ],
+            AppTextField(
+              controller: reason,
+              label: 'Ce que j’attends',
+              hint: 'Ex. Que le propriétaire se décide à vendre',
+              maxLines: 3,
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialog, false),
+          child: const Text('Annuler'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialog, true),
+          child: Text(o.isOnHold ? 'Enregistrer' : 'Mettre en attente'),
+        ),
+      ],
+    ),
+  );
+  final text = reason.text;
+  reason.dispose();
+  if (ok != true) return;
+  await ref.read(projectStoreProvider).hold(o, reason: text);
+  if (!o.isOnHold && context.mounted) {
+    showMessage(
+      context,
+      '« ${o.title} » est en attente : à retrouver dans Prospection, onglet '
+      '« En attente ».',
+    );
+  }
+}
+
+/// Reprend une piste en attente, là où elle en était.
+Future<void> resumeOpportunity(
+  BuildContext context,
+  WidgetRef ref,
+  Opportunity o,
+) async {
+  await ref.read(projectStoreProvider).resume(o);
+  if (context.mounted) {
+    showMessage(
+      context,
+      '« ${o.title} » est repris à l’étape « ${o.status.label} »',
+    );
+  }
+}
+
 /// « Passer en acquis » : choix de la société, date d'acte, prix et frais,
 /// étape suivante ; l'immeuble rejoint alors le patrimoine.
 Future<void> acquireProject(
@@ -245,7 +322,7 @@ Future<void> deleteProject(
     message:
         'La piste, ses visites, ses lots, simulations, suivi d’achat, '
         'travaux envisagés (tâches, devis) et emprunts seront supprimés. '
-        'Pour garder une trace, préférez « Abandonner ».',
+        'Pour garder une trace, préférez « Mettre en attente » ou « Abandonner ».',
     confirmLabel: 'Supprimer',
     destructive: true,
   );

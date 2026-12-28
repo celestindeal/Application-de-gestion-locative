@@ -16,6 +16,7 @@ l'immeuble décide où il apparaît.
 | --- | --- | --- |
 | Repéré, Visité, Analysé | `prospection` | **Prospection** (projet) |
 | Offre, Compromis | `acquisition` | **Prospection** (projet) |
+| En attente (`Opportunity.onHoldSince`, étape gardée) | inchangée | Prospection, onglet « En attente » |
 | Abandonné | `prospection` | Prospection, filtre « Abandonnées » |
 | Acquis | `travaux` ou `location` | **Patrimoine** (+ Travaux, Location…) |
 | — | `vendu` | Patrimoine (sortie) |
@@ -50,6 +51,10 @@ vide : la société est choisie au passage en acquis.
 - **Jalons ↔ piste** : cocher « Offre acceptée » ou « Compromis signé »
   dans l'onglet *Achat* fait avancer la piste ; faire avancer la piste
   jusqu'à « Compromis » coche le jalon (date modifiable).
+- **Mise en attente** : pour un bien étudié dont le vendeur n'est pas prêt.
+  Ce n'est pas une étape : la piste garde la sienne, avec un jour et un motif,
+  et y revient par « Reprendre le projet ». D'ici là, ses données sont masquées
+  comme celles d'un projet abandonné, tâches à échéance comprises.
 - **Abandon** : la piste passe en « Abandonné », l'immeuble reste hors
   patrimoine ; « Reprendre le projet » le relance.
 - **Suppression d'un projet** : piste, lots, notes, grille de visite,

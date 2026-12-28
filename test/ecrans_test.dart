@@ -42,6 +42,7 @@ const _routes = [
   '/lots/1a/bail/bail-1a/etat-des-lieux?type=sortie',
   '/lots/1b/bail/bail-1b/etat-des-lieux',
   '/prospection',
+  '/prospection?onglet=attente',
   '/prospection?onglet=comparer',
   '/prospection?onglet=recherches',
   '/prospection?onglet=simulations',

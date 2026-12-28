@@ -27,17 +27,17 @@ final loansProvider = StreamProvider<List<Loan>>(
 );
 
 /// Emprunts de la société choisie dans la navigation (nom propre : sans
-/// société ou rattachés au nom propre), sans ceux des projets abandonnés.
+/// société ou rattachés au nom propre), sans ceux des projets mis de côté.
 final scopedLoansProvider = Provider<AsyncValue<List<Loan>>>((ref) {
   final scope = ref.watch(scopeProvider);
-  final abandoned = ref.watch(abandonedBuildingIdsProvider);
+  final shelved = ref.watch(shelvedBuildingIdsProvider);
   return ref
       .watch(loansProvider)
       .whenData(
         (l) => l
             .where(
               (x) =>
-                  !abandoned.contains(x.buildingId) &&
+                  !shelved.contains(x.buildingId) &&
                   (scope == null ||
                       x.companyId == scope ||
                       (x.companyId == null && scope == Company.personalId)),

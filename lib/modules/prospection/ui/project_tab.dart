@@ -84,9 +84,7 @@ class _StageCard extends ConsumerWidget {
     final canAcquire = o.status.index >= OpportunityStatus.offre.index;
     return AppSection(
       title: 'Avancement',
-      trailing: abandoned
-          ? StatusText(o.status.label, tone: opportunityTone(o.status))
-          : null,
+      trailing: o.isShelved ? opportunityStatusText(o) : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -94,7 +92,23 @@ class _StageCard extends ConsumerWidget {
           AppSteps([
             for (final s in steps) s.label,
           ], current: current < 0 ? 0 : current),
-          if (b.isProject && !abandoned && milestone != null && a != null) ...[
+          if (o.isOnHold) ...[
+            const SizedBox(height: AppSpace.m),
+            AppListRow(
+              first: true,
+              icon: AppIcons.hold,
+              title: o.onHoldReason.isEmpty
+                  ? 'Projet en attente'
+                  : o.onHoldReason,
+              subtitle: 'En attente depuis le ${Dates.day(o.onHoldSince!)}',
+              trailing: const Icon(AppIcons.edit),
+              onTap: () => holdOpportunity(context, ref, o),
+            ),
+          ],
+          if (b.isProject &&
+              !o.isShelved &&
+              milestone != null &&
+              a != null) ...[
             const SizedBox(height: AppSpace.m),
             AppListRow(
               first: true,
@@ -119,6 +133,12 @@ class _StageCard extends ConsumerWidget {
                   onPressed: () => context.go(buildingPath(b)),
                   icon: const Icon(AppIcons.building),
                   label: const Text('Voir au patrimoine'),
+                )
+              else if (o.isOnHold)
+                OutlinedButton.icon(
+                  onPressed: () => resumeOpportunity(context, ref, o),
+                  icon: const Icon(AppIcons.undo),
+                  label: const Text('Reprendre le projet'),
                 )
               else if (abandoned)
                 OutlinedButton.icon(
@@ -158,6 +178,11 @@ class _StageCard extends ConsumerWidget {
                           : 'Offre d’achat (${moneyShort(o.offer!.priceCents)})',
                     ),
                   ),
+                TextButton.icon(
+                  onPressed: () => holdOpportunity(context, ref, o),
+                  icon: const Icon(AppIcons.hold),
+                  label: const Text('Mettre en attente'),
+                ),
               ],
             ],
           ),

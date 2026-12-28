@@ -152,6 +152,8 @@ void main() {
           surface: 180,
           visits: [Visit(date: DateTime(2026, 12, 1), notes: 'Toiture OK')],
           mainSimulationId: 'sim',
+          onHoldSince: DateTime(2026, 12, 28),
+          onHoldReason: 'Le propriétaire hésite',
         ),
         simulationType: Simulation(
           id: 'sim',

@@ -41,6 +41,7 @@ abstract final class AppIcons {
   static const hide = LucideIcons300.eyeOff;
   static const download = LucideIcons300.download;
   static const upload = LucideIcons300.upload;
+  static const hold = LucideIcons300.pause;
   static const undo = LucideIcons300.undo2;
   static const external = LucideIcons300.externalLink;
   static const link = LucideIcons300.link;

@@ -105,6 +105,7 @@ Future<void> seedDemoData(ProviderContainer container, {DateTime? now}) async {
       ('projet-halles', 'T3 près des Halles'),
       ('projet-mairie', 'Deux studios, place de la Mairie'),
       ('projet-verger', 'Maison à diviser, le Verger'),
+      ('projet-moulin', 'Maison du Moulin'),
     ])
       Building(
         id: id,
@@ -607,6 +608,19 @@ Future<void> seedDemoData(ProviderContainer container, {DateTime? now}) async {
       city: 'Montbrison',
       askingPriceCents: 21000000,
       surface: 180,
+    ),
+    Opportunity(
+      id: 'moulin',
+      buildingId: 'projet-moulin',
+      title: 'Maison du Moulin',
+      status: OpportunityStatus.analyse,
+      city: 'Feurs',
+      askingPriceCents: 16500000,
+      surface: 140,
+      onHoldSince: DateTime(2026, 11, 3),
+      onHoldReason:
+          'Le propriétaire ne vendra pas avant sa retraite, '
+          'dans trois ou quatre ans',
     ),
     Simulation(
       id: 'simulation',

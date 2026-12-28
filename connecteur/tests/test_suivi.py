@@ -140,6 +140,21 @@ def test_abandoned_leads_stay_hidden(tools, pb):
     refused(pb, "abandonnée", lambda: tools.save_work({"fin": date(2027, 5, 1)}, work))
 
 
+def test_leads_on_hold_leave_the_lists(tools, pb):
+    lead_id = journey(tools)
+    work, _ = works_journey(tools, lead_id)
+    held = {"onHoldSince": "2026-12-28", "onHoldReason": "Le propriétaire hésite"}
+    tools.save_data("piste", held, lead_id)
+    [lead] = tools.list_leads()["pistes"]
+    assert (lead["en_attente_depuis"], lead["motif_attente"]) == tuple(held.values())
+    assert tools.get_lead(lead_id)["en_attente_depuis"] == "2026-12-28"
+    assert tools.list_works()["chantiers"] == [] and "Relancer" not in str(tools.list_notes())
+    # Encore modifiable, contrairement à une piste abandonnée.
+    tools.save_work({"fin": date(2027, 5, 1)}, work)
+    tools.update_lead(lead_id, {}, etape="abandonne", remplacer=True)
+    assert "en_attente_depuis" not in tools.get_lead(lead_id)
+
+
 def test_only_what_claude_created_is_deleted(tools, pb, home):
     mine = {
         "note": app_item(pb, "note", text="À moi"),

@@ -43,11 +43,11 @@ class _LoanFormPageState extends ConsumerState<LoanFormPage> {
   List<Company> _companies = const [];
   List<Building> _buildings = const [];
 
-  /// Immeubles proposés : sans les projets abandonnés (sauf celui choisi).
+  /// Immeubles proposés : sans les projets mis de côté (sauf celui choisi).
   Iterable<Building> get _choices {
-    final abandoned = ref.watch(abandonedBuildingIdsProvider);
+    final shelved = ref.watch(shelvedBuildingIdsProvider);
     return _buildings.where(
-      (b) => b.id == _buildingId || !abandoned.contains(b.id),
+      (b) => b.id == _buildingId || !shelved.contains(b.id),
     );
   }
 

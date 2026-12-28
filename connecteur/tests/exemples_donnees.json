@@ -789,6 +789,8 @@
         "buyerCompanyId": null
       },
       "mainSimulationId": null,
+      "onHoldSince": null,
+      "onHoldReason": "",
       "statusChangedAt": "2026-12-27T10:30:00.000",
       "createdAt": "2026-12-27T10:30:00.000"
     }

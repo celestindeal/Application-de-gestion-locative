@@ -296,7 +296,7 @@ def build_mcp(base: Base, store: Store | None = None) -> FastMCP:
         annotations=READ,
         description=(
             "Liste les biens suivis en prospection : identifiant, titre, étape, adresse, prix, "
-            "surface, lien. À appeler avant de créer une piste."
+            "surface, lien. Une piste en attente porte en_attente_depuis. À appeler avant de créer une piste."
         ),
     )
     async def list_leads(

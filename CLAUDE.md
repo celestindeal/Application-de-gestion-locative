@@ -110,10 +110,12 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   sauvegarder une piste ou une étape d'immeuble à la main. Le suivi d'achat
   (`acquisition/`) n'est plus un module de navigation : son onglet *Achat* est
   déclaré par la prospection.
-  Projet **abandonné** : rien n'est supprimé, mais ses données (simulations,
+  Projet **en attente** (`Opportunity.onHoldSince`, l'étape ne change pas ;
+  `ProjectStore.hold` / `resume`, onglet *En attente*) ou **abandonné** =
+  `Opportunity.isShelved` : rien n'est supprimé, mais ses données (simulations,
   emprunts, travaux, achat) sont masquées hors de sa fiche : lister via
   `activeSimulationsProvider`, `projectBuildingsProvider`,
-  `abandonedBuildingIdsProvider` (`prospection_providers.dart`).
+  `shelvedBuildingIdsProvider` (`prospection_providers.dart`).
 - **Tâches et notes** (`lib/modules/taches/`, page `/taches`) : `ProjectNote`
   (note, appel, idée, à faire ; photos et PDF dans `FileStore`) sert à toute
   l'app. Ce qu'elle concerne = `NoteTarget` : `buildingId` seul (immeuble ou

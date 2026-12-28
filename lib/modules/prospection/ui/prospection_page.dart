@@ -16,7 +16,8 @@ import 'compare_view.dart';
 import 'project_actions.dart';
 import 'prospection_actions.dart';
 
-/// Prospection : tableau des pistes, comparatif, recherches, simulations.
+/// Prospection : tableau des pistes, pistes en attente, comparatif, recherches,
+/// simulations.
 class ProspectionPage extends ConsumerStatefulWidget {
   const ProspectionPage({super.key, this.initialTab});
   final String? initialTab;
@@ -26,7 +27,13 @@ class ProspectionPage extends ConsumerStatefulWidget {
 }
 
 class _ProspectionPageState extends ConsumerState<ProspectionPage> {
-  static const _tabs = ['pistes', 'comparer', 'recherches', 'simulations'];
+  static const _tabs = [
+    'pistes',
+    'attente',
+    'comparer',
+    'recherches',
+    'simulations',
+  ];
 
   /// Filtre par recherche (null = toutes).
   String? _searchId;
@@ -65,7 +72,13 @@ class _ProspectionPageState extends ConsumerState<ProspectionPage> {
           label: 'Nouvelle piste',
           onPressed: newOpportunity,
         ),
-        tabs: const ['Pistes', 'Comparer', 'Recherches', 'Simulations'],
+        tabs: const [
+          'Pistes',
+          'En attente',
+          'Comparer',
+          'Recherches',
+          'Simulations',
+        ],
         body: TabBarView(
           children: [
             Column(
@@ -86,6 +99,7 @@ class _ProspectionPageState extends ConsumerState<ProspectionPage> {
                 ),
               ],
             ),
+            const _OnHoldView(),
             const CompareProjectsView(),
             const _SearchesView(),
             const _SimulationsView(),
@@ -168,7 +182,10 @@ class _Board extends ConsumerWidget {
       value: all,
       builder: (list) {
         final filtered = list
-            .where((o) => searchId == null || o.searchId == searchId)
+            .where(
+              (o) =>
+                  !o.isOnHold && (searchId == null || o.searchId == searchId),
+            )
             .toList();
         if (filtered.isEmpty) {
           return EmptyState(
@@ -488,6 +505,61 @@ class OpportunityCard extends StatelessWidget {
   }
 }
 
+/// Pistes en attente : hors du tableau tant qu'on ne les reprend pas.
+class _OnHoldView extends ConsumerWidget {
+  const _OnHoldView();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => AsyncView(
+    value: ref.watch(onHoldOpportunitiesProvider),
+    builder: (list) => list.isEmpty
+        ? const EmptyState(
+            icon: AppIcons.hold,
+            title: 'Aucun projet en attente',
+            message:
+                'Un bien étudié, mais dont le propriétaire n’est pas encore '
+                'prêt à vendre ? Ouvrez sa piste, puis « Mettre en attente » : '
+                'il est gardé ici, sans encombrer le reste de l’application, '
+                'et se reprend à tout moment.',
+          )
+        : PageContent(
+            children: [
+              AppSection(
+                title: 'Projets en attente',
+                child: Column(
+                  children: [
+                    for (final (i, o) in list.indexed)
+                      AppListRow(
+                        first: i == 0,
+                        title: o.title,
+                        subtitle: [
+                          [
+                            if (o.location.isNotEmpty) o.location,
+                            if (o.askingPriceCents != null)
+                              moneyShort(o.askingPriceCents!),
+                            o.status.label,
+                          ].join(' · '),
+                          if (o.onHoldReason.isNotEmpty) o.onHoldReason,
+                          'Depuis le ${Dates.day(o.onHoldSince!)}',
+                        ].join('\n'),
+                        trailing: OutlinedButton(
+                          onPressed: () => resumeOpportunity(context, ref, o),
+                          child: const Text('Reprendre'),
+                        ),
+                        onTap: () => context.go(
+                          o.buildingId == null
+                              ? '/prospection/pistes/${o.id}'
+                              : '/prospection/projets/${o.buildingId}',
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+  );
+}
+
 class _SearchesView extends ConsumerWidget {
   const _SearchesView();
 
@@ -528,11 +600,7 @@ class _SearchesView extends ConsumerWidget {
                           search: s,
                           first: i == 0,
                           count: opps
-                              .where(
-                                (o) =>
-                                    o.searchId == s.id &&
-                                    o.status != OpportunityStatus.abandonne,
-                              )
+                              .where((o) => o.searchId == s.id && !o.isShelved)
                               .length,
                         ),
                     ],

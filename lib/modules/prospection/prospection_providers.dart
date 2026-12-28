@@ -50,6 +50,17 @@ final listedOpportunitiesProvider = Provider<AsyncValue<List<Opportunity>>>((
   );
 });
 
+/// Pistes en attente, les dernières mises en attente en premier.
+final onHoldOpportunitiesProvider = Provider<AsyncValue<List<Opportunity>>>(
+  (ref) => ref
+      .watch(listedOpportunitiesProvider)
+      .whenData(
+        (l) =>
+            l.where((o) => o.isOnHold).toList()
+              ..sort((a, b) => b.onHoldSince!.compareTo(a.onHoldSince!)),
+      ),
+);
+
 final simulationsProvider = StreamProvider<List<Simulation>>(
   (ref) => ref
       .watch(simulationRepositoryProvider)
@@ -57,41 +68,41 @@ final simulationsProvider = StreamProvider<List<Simulation>>(
       .map((l) => l..sort((a, b) => b.updatedAt.compareTo(a.updatedAt))),
 );
 
-// ---- Projets abandonnés ----------------------------------------------------
+// ---- Projets mis de côté ---------------------------------------------------
 //
-// Rien n'est supprimé : une piste abandonnée peut être reprise. Mais tout ce
+// En attente ou abandonnés. Rien n'est supprimé : la piste peut être reprise. Mais tout ce
 // qui en dépend (simulations, emprunts, achat, travaux) disparaît des listes
 // générales et ne se voit plus que sur la fiche du projet.
 
-/// Immeubles des projets abandonnés.
-final abandonedBuildingIdsProvider = Provider<Set<String>>((ref) {
-  final abandoned = {
+/// Immeubles des projets mis de côté (en attente ou abandonnés).
+final shelvedBuildingIdsProvider = Provider<Set<String>>((ref) {
+  final shelved = {
     for (final o
         in ref.watch(opportunitiesProvider).value ?? const <Opportunity>[])
-      if (o.status == OpportunityStatus.abandonne) o.buildingId,
+      if (o.isShelved) o.buildingId,
   };
   return {
     for (final b in ref.watch(buildingsProvider).value ?? const <Building>[])
-      if (b.isProject && abandoned.contains(b.id)) b.id,
+      if (b.isProject && shelved.contains(b.id)) b.id,
   };
 });
 
 /// Immeubles en projet (piste en prospection ou en cours d'achat), sans les
-/// projets abandonnés.
+/// projets mis de côté.
 final projectBuildingsProvider = Provider<List<Building>>((ref) {
-  final abandoned = ref.watch(abandonedBuildingIdsProvider);
+  final shelved = ref.watch(shelvedBuildingIdsProvider);
   return (ref.watch(buildingsProvider).value ?? const <Building>[])
-      .where((b) => b.isProject && !abandoned.contains(b.id))
+      .where((b) => b.isProject && !shelved.contains(b.id))
       .toList();
 });
 
-/// Simulations à lister : toutes sauf celles des projets abandonnés.
+/// Simulations à lister : toutes sauf celles des projets mis de côté.
 final activeSimulationsProvider = Provider<AsyncValue<List<Simulation>>>((ref) {
-  final abandonedBuildings = ref.watch(abandonedBuildingIdsProvider);
-  final abandoned = {
+  final shelvedBuildings = ref.watch(shelvedBuildingIdsProvider);
+  final shelved = {
     for (final o
         in ref.watch(opportunitiesProvider).value ?? const <Opportunity>[])
-      if (o.status == OpportunityStatus.abandonne) o.id,
+      if (o.isShelved) o.id,
   };
   return ref
       .watch(simulationsProvider)
@@ -99,8 +110,8 @@ final activeSimulationsProvider = Provider<AsyncValue<List<Simulation>>>((ref) {
         (l) => l
             .where(
               (s) =>
-                  !abandoned.contains(s.opportunityId) &&
-                  !abandonedBuildings.contains(s.buildingId),
+                  !shelved.contains(s.opportunityId) &&
+                  !shelvedBuildings.contains(s.buildingId),
             )
             .toList(),
       );
