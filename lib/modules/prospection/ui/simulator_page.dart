@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/format.dart';
 import '../../../core/ui/ui.dart';
+import '../../../domain/compta/fiscal_rules.dart';
 import '../../../domain/finance/analysis.dart';
 import '../../../domain/finance/rentability.dart';
 import '../../patrimoine/patrimoine_providers.dart';
@@ -30,11 +31,12 @@ class SimulatorPage extends ConsumerStatefulWidget {
 enum _Kind { money, pct, int }
 
 class _F {
-  const _F(this.key, this.label, this.kind, {this.hint});
+  const _F(this.key, this.label, this.kind, {this.hint, this.helper});
   final String key;
   final String label;
   final _Kind kind;
   final String? hint;
+  final String? helper;
 }
 
 const _sections = <(String, List<_F>)>[
@@ -109,6 +111,13 @@ const _sections = <(String, List<_F>)>[
     [
       _F('resalePriceCents', 'Prix de revente', _Kind.money),
       _F('holdYears', 'Après combien d’années', _Kind.int),
+      _F('resaleFeesPct', 'Frais de vente (% du prix)', _Kind.pct),
+      _F(
+        'prepaymentPenaltyPct',
+        'Indemnités de remboursement anticipé (%)',
+        _Kind.pct,
+        helper: 'Du capital restant dû : voir l’offre de prêt',
+      ),
     ],
   ),
 ];
@@ -370,6 +379,7 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
     hint: f.key == 'resalePriceCents'
         ? 'Vide = achat ${Pct.toInput(_inputs.appreciationPct)} %/an'
         : f.hint,
+    helper: f.helper,
     suffixText: f.kind == _Kind.money ? '€' : null,
     keyboardType: const TextInputType.numberWithOptions(decimal: true),
     inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,. ]'))],
@@ -640,6 +650,22 @@ class SimulationResultView extends StatelessWidget {
   const SimulationResultView({super.key, required this.result});
   final RentabilityResult result;
 
+  /// Ce que compte, ou non, le reste après la vente.
+  static String _resaleNote(RentabilityInputs i) {
+    final left = [
+      if (i.regime != TaxRegime.sciIs) 'impôt sur la plus-value',
+      if (i.resaleFeesPct <= 0) 'frais de vente',
+      if (i.prepaymentPenaltyPct <= 0) 'indemnités de remboursement anticipé',
+    ];
+    return [
+      if (i.regime == TaxRegime.sciIs)
+        'La plus-value est calculée sur la valeur du bien après '
+            'amortissements'
+            '${i.resaleFeesPct > 0 || i.prepaymentPenaltyPct > 0 ? ', frais de la vente déduits' : ''}.',
+      if (left.isNotEmpty) 'Non compté : ${left.join(', ')}.',
+    ].join(' ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = result;
@@ -760,10 +786,21 @@ class SimulationResultView extends StatelessWidget {
                         : 'Prix de revente',
                     Money.format(r.resaleCents),
                   ),
+                  if (i.resaleFeesPct > 0)
+                    (
+                      'Frais de vente (${Pct.toInput(i.resaleFeesPct)} %)',
+                      _minus(r.resaleFeesCents),
+                    ),
                   (
                     'Capital restant dû à la banque',
                     _minus(r.years.last.remainingLoan),
                   ),
+                  if (i.prepaymentPenaltyPct > 0)
+                    (
+                      'Indemnités de remboursement anticipé '
+                          '(${Pct.toInput(i.prepaymentPenaltyPct)} %)',
+                      _minus(r.prepaymentPenaltyCents),
+                    ),
                   if (i.regime == TaxRegime.sciIs)
                     ('Impôt sur la plus-value (IS)', _minus(r.resaleTaxCents)),
                 ],
@@ -786,18 +823,42 @@ class SimulationResultView extends StatelessWidget {
                 ],
                 total: ('Enrichissement', Money.format(r.netGainCents)),
               ),
-              AppHint(
-                i.regime == TaxRegime.sciIs
-                    ? 'La plus-value est calculée sur la valeur du bien après '
-                          'amortissements. Hors frais de vente, indemnités de '
-                          'remboursement anticipé et impôt des associés s’ils '
-                          'se versent l’argent.'
-                    : 'Hors impôt sur la plus-value, frais de vente et '
-                          'indemnités de remboursement anticipé.',
-              ),
+              AppHint(_resaleNote(i)),
             ],
           ),
         ),
+        if (i.regime == TaxRegime.sciIs)
+          if (FiscalRules.find(FiscalRules.dividendTax, DateTime.now())
+              case final rule?)
+            AppSection(
+              title: 'Si vous sortez tout l’argent de la société',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AppSum(
+                    rows: [
+                      ('Enrichissement', Money.format(r.netGainCents)),
+                      (
+                        'Impôt sur les dividendes '
+                            '(${Pct.toInput(rule.value / 100)} %)',
+                        _minus(r.dividendTaxCents(rule.value)),
+                      ),
+                    ],
+                    total: (
+                      'Reste en poche',
+                      Money.format(
+                        r.netGainCents - r.dividendTaxCents(rule.value),
+                      ),
+                    ),
+                  ),
+                  const AppHint(
+                    'En plus de votre apport, repris sans impôt (compte courant '
+                    'd’associé). Estimation au taux actuel, à valider avec un '
+                    'comptable.',
+                  ),
+                ],
+              ),
+            ),
         AppSection(
           title: 'Projection annuelle',
           child: Column(

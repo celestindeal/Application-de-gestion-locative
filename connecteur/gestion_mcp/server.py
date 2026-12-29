@@ -249,6 +249,13 @@ class Hypotheses(_Input):
         None, description="Part du prêt débloquée en moyenne pendant le chantier. Défaut : 75."
     )
     pret_maximum: Euros | None = Field(None, description="Prêt maximum accordé par la banque, s'il est connu.")
+    frais_vente_pct: Percent | None = Field(
+        None, description="Frais de vente à la charge du vendeur, en % du prix de revente. Défaut : 0."
+    )
+    indemnites_remboursement_pct: Percent | None = Field(
+        None,
+        description="Indemnités de remboursement anticipé à la revente, en % du capital restant dû. Défaut : 0.",
+    )
 
 
 class LoyerLogement(_Input):

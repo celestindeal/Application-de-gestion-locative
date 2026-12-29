@@ -76,6 +76,8 @@ class RentabilityInputs {
     this.loanDeferral = LoanDeferral.total,
     this.drawnSharePct = 75,
     this.maxLoanCents,
+    this.resaleFeesPct = 0,
+    this.prepaymentPenaltyPct = 0,
   });
 
   final int priceCents;
@@ -153,6 +155,12 @@ class RentabilityInputs {
 
   /// Prêt maximum accordé par la banque ; null = pas de limite.
   final int? maxLoanCents;
+
+  /// Frais de vente à la charge du vendeur, en % du prix de revente.
+  final double resaleFeesPct;
+
+  /// Indemnités de remboursement anticipé, en % du capital restant dû.
+  final double prepaymentPenaltyPct;
 
   bool get hasConstruction => constructionMonths > 0;
 
@@ -269,6 +277,8 @@ class RentabilityInputs {
     LoanDeferral? loanDeferral,
     double? drawnSharePct,
     int? maxLoanCents,
+    double? resaleFeesPct,
+    double? prepaymentPenaltyPct,
   }) => RentabilityInputs(
     priceCents: priceCents ?? this.priceCents,
     notaryFeesCents: clearNotaryFees
@@ -305,6 +315,8 @@ class RentabilityInputs {
     loanDeferral: loanDeferral ?? this.loanDeferral,
     drawnSharePct: drawnSharePct ?? this.drawnSharePct,
     maxLoanCents: maxLoanCents ?? this.maxLoanCents,
+    resaleFeesPct: resaleFeesPct ?? this.resaleFeesPct,
+    prepaymentPenaltyPct: prepaymentPenaltyPct ?? this.prepaymentPenaltyPct,
   );
 
   Map<String, Object?> toJson() => {
@@ -340,6 +352,8 @@ class RentabilityInputs {
     'loanDeferral': loanDeferral.name,
     'drawnSharePct': drawnSharePct,
     'maxLoanCents': maxLoanCents,
+    'resaleFeesPct': resaleFeesPct,
+    'prepaymentPenaltyPct': prepaymentPenaltyPct,
   };
 
   factory RentabilityInputs.fromJson(Map<String, Object?>? j) {
@@ -379,6 +393,8 @@ class RentabilityInputs {
       loanDeferral: LoanDeferral.fromName(j['loanDeferral']),
       drawnSharePct: f('drawnSharePct', 75),
       maxLoanCents: (j['maxLoanCents'] as num?)?.toInt(),
+      resaleFeesPct: f('resaleFeesPct', 0),
+      prepaymentPenaltyPct: f('prepaymentPenaltyPct', 0),
     );
   }
 }
@@ -459,9 +475,26 @@ class RentabilityResult {
   /// n'est dû sur [_horizon] ans : la durée de détention s'applique.
   bool get neverTaxed => i.sellsAtFirstTax && firstTaxYear == null;
 
-  /// Ce que rapporte la vente, prêt soldé et impôt payé.
+  /// Frais de vente à la charge du vendeur.
+  int get resaleFeesCents => (resaleCents * i.resaleFeesPct / 100).round();
+
+  /// Indemnités dues à la banque pour solder le prêt à la revente.
+  int get prepaymentPenaltyCents =>
+      (years.last.remainingLoan * i.prepaymentPenaltyPct / 100).round();
+
+  /// Ce que rapporte la vente, frais, prêt soldé et impôt payés.
   int get saleNetCents =>
-      resaleCents - years.last.remainingLoan - resaleTaxCents;
+      resaleCents -
+      resaleFeesCents -
+      years.last.remainingLoan -
+      prepaymentPenaltyCents -
+      resaleTaxCents;
+
+  /// Impôt sur les dividendes si les associés sortent tout l'enrichissement de
+  /// la société, au taux [rate] en centièmes de % (`FiscalRules.dividendTax`).
+  /// L'apport, repris sans impôt (compte courant d'associé), n'y est pas.
+  int dividendTaxCents(int rate) =>
+      (math.max(0, netGainCents) * rate / 10000).round();
 
   /// Cash-flows des années de location, moins ce qui est payé pendant le
   /// chantier.
@@ -694,7 +727,14 @@ class RentabilityResult {
       // Celui de l'année de vente, même si la projection a été raccourcie.
       final base = bases[list.length];
       resaleTaxCents =
-          _corporateTax(base + resaleCents - bookValue) - _corporateTax(base);
+          _corporateTax(
+            base +
+                resaleCents -
+                resaleFeesCents -
+                prepaymentPenaltyCents -
+                bookValue,
+          ) -
+          _corporateTax(base);
     } else {
       resaleTaxCents = 0;
     }

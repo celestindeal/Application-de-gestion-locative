@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gestion_locative/domain/compta/fiscal_rules.dart';
 import 'package:gestion_locative/domain/finance/analysis.dart';
 import 'package:gestion_locative/domain/finance/loan_math.dart';
 import 'package:gestion_locative/domain/finance/rentability.dart';
@@ -342,6 +343,46 @@ void main() {
         ));
       });
 
+      test('G. frais de vente, indemnités et sortie de l’argent', () {
+        final g = b.copyWith(resaleFeesPct: 5, prepaymentPenaltyPct: 3);
+        final r = RentabilityResult(g);
+        final before = RentabilityResult(b);
+        expect(r.resaleFeesCents, euros(22000));
+        expect(r.prepaymentPenaltyCents, euros(3410.75));
+        expect(r.resaleTaxCents, euros(68659.30));
+        expect(r.netGainCents, euros(219381.78));
+        final rate = FiscalRules.at(
+          FiscalRules.dividendTax,
+          DateTime(2026, 12),
+        );
+        expect(rate.value, 3140);
+        expect(
+          r.netGainCents - r.dividendTaxCents(rate.value),
+          euros(150495.90),
+        );
+        // La revente seule change.
+        expect(r.saleYear, before.saleYear);
+        expect(r.cumulatedCashflowCents, before.cumulatedCashflowCents);
+        expect(maxPrice(g), maxPrice(b));
+        expect(r.irr, lessThan(before.irr!));
+      });
+
+      test('frais de vente hors SCI ; enrichissement négatif sans impôt', () {
+        final nu = b.copyWith(regime: TaxRegime.reelFoncier, holdYears: 10);
+        final before = RentabilityResult(nu);
+        final r = RentabilityResult(
+          nu.copyWith(resaleFeesPct: 5, prepaymentPenaltyPct: 3),
+        );
+        expect(r.resaleTaxCents, 0);
+        expect(
+          r.netGainCents,
+          before.netGainCents - r.resaleFeesCents - r.prepaymentPenaltyCents,
+        );
+        final loss = RentabilityResult(b.copyWith(resalePriceCents: 1000000));
+        expect(loss.netGainCents, isNegative);
+        expect(loss.dividendTaxCents(3140), 0);
+      });
+
       test('durée à 0 : les autres champs sont sans effet', () {
         final r = RentabilityResult(
           a.copyWith(
@@ -365,6 +406,8 @@ void main() {
               'loanDeferral',
               'drawnSharePct',
               'maxLoanCents',
+              'resaleFeesPct',
+              'prepaymentPenaltyPct',
             }.contains(k),
           );
         final i = RentabilityInputs.fromJson(old);
@@ -427,6 +470,8 @@ void main() {
         loanDeferral: LoanDeferral.partial,
         drawnSharePct: 60,
         maxLoanCents: 5,
+        resaleFeesPct: 6,
+        prepaymentPenaltyPct: 7,
       );
       expect(RentabilityInputs.fromJson(i.toJson()).toJson(), i.toJson());
       expect(

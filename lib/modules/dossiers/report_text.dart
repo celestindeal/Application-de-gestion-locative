@@ -1471,6 +1471,13 @@ List<ReportBlock> _simulationDetail(Simulation s) {
         ('Revalorisation du bien', '${_rate(i.appreciationPct)} / an')
       else
         ('Prix de revente', _m(i.resalePriceCents!)),
+      if (i.resaleFeesPct > 0)
+        ('Frais de vente', '${_rate(i.resaleFeesPct)} du prix'),
+      if (i.prepaymentPenaltyPct > 0)
+        (
+          'Indemnités de remboursement anticipé',
+          '${_rate(i.prepaymentPenaltyPct)} du capital restant dû',
+        ),
       if (i.hasConstruction)
         ('Chantier, sans loyer', '${i.constructionMonths} mois'),
       (
@@ -1538,8 +1545,12 @@ List<ReportBlock> _simulationDetail(Simulation s) {
     RPara(
       'Revente estimée au bout de ${durationText(r.monthsToSale)}'
       '${i.hasConstruction ? ' (chantier compris)' : ''} : '
-      '${_m(r.resaleCents)}. Enrichissement net (revente − capital restant '
-      'dû${i.regime == TaxRegime.sciIs ? ' − impôt sur la plus-value de '
+      '${_m(r.resaleCents)}. Enrichissement net (revente'
+      '${i.resaleFeesPct > 0 ? ' − frais de vente de '
+                '${_m(r.resaleFeesCents)}' : ''} − capital restant dû'
+      '${i.prepaymentPenaltyPct > 0 ? ' − indemnités de remboursement '
+                'anticipé de ${_m(r.prepaymentPenaltyCents)}' : ''}'
+      '${i.regime == TaxRegime.sciIs ? ' − impôt sur la plus-value de '
                 '${_m(r.resaleTaxCents)}' : ''} + cash-flows cumulés − '
       'apport) : ${_m(r.netGainCents)}.',
       muted: true,

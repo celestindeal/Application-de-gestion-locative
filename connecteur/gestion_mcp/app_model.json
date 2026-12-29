@@ -296,7 +296,9 @@
         "constructionMonthlyCents": 0,
         "loanDeferral": "total",
         "drawnSharePct": 75.0,
-        "maxLoanCents": null
+        "maxLoanCents": null,
+        "resaleFeesPct": 0.0,
+        "prepaymentPenaltyPct": 0.0
       },
       "notes": "",
       "rentLines": [],
@@ -2127,6 +2129,14 @@
             "type": "montant",
             "vide": true,
             "defaut": null
+          },
+          "resaleFeesPct": {
+            "type": "nombre",
+            "defaut": 0.0
+          },
+          "prepaymentPenaltyPct": {
+            "type": "nombre",
+            "defaut": 0.0
           }
         }
       },

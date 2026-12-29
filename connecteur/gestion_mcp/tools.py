@@ -107,6 +107,8 @@ INPUT_FIELDS: dict[str, tuple[str, bool]] = {
     "differe_pret": ("loanDeferral", False),
     "part_pret_debloquee_pct": ("drawnSharePct", False),
     "pret_maximum": ("maxLoanCents", True),
+    "frais_vente_pct": ("resaleFeesPct", False),
+    "indemnites_remboursement_pct": ("prepaymentPenaltyPct", False),
 }
 
 # Repris du dernier scénario, comme dans l'app : des pistes comparées le sont
@@ -126,6 +128,8 @@ _SHARED_INPUTS = (
     "appreciationPct",
     "holdYears",
     "landSharePct",
+    "resaleFeesPct",
+    "prepaymentPenaltyPct",
 )
 
 

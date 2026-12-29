@@ -628,6 +628,34 @@ void main() {
       expect(text, isNot(contains('hantier sans loyer')));
     });
 
+    test('frais de vente et indemnités dans l’enrichissement', () {
+      final s = _sims.first.copyWith(
+        inputs: _sims.first.inputs.copyWith(
+          holdYears: 10,
+          resaleFeesPct: 5,
+          prepaymentPenaltyPct: 3,
+        ),
+      );
+      final r = s.result;
+      final text = _text(
+        projectReport(
+          BuildingReportData(
+            building: _project,
+            today: _today,
+            opportunity: _opportunity,
+            simulations: [s],
+          ),
+        ),
+      );
+      for (final part in [
+        'Frais de vente : 5 % du prix',
+        'frais de vente de ${Money.format(r.resaleFeesCents)}',
+        'anticipé de ${Money.format(r.prepaymentPenaltyCents)}',
+      ]) {
+        expect(text, contains(part));
+      }
+    });
+
     test('sans notes de visite ni notes de la piste', () {
       expect(text, isNot(contains('Vendeur pressé')));
       expect(text, isNot(contains('Toiture fatiguée')));

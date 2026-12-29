@@ -138,7 +138,10 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   `appreciationPct`) ; en SCI à l'IS, `resaleAtFirstTax` arrête la projection à
   la première année d'impôt (déficits reportés) : l'année de vente est
   `RentabilityResult.saleYear`, jamais `holdYears`. L'IS de la plus-value est
-  dans `resaleTaxCents`. Tout total affiché montre son addition (`AppSum`).
+  dans `resaleTaxCents`, frais de vente (`resaleFeesPct`) et indemnités
+  (`prepaymentPenaltyPct`) déduits. Impôt des associés : `dividendTaxCents`, au
+  taux de `FiscalRules.dividendTax`, jamais compris dans l'enrichissement.
+  Tout total affiché montre son addition (`AppSum`).
 - **Chantier d'une simulation** (`constructionMonths`, 0 = aucun) : phase sans
   loyer avant l'année 1, jamais une entrée de `years`. `loanCents` = emprunt
   initial (base de l'assurance), `repaidCapitalCents` = capital remboursé après

@@ -255,6 +255,8 @@ def test_scenario_with_construction(tools, pb):
         "differe_pret": "partial",
         "part_pret_debloquee_pct": 60,
         "pret_maximum": 300000,
+        "frais_vente_pct": 5,
+        "indemnites_remboursement_pct": 3,
     }
     out = tools.save_scenario(lead_id, "A", given)
     inputs = pb.of("simulation")[0]["inputs"]
@@ -267,6 +269,7 @@ def test_scenario_with_construction(tools, pb):
     b = next(s for s in pb.of("simulation") if s["name"] == "B")["inputs"]
     assert b["loanDeferral"] == "partial" and b["drawnSharePct"] == 60
     assert b["constructionMonths"] == 0 and b["maxLoanCents"] is None
+    assert b["resaleFeesPct"] == 5 and b["prepaymentPenaltyPct"] == 3
 
     # Un scénario d'avant ces champs se lit avec les valeurs par défaut.
     sim = pb.records[remote_id("simulation", out["scenario_id"])]["data"]

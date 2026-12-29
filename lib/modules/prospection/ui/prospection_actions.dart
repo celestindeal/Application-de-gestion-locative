@@ -224,6 +224,8 @@ Future<void> openNewSimulation(
       appreciationPct: model.appreciationPct,
       holdYears: model.holdYears,
       landSharePct: model.landSharePct,
+      resaleFeesPct: model.resaleFeesPct,
+      prepaymentPenaltyPct: model.prepaymentPenaltyPct,
       // En SCI à l'IS : revendre quand l'impôt commence.
       resaleAtFirstTax: true,
       priceCents:
