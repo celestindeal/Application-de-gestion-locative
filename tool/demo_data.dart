@@ -681,6 +681,7 @@ Future<void> seedDemoData(ProviderContainer container, {DateTime? now}) async {
         maxLoanCents: 11000000,
         resaleFeesPct: 5,
         prepaymentPenaltyPct: 3,
+        landSaleNetCents: 1200000,
       ),
     ),
     Acquisition(

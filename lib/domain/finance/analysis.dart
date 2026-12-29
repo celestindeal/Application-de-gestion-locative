@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'loan_math.dart';
 import 'rentability.dart';
 
 /// Aide à la décision sur une simulation. Calculs purs : prix à ne pas
@@ -111,6 +114,49 @@ List<WhatIf> whatIfs(RentabilityInputs i) {
         i.copyWith(loanRatePct: i.loanRatePct + 1),
       ),
   ];
+}
+
+/// Et si le terrain se vend à la fin du chantier : rembourser une partie du
+/// prêt, ou récupérer l'argent (rien d'autre ne change). À part des résultats,
+/// du prix maximum et des comparaisons, qui l'ignorent toujours.
+class LandSale {
+  const LandSale._(this.inputs, this.netCents);
+
+  /// Null si la vente n'est pas envisagée.
+  static LandSale? of(RentabilityInputs i) {
+    final net = i.landSaleNetCents ?? 0;
+    return net > 0 ? LandSale._(i, net) : null;
+  }
+
+  final RentabilityInputs inputs;
+
+  /// Ce que rapporte la vente, net de tout.
+  final int netCents;
+
+  /// Part de la vente qui rembourse le prêt : au plus tout le capital.
+  int get repaidCents => math.min(netCents, inputs.repaidCapitalCents);
+
+  /// Ce qui reste une fois tout le prêt remboursé.
+  int get leftoverCents => netCents - repaidCents;
+
+  /// Prêt après le remboursement : même durée. L'assurance reste calculée sur
+  /// l'emprunt initial, et s'arrête si tout est remboursé.
+  LoanMath get loan => LoanMath(
+    principalCents: inputs.repaidCapitalCents - repaidCents,
+    insuredCents: hasLoanLeft ? inputs.loanCents : 0,
+    annualRatePct: inputs.loanRatePct,
+    years: inputs.loanYears,
+    insuranceRatePct: inputs.loanInsurancePct,
+  );
+
+  /// Il reste un prêt à rembourser après la vente.
+  bool get hasLoanLeft => repaidCents < inputs.repaidCapitalCents;
+
+  /// Cash-flow mensuel après impôt de la première année, avec ce prêt.
+  int get monthlyCashflowCents => RentabilityResult(
+    inputs.copyWith(holdYears: 1, resaleAtFirstTax: false),
+    loan: loan,
+  ).monthlyCashflowAfterTax;
 }
 
 /// Positions de la meilleure valeur (plusieurs si égalité). Vide s'il n'y a

@@ -256,6 +256,14 @@ class Hypotheses(_Input):
         None,
         description="Indemnités de remboursement anticipé à la revente, en % du capital restant dû. Défaut : 0.",
     )
+    revente_terrain: Euros | None = Field(
+        None,
+        description=(
+            "Revente d'une partie du terrain à la fin du chantier, net après frais, TVA et impôt, si "
+            "l'utilisateur l'envisage. Montrée à part : ne change ni les résultats, ni le prix maximum, "
+            "ni les comparaisons."
+        ),
+    )
 
 
 class LoyerLogement(_Input):

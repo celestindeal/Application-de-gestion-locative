@@ -5,7 +5,7 @@
 # touche pas aux bases. Il lui faut son propre nom Tailscale, car claude.ai
 # n'accepte que le port 443 : https://<nom_tailscale>.<réseau>.ts.net
 name: Gestion locative (connecteur Claude)
-version: "1.2.5"
+version: "1.2.6"
 slug: gestion_locative_claude
 description: Connecteur MCP pour Claude — lire et compléter les données de l'app de gestion locative.
 url: https://github.com/celestindeal/Application-de-gestion-locative/tree/test/connecteur

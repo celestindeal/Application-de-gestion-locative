@@ -109,6 +109,7 @@ INPUT_FIELDS: dict[str, tuple[str, bool]] = {
     "pret_maximum": ("maxLoanCents", True),
     "frais_vente_pct": ("resaleFeesPct", False),
     "indemnites_remboursement_pct": ("prepaymentPenaltyPct", False),
+    "revente_terrain": ("landSaleNetCents", True),
 }
 
 # Repris du dernier scénario, comme dans l'app : des pistes comparées le sont

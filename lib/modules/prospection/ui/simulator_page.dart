@@ -120,7 +120,21 @@ const _sections = <(String, List<_F>)>[
       ),
     ],
   ),
+  (
+    _landSaleTitle,
+    [
+      _F(
+        'landSaleNetCents',
+        'Revente du terrain, net après frais, TVA et impôt',
+        _Kind.money,
+        hint: 'Vide = pas de vente',
+      ),
+    ],
+  ),
 ];
+
+/// Section repliée : elle ne change aucun résultat principal.
+const _landSaleTitle = 'Terrain, en option';
 
 class _SimulatorPageState extends ConsumerState<SimulatorPage> {
   final _name = TextEditingController();
@@ -130,6 +144,7 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
   TaxRegime _regime = TaxRegime.reelFoncier;
   bool _atFirstTax = false;
   LoanDeferral _deferral = LoanDeferral.total;
+  bool _landSaleOpen = false;
   List<RentLine> _rentLines = const [];
 
   /// Chantiers dont le chiffrage a donné le montant des travaux.
@@ -157,6 +172,7 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
       _regime = sim.inputs.regime;
       _atFirstTax = sim.inputs.resaleAtFirstTax;
       _deferral = sim.inputs.loanDeferral;
+      _landSaleOpen = LandSale.of(sim.inputs) != null;
       _rentLines = sim.rentLines;
       _workProjectIds = sim.workProjectIds;
       final json = sim.inputs.toJson();
@@ -368,6 +384,20 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
           _ => f.label,
         };
 
+  /// Repliée, la section dit quand même ce qui est saisi.
+  Widget _landSaleHint() {
+    final sale = LandSale.of(_inputs);
+    return AppHint(
+      _landSaleOpen
+          ? 'Ne change ni les résultats, ni le prix maximum, ni les '
+                'comparaisons : un bloc à part montre ce que la vente '
+                'apporterait.'
+          : sale == null
+          ? 'Vendre une partie du terrain à la fin du chantier.'
+          : 'Vente envisagée : ${Money.format(sale.netCents)} net.',
+    );
+  }
+
   List<Widget> _fieldRows(List<_F> fields) => [
     for (var k = 0; k < fields.length; k += 2)
       FieldRow(children: [for (final f in fields.skip(k).take(2)) _field(f)]),
@@ -524,7 +554,16 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
         onChanged: (_) => setState(() => _dirty = true),
       ),
       for (final (title, fields) in _sections) ...[
-        SectionTitle(title),
+        SectionTitle(
+          title,
+          trailing: title != _landSaleTitle
+              ? null
+              : TextButton(
+                  onPressed: () =>
+                      setState(() => _landSaleOpen = !_landSaleOpen),
+                  child: Text(_landSaleOpen ? 'Replier' : 'Déplier'),
+                ),
+        ),
         if (title.startsWith('Fiscalité'))
           AppDropdown<TaxRegime>(
             label: 'Régime fiscal',
@@ -548,7 +587,9 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
               _recompute();
             },
           ),
-        ..._fieldRows(fields.where(_shown).toList()),
+        if (title != _landSaleTitle || _landSaleOpen)
+          ..._fieldRows(fields.where(_shown).toList()),
+        if (title == _landSaleTitle) _landSaleHint(),
         if (title == 'Achat' && _sim!.buildingId != null)
           _worksSource(_sim!.buildingId!),
         if (title == 'Achat') _costDetail(),
@@ -664,6 +705,101 @@ class SimulationResultView extends StatelessWidget {
             '${i.resaleFeesPct > 0 || i.prepaymentPenaltyPct > 0 ? ', frais de la vente déduits' : ''}.',
       if (left.isNotEmpty) 'Non compté : ${left.join(', ')}.',
     ].join(' ');
+  }
+
+  /// À part des résultats : ce que la vente du terrain apporterait, selon
+  /// qu'elle rembourse le prêt ou non.
+  static Widget _landSale(
+    BuildContext context,
+    RentabilityResult r,
+    LandSale sale,
+  ) {
+    final i = r.inputs;
+    Widget choice(String title, List<Metric> metrics) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(title, style: context.text.titleSmall),
+        const SizedBox(height: AppSpace.s),
+        MetricsLine(metrics),
+      ],
+    );
+    final cashflow = Money.format(r.monthlyCashflowAfterTax);
+    final payment = Money.format(i.loan.monthlyTotalCents);
+    return AppSection(
+      title: i.hasConstruction
+          ? 'Et si le terrain se vend à la fin du chantier'
+          : 'Et si le terrain se vend avant la location',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppHint(
+            'Vente de ${Money.format(sale.netCents)}, net après frais, TVA et '
+            'impôt. Les autres résultats n’en tiennent pas compte.',
+          ),
+          const SizedBox(height: AppSpace.s),
+          SideBySide(
+            minWidth: AppSize.narrowContent,
+            left: [
+              if (sale.repaidCents > 0)
+                choice('Rembourser le prêt', [
+                  Metric(
+                    'Nouveau capital',
+                    Money.format(sale.loan.principalCents),
+                    caption:
+                        '${Money.format(i.repaidCapitalCents)} − '
+                        '${Money.format(sale.repaidCents)}',
+                  ),
+                  Metric(
+                    'Nouvelle mensualité',
+                    Money.format(sale.loan.monthlyTotalCents),
+                    caption: sale.hasLoanLeft
+                        ? 'Au lieu de $payment, même durée'
+                        : 'Prêt entièrement remboursé',
+                  ),
+                  Metric(
+                    'Nouveau cash-flow',
+                    Money.format(sale.monthlyCashflowCents),
+                    tone: sale.monthlyCashflowCents < 0
+                        ? AppTone.bad
+                        : AppTone.neutral,
+                    caption: 'Au lieu de $cashflow',
+                  ),
+                  if (sale.leftoverCents > 0)
+                    Metric(
+                      'Argent restant',
+                      Money.format(sale.leftoverCents),
+                      caption: 'Une fois le prêt remboursé',
+                    ),
+                ]),
+            ],
+            right: [
+              choice('Récupérer l’argent', [
+                Metric(
+                  'Montant récupéré',
+                  Money.format(sale.netCents),
+                  caption: 'Prêt et mensualité inchangés',
+                ),
+                Metric(
+                  'Cash-flow mensuel',
+                  cashflow,
+                  tone: r.monthlyCashflowAfterTax < 0
+                      ? AppTone.bad
+                      : AppTone.neutral,
+                  caption: 'Inchangé',
+                ),
+              ]),
+            ],
+          ),
+          if (sale.repaidCents > 0)
+            AppHint(
+              '${sale.hasLoanLeft ? 'Assurance du prêt inchangée. ' : ''}'
+              'Indemnités de remboursement anticipé non comptées. La banque '
+              'peut exiger le remboursement si le terrain garantit le prêt : '
+              'à voir avec elle.',
+            ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -859,6 +995,7 @@ class SimulationResultView extends StatelessWidget {
                 ],
               ),
             ),
+        if (LandSale.of(i) case final sale?) _landSale(context, r, sale),
         AppSection(
           title: 'Projection annuelle',
           child: Column(

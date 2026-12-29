@@ -399,11 +399,15 @@ class SideBySide extends StatelessWidget {
     required this.right,
     this.leftFlex = 1,
     this.rightFlex = 1,
+    this.minWidth = AppSize.wideContent,
   });
   final List<Widget> left;
   final List<Widget> right;
   final int leftFlex;
   final int rightFlex;
+
+  /// Largeur disponible à partir de laquelle on passe côte à côte.
+  final double minWidth;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -417,7 +421,7 @@ class SideBySide extends StatelessWidget {
           ],
         ],
       );
-      if (box.maxWidth < AppSize.wideContent || left.isEmpty || right.isEmpty) {
+      if (box.maxWidth < minWidth || left.isEmpty || right.isEmpty) {
         return column([...left, ...right]);
       }
       return Row(

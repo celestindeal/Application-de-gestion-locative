@@ -148,6 +148,10 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   le chantier, intérêts du différé total compris ; `loanYears` compte après le
   chantier. Prix à ne pas dépasser : `maxPrice` (cash-flow et prêt maximum), pas
   `maxPriceForCashflow`.
+- **Revente du terrain** (`landSaleNetCents`, null = non envisagée) : `LandSale`
+  (`analysis.dart`) est seule à la lire et l'affiche dans un bloc à part. Jamais
+  dans les résultats, le prix maximum, les comparaisons ni les dossiers PDF : le
+  projet doit tenir même si le terrain ne se vend pas.
 - **Chiffrage des travaux** : un `WorkTask` mesuré = quantité × prix unitaire
   (`measuredCents`), aléas = `WorkProject.contingencyPct`, total =
   `WorkProject.plannedCents`. `travaux/works_catalog.dart` donne des

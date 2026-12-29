@@ -78,6 +78,7 @@ class RentabilityInputs {
     this.maxLoanCents,
     this.resaleFeesPct = 0,
     this.prepaymentPenaltyPct = 0,
+    this.landSaleNetCents,
   });
 
   final int priceCents;
@@ -161,6 +162,11 @@ class RentabilityInputs {
 
   /// Indemnités de remboursement anticipé, en % du capital restant dû.
   final double prepaymentPenaltyPct;
+
+  /// Revente du terrain à la fin du chantier, net après frais, TVA et impôt ;
+  /// null = non envisagée. N'entre dans aucun résultat : seule `LandSale`
+  /// (analysis.dart) la lit.
+  final int? landSaleNetCents;
 
   bool get hasConstruction => constructionMonths > 0;
 
@@ -279,6 +285,7 @@ class RentabilityInputs {
     int? maxLoanCents,
     double? resaleFeesPct,
     double? prepaymentPenaltyPct,
+    int? landSaleNetCents,
   }) => RentabilityInputs(
     priceCents: priceCents ?? this.priceCents,
     notaryFeesCents: clearNotaryFees
@@ -317,6 +324,7 @@ class RentabilityInputs {
     maxLoanCents: maxLoanCents ?? this.maxLoanCents,
     resaleFeesPct: resaleFeesPct ?? this.resaleFeesPct,
     prepaymentPenaltyPct: prepaymentPenaltyPct ?? this.prepaymentPenaltyPct,
+    landSaleNetCents: landSaleNetCents ?? this.landSaleNetCents,
   );
 
   Map<String, Object?> toJson() => {
@@ -354,6 +362,7 @@ class RentabilityInputs {
     'maxLoanCents': maxLoanCents,
     'resaleFeesPct': resaleFeesPct,
     'prepaymentPenaltyPct': prepaymentPenaltyPct,
+    'landSaleNetCents': landSaleNetCents,
   };
 
   factory RentabilityInputs.fromJson(Map<String, Object?>? j) {
@@ -395,6 +404,7 @@ class RentabilityInputs {
       maxLoanCents: (j['maxLoanCents'] as num?)?.toInt(),
       resaleFeesPct: f('resaleFeesPct', 0),
       prepaymentPenaltyPct: f('prepaymentPenaltyPct', 0),
+      landSaleNetCents: (j['landSaleNetCents'] as num?)?.toInt(),
     );
   }
 }
@@ -436,11 +446,14 @@ class ProjectionYear {
 
 /// Résultats d'une simulation.
 class RentabilityResult {
-  RentabilityResult(this.inputs) {
+  /// [loan] : prêt à rembourser, s'il diffère de celui des hypothèses.
+  RentabilityResult(this.inputs, {LoanMath? loan})
+    : _loan = loan ?? inputs.loan {
     _compute();
   }
 
   final RentabilityInputs inputs;
+  final LoanMath _loan;
 
   /// Années de location ; le chantier, avant la première, n'en est pas une.
   late final List<ProjectionYear> years;
@@ -646,7 +659,7 @@ class RentabilityResult {
   }
 
   void _compute() {
-    final rows = i.loan.schedule();
+    final rows = _loan.schedule();
     final hold = math.max(1, i.holdYears);
     final list = <ProjectionYear>[];
     // Résultat fiscal de chaque année, déficits antérieurs déduits : négatif,

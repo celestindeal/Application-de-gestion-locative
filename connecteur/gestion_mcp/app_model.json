@@ -298,7 +298,8 @@
         "drawnSharePct": 75.0,
         "maxLoanCents": null,
         "resaleFeesPct": 0.0,
-        "prepaymentPenaltyPct": 0.0
+        "prepaymentPenaltyPct": 0.0,
+        "landSaleNetCents": null
       },
       "notes": "",
       "rentLines": [],
@@ -2137,6 +2138,11 @@
           "prepaymentPenaltyPct": {
             "type": "nombre",
             "defaut": 0.0
+          },
+          "landSaleNetCents": {
+            "type": "montant",
+            "vide": true,
+            "defaut": null
           }
         }
       },

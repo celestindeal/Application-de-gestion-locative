@@ -367,6 +367,76 @@ void main() {
         expect(r.irr, lessThan(before.irr!));
       });
 
+      test('H. revente du terrain : à part, jamais dans les résultats', () {
+        final h = b.copyWith(landSaleNetCents: 3890000);
+        final sale = LandSale.of(h)!;
+        expect(sale.loan.principalCents, euros(306622.98));
+        expect(sale.loan.monthlyTotalCents, euros(1940.73));
+        expect(sale.monthlyCashflowCents, euros(423.90));
+        expect((sale.netCents, sale.leftoverCents), (3890000, 0));
+        // Tout le reste est identique à B, au centime près.
+        final r = RentabilityResult(h);
+        final before = RentabilityResult(b);
+        List<Object?> all(RentabilityResult r) => [
+          r.inputs.totalCostCents,
+          r.inputs.loanCents,
+          r.inputs.repaidCapitalCents,
+          r.inputs.loan.monthlyTotalCents,
+          r.inputs.creditCostCents,
+          r.inputs.constructionPaymentsCents,
+          r.monthlyCashflowBeforeTax,
+          r.monthlyCashflowAfterTax,
+          r.grossYield,
+          r.netYield,
+          r.netNetYield,
+          r.saleYear,
+          r.firstTaxYear,
+          r.resaleCents,
+          r.resaleTaxCents,
+          r.saleNetCents,
+          r.netGainCents,
+          r.dividendTaxCents(3140),
+          r.irr,
+          r.breakEvenPriceCents,
+          maxPrice(r.inputs),
+          for (final w in whatIfs(r.inputs)) w.result.netGainCents,
+          for (final y in r.years) ...[
+            y.interest,
+            y.tax,
+            y.cashflowAfterTax,
+            y.remainingLoan,
+          ],
+        ];
+        expect(all(r), all(before));
+      });
+
+      test('revente du terrain : vide, sans chantier, au-delà du prêt', () {
+        expect(LandSale.of(b), isNull);
+        expect(LandSale.of(b.copyWith(landSaleNetCents: 0)), isNull);
+        // Sans chantier : le capital est l'emprunt initial.
+        final now = LandSale.of(a.copyWith(landSaleNetCents: 2600000))!;
+        expect(now.loan.principalCents, 30000000);
+        // Tout le prêt remboursé : plus de mensualité ni d'assurance.
+        final all = LandSale.of(a.copyWith(landSaleNetCents: 33000000))!;
+        expect((all.repaidCents, all.leftoverCents), (32600000, 400000));
+        expect(all.loan.monthlyTotalCents, 0);
+        final y = RentabilityResult(a).firstYear;
+        final result = RentabilityResult(a, loan: all.loan).firstYear;
+        expect(result.cashflowBeforeTax, y.rents - y.charges);
+        expect(result.remainingLoan, 0);
+        // Moins d'intérêts à déduire : l'impôt est compté.
+        expect(result.tax, greaterThan(y.tax));
+        expect(
+          all.monthlyCashflowCents,
+          (result.cashflowAfterTax / 12).round(),
+        );
+        // Payé comptant : rien à rembourser, tout est récupéré.
+        final cash = LandSale.of(
+          a.copyWith(downPaymentCents: 40000000, landSaleNetCents: 100),
+        )!;
+        expect((cash.repaidCents, cash.leftoverCents), (0, 100));
+      });
+
       test('frais de vente hors SCI ; enrichissement négatif sans impôt', () {
         final nu = b.copyWith(regime: TaxRegime.reelFoncier, holdYears: 10);
         final before = RentabilityResult(nu);
@@ -408,6 +478,7 @@ void main() {
               'maxLoanCents',
               'resaleFeesPct',
               'prepaymentPenaltyPct',
+              'landSaleNetCents',
             }.contains(k),
           );
         final i = RentabilityInputs.fromJson(old);
@@ -472,6 +543,7 @@ void main() {
         maxLoanCents: 5,
         resaleFeesPct: 6,
         prepaymentPenaltyPct: 7,
+        landSaleNetCents: 8,
       );
       expect(RentabilityInputs.fromJson(i.toJson()).toJson(), i.toJson());
       expect(
