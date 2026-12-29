@@ -41,7 +41,8 @@ Il contient **deux bases complètement séparées** :
   administrateur sur chacun (lien affiché dans le journal), avec un mot de
   passe solide : les adresses sont publiques.
 - **Le module se surveille seul** : toutes les 3 minutes, il teste ses deux
-  adresses depuis Internet. Après 2 échecs, il recrée Funnel ; après 4, il
-  s'arrête et le chien de garde le relance.
+  adresses depuis Internet. Après 2 échecs, il recrée Funnel et change de
+  relais Tailscale (Francfort, Londres, Paris) ; après 4, il s'arrête et le
+  chien de garde le relance.
 - **Si le module est arrêté**, l'app continue de fonctionner : chaque appareil
   garde ses changements et les envoie quand le serveur revient.

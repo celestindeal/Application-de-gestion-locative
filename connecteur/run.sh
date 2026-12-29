@@ -69,6 +69,40 @@ echo "[claude] Tailscale : $(etat), heure : $(date -u '+%Y-%m-%d %H:%M:%S') UTC"
 
 ADRESSE=$($TS status --json | jq -r '.Self.DNSName' | sed 's/\.$//')
 
+# Relais Tailscale (« home DERP ») : les points d'entrée de Funnel joignent le
+# module à travers lui. Quand rien ne passe par l'un (Paris, 29/12/2026), on en
+# essaie un autre : Francfort, Londres, puis Paris. Le choix est gardé dans
+# /data : sinon Tailscale reprendrait le plus proche à chaque démarrage.
+CHOIX_RELAIS=/data/tailscale/relais
+relais() { $TS status --json 2>/dev/null | jq -r '.Self.Relay // "?"'; }
+prendre_relais() {
+  case "$1" in
+    fra) region=4 ;;
+    lhr) region=8 ;;
+    par) region=18 ;;
+    *) return 0 ;;
+  esac
+  # Il faut parfois s'y reprendre : annuler, demander, mesurer de nouveau.
+  for _ in 1 2 3; do
+    [ "$(relais)" = "$1" ] && break
+    $TS debug force-prefer-derp 0 >/dev/null 2>&1 || true
+    $TS debug force-prefer-derp "$region" >/dev/null 2>&1 || true
+    $TS debug restun >/dev/null 2>&1 || true
+    sleep 10
+  done
+  echo "[claude] Relais Tailscale : $(relais) (demandé : $1)."
+}
+changer_relais() {
+  case "$(relais)" in
+    fra) suivant=lhr ;;
+    lhr) suivant=par ;;
+    *) suivant=fra ;;
+  esac
+  echo "$suivant" > "$CHOIX_RELAIS"
+  prendre_relais "$suivant"
+}
+if [ -s "$CHOIX_RELAIS" ]; then prendre_relais "$(cat "$CHOIX_RELAIS")"; fi
+
 for i in $(seq 1 40); do
   if sortie=$($TS cert --cert-file /data/tailscale/certificat/cert.pem --key-file /data/tailscale/certificat/cle.pem "$ADRESSE" 2>&1); then
     echo "[claude] Certificat HTTPS prêt pour $ADRESSE."
@@ -93,12 +127,22 @@ echo "[claude]   https://$ADRESSE/mcp/<jeton de l'onglet Configuration>"
 echo "[claude] ------------------------------------------------------------"
 
 # Surveillance : l'adresse publique est testée toutes les 3 minutes (route
-# /sante, qui ne révèle rien). Funnel est recréé après 2 échecs de suite ;
-# après 4, le module s'arrête et le chien de garde de Home Assistant le relance.
+# /sante, qui ne révèle rien). Après 2 échecs de suite, Funnel est recréé et le
+# relais changé ; après 3, le relais est encore changé ; après 4, le module
+# s'arrête et Docker le relance.
+# L'adresse a plusieurs points d'entrée : il suffit que l'un réponde. Quand un
+# seul est en panne chez Tailscale, redémarrer n'y changerait rien.
+repond() { # port, chemin
+  for ip in $(getent ahostsv4 "$ADRESSE" | awk '{print $1}' | sort -u); do
+    curl -fsS --max-time 20 -o /dev/null --resolve "$ADRESSE:$1:$ip" \
+      "https://$ADRESSE:$1$2" 2>/dev/null && return 0
+  done
+  return 1
+}
 echecs=0
 sleep 120
 while kill -0 "$MCP_PID" 2>/dev/null; do
-  if curl -fsS --max-time 20 -o /dev/null "https://$ADRESSE/sante" 2>/dev/null; then
+  if repond 443 /sante; then
     [ "$echecs" -gt 0 ] && echo "[claude] $(date -u '+%H:%M') UTC : adresse publique de nouveau joignable."
     echecs=0
   else
@@ -107,6 +151,9 @@ while kill -0 "$MCP_PID" 2>/dev/null; do
     if [ "$echecs" = 2 ]; then
       echo "[claude] Funnel est recréé…"
       ouvrir_funnel
+      changer_relais
+    elif [ "$echecs" = 3 ]; then
+      changer_relais
     elif [ "$echecs" -ge 4 ]; then
       echo "[claude] Redémarrage du module pour rétablir l'adresse publique…"
       exit 1

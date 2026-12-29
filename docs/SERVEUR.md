@@ -257,6 +257,7 @@ dans <https://login.tailscale.com/admin/machines>.
 | Serveur injoignable après un changement de Wi-Fi | Tailscale pas encore connecté, certificat pas obtenu | Attend l'état `Running`, redemande le certificat toutes les 30 s |
 | Serveur injoignable après une coupure de courant | Funnel gardé d'avant mais plus annoncé | `tailscale serve reset` puis Funnel 443 et 8443 **à chaque démarrage** |
 | Adresse publique qui tombe en cours de route | Relais Tailscale | Teste les deux `/api/health` toutes les 3 min : Funnel recréé après 2 échecs, conteneur relancé après 4 (`restart: always`) |
+| Adresse qui accepte la connexion mais ne répond pas (« TLS handshake error … EOF » au journal) | Points d'entrée de Funnel qui ne joignent plus le relais du module (Paris, 29/12/2026) | Après 2 puis 3 échecs, passe à un autre relais (Francfort, Londres, Paris), gardé dans `/data/tailscale/relais` ; effacer ce fichier puis redémarrer pour revenir au choix automatique. Un seul point d'entrée en panne ne compte pas comme un échec |
 
 Côté app : si le serveur est injoignable, le statut affiche « Serveur
 injoignable » et les changements attendent dans la file ; rien n'est perdu.
