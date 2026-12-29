@@ -134,6 +134,11 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   `simulationsOfBuildingProvider` : ne pas trier les scénarios ailleurs.
   Comparaison : `logic/comparison.dart` ; prix maximum et « et si » :
   `domain/finance/analysis.dart` (Dart pur, `test/analyse_test.dart`).
+- **Revente d'une simulation** : prix choisi (`resalePriceCents`, sinon
+  `appreciationPct`) ; en SCI à l'IS, `resaleAtFirstTax` arrête la projection à
+  la première année d'impôt (déficits reportés) : l'année de vente est
+  `RentabilityResult.saleYear`, jamais `holdYears`. L'IS de la plus-value est
+  dans `resaleTaxCents`. Tout total affiché montre son addition (`AppSum`).
 - **Chiffrage des travaux** : un `WorkTask` mesuré = quantité × prix unitaire
   (`measuredCents`), aléas = `WorkProject.contingencyPct`, total =
   `WorkProject.plannedCents`. `travaux/works_catalog.dart` donne des

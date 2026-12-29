@@ -1029,7 +1029,7 @@ Report projectReport(BuildingReportData d) {
     RKpi(
       'TRI',
       r == null ? '—' : _pct(r.irr),
-      caption: sim == null ? '' : 'sur ${_years(sim.inputs.holdYears)}',
+      caption: r == null ? '' : 'sur ${_years(r.saleYear)}',
     ),
   ];
 
@@ -1089,7 +1089,7 @@ RCallout _projectCallout(BuildingReportData d) {
     ' Les loyers attendus de ${_k(i.monthlyRentCents)} par mois donnent un '
     'rendement brut de ${_pct(r.grossYield)} et un cash-flow de '
     '${_k(r.monthlyCashflowAfterTax)} par mois après impôt'
-    '${r.irr == null ? '' : ', pour un TRI de ${_pct(r.irr)} sur ${_years(i.holdYears)}'}.',
+    '${r.irr == null ? '' : ', pour un TRI de ${_pct(r.irr)} sur ${_years(r.saleYear)}'}.',
   );
   return RCallout(s.toString(), tone: _tone(r.monthlyCashflowAfterTax));
 }
@@ -1357,7 +1357,7 @@ List<ReportBlock> _simulationsSection(BuildingReportData d) {
           row('Coût total', (s) => _m(s.inputs.totalCostCents)),
           row('Apport', (s) => _m(s.inputs.downPaymentCents)),
           row('Emprunt', (s) => _m(s.inputs.loanCents)),
-          row('Loyers mensuels HC', (s) => _m(s.inputs.monthlyRentCents)),
+          row('Loyers mensuels', (s) => _m(s.inputs.monthlyRentCents)),
           row('Rendement brut', (s) => _pct(s.result.grossYield)),
           row('Rendement net', (s) => _pct(s.result.netYield)),
           row('Rendement net d’impôt', (s) => _pct(s.result.netNetYield)),
@@ -1401,7 +1401,7 @@ List<ReportBlock> _simulationDetail(Simulation s) {
         caption: 'après impôt',
         tone: _tone(r.monthlyCashflowAfterTax),
       ),
-      RKpi('TRI', _pct(r.irr), caption: 'sur ${_years(i.holdYears)}'),
+      RKpi('TRI', _pct(r.irr), caption: 'sur ${_years(r.saleYear)}'),
       RKpi(
         'Enrichissement net',
         _k(r.netGainCents),
@@ -1411,7 +1411,7 @@ List<ReportBlock> _simulationDetail(Simulation s) {
     ]),
     const RSub('Hypothèses'),
     RFacts([
-      ('Loyers mensuels hors charges', _m(i.monthlyRentCents)),
+      ('Loyers mensuels', _m(i.monthlyRentCents)),
       ('Vacance et impayés', _rate(i.vacancyPct)),
       ('Taxe foncière', '${_m(i.propertyTaxCents)} / an'),
       ('Assurance propriétaire', '${_m(i.insuranceCents)} / an'),
@@ -1431,8 +1431,11 @@ List<ReportBlock> _simulationDetail(Simulation s) {
         ('Tranche marginale d’imposition', _rate(i.marginalTaxPct)),
       ('Revalorisation des loyers', '${_rate(i.rentIndexPct)} / an'),
       ('Revalorisation des charges', '${_rate(i.chargesIndexPct)} / an'),
-      ('Revalorisation du bien', '${_rate(i.appreciationPct)} / an'),
-      ('Durée de détention', _years(i.holdYears)),
+      if (i.resalePriceCents == null)
+        ('Revalorisation du bien', '${_rate(i.appreciationPct)} / an')
+      else
+        ('Prix de revente', _m(i.resalePriceCents!)),
+      ('Durée de détention', _years(r.saleYear)),
       (
         'Emprunt',
         '${_m(i.loanCents)} sur ${_years(i.loanYears)} à ${_rate(i.loanRatePct)}, assurance ${_rate(i.loanInsurancePct)}',
@@ -1479,9 +1482,11 @@ List<ReportBlock> _simulationDetail(Simulation s) {
       ],
     ),
     RPara(
-      'Revente estimée au bout de ${_years(i.holdYears)} : '
+      'Revente estimée au bout de ${_years(r.saleYear)} : '
       '${_m(r.resaleCents)}. Enrichissement net (revente − capital restant '
-      'dû + cash-flows cumulés − apport) : ${_m(r.netGainCents)}.',
+      'dû${i.regime == TaxRegime.sciIs ? ' − impôt sur la plus-value de '
+                '${_m(r.resaleTaxCents)}' : ''} + cash-flows cumulés − '
+      'apport) : ${_m(r.netGainCents)}.',
       muted: true,
     ),
   ];

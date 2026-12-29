@@ -227,6 +227,43 @@ class AmountStack extends StatelessWidget {
   );
 }
 
+/// Addition détaillée : une ligne par montant, puis le total sous un filet.
+class AppSum extends StatelessWidget {
+  const AppSum({super.key, required this.rows, required this.total});
+  final List<(String, String)> rows;
+  final (String, String) total;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget line((String, String) row, TextStyle? style, Color? label) =>
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(row.$1, style: style?.copyWith(color: label)),
+              ),
+              const SizedBox(width: AppSpace.m),
+              AmountText(row.$2, style: style),
+            ],
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.s),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final r in rows)
+            line(r, context.text.bodyMedium, context.colors.muted),
+          const Divider(height: AppSpace.s),
+          line(total, context.text.titleSmall, null),
+        ],
+      ),
+    );
+  }
+}
+
 /// Montant ou nombre dans une colonne : à droite, chiffres tabulaires.
 class AmountText extends StatelessWidget {
   const AmountText(this.value, {super.key, this.style});

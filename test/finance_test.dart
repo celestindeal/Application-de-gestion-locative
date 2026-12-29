@@ -138,8 +138,87 @@ void main() {
       expect(above.firstYear.cashflowBeforeTax, lessThan(0));
     });
 
+    group('SCI à l\'IS : revente', () {
+      final sci = base.copyWith(
+        regime: TaxRegime.sciIs,
+        monthlyRentCents: 100000,
+        resaleAtFirstTax: true,
+        resalePriceCents: 25000000,
+      );
+
+      test('à la première année d\'impôt, déficits reportés', () {
+        final r = RentabilityResult(sci);
+        // Même calcul, posé à part : résultat de chaque année, déficits
+        // cumulés jusqu'à ce qu'ils soient absorbés.
+        final long = RentabilityResult(
+          sci.copyWith(resaleAtFirstTax: false, holdYears: 30),
+        );
+        var carried = 0, first = 0;
+        for (final y in long.years) {
+          carried += y.rents - y.charges - y.interest - y.amortization;
+          if (carried > 0) {
+            first = y.year;
+            break;
+          }
+          expect(y.tax, 0, reason: 'année ${y.year}');
+        }
+        expect(first, greaterThan(1));
+        expect(r.saleYear, first);
+        expect(r.firstTaxYear, first);
+        expect(long.firstTaxYear, first);
+        expect(r.years.last.tax, (carried * 0.15).round());
+      });
+
+      test('plus-value sur la valeur après amortissements', () {
+        final r = RentabilityResult(sci);
+        final amortized = r.years.fold(0, (s, y) => s + y.amortization);
+        final gain = 25000000 - (sci.totalCostCents - amortized);
+        final base = r.years.last.taxableIncome + gain;
+        final tax = base <= 4250000
+            ? base * 0.15
+            : 4250000 * 0.15 + (base - 4250000) * 0.25;
+        expect(r.resaleCents, 25000000);
+        expect(r.resaleTaxCents, closeTo(tax - r.years.last.tax, 1));
+        expect(
+          r.netGainCents,
+          25000000 -
+              r.years.last.remainingLoan -
+              r.resaleTaxCents +
+              r.cumulatedCashflowCents -
+              sci.downPaymentCents,
+        );
+      });
+
+      test('jamais d\'impôt : durée choisie, sans total impossible', () {
+        final r = RentabilityResult(
+          sci.copyWith(
+            monthlyRentCents: 10000,
+            holdYears: 12,
+            resalePriceCents: 15000000,
+          ),
+        );
+        expect(r.neverTaxed, isTrue);
+        expect(r.saleYear, 12);
+        // Le déficit accumulé absorbe d'abord la plus-value.
+        expect(r.resaleTaxCents, 0);
+      });
+
+      test('sans effet dans un autre régime', () {
+        final r = RentabilityResult(
+          sci.copyWith(regime: TaxRegime.reelFoncier),
+        );
+        expect(r.saleYear, 20);
+        expect(r.resaleTaxCents, 0);
+      });
+    });
+
     test('aller-retour JSON des hypothèses', () {
-      final i = base.copyWith(regime: TaxRegime.lmnpReel, notaryFeesCents: 1);
+      final i = base.copyWith(
+        regime: TaxRegime.lmnpReel,
+        notaryFeesCents: 1,
+        resalePriceCents: 2,
+        resaleAtFirstTax: true,
+      );
       expect(RentabilityInputs.fromJson(i.toJson()).toJson(), i.toJson());
       expect(
         RentabilityInputs.fromJson(i.copyWith(clearNotaryFees: true).toJson())

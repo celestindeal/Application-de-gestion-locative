@@ -317,7 +317,7 @@ class _OpportunityFormPageState extends ConsumerState<OpportunityFormPage> {
                   ),
                   MoneyField(
                     controller: _rent,
-                    label: 'Loyers actuels (par mois, HC)',
+                    label: 'Loyers actuels (par mois)',
                   ),
                   if (!_isEdit)
                     AppHint(

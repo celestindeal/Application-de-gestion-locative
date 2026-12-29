@@ -78,6 +78,8 @@ Montants **alignés à droite**, en chiffres tabulaires (`AmountText`,
 
 - `AppListRow` pour une liste (titre, sous-titre, statut, montant), `AppRow`
   pour une ligne sur mesure, `AppDataTable` pour un tableau de chiffres.
+- `AppSum` pour un total et les montants qui le composent : tout ce qui compte
+  dans le total y figure, valeurs estimées comprises.
 - Lignes denses, séparées par un filet, survol visible si on peut cliquer.
 - Colonnes alignées d'une ligne à l'autre (`AppSize.statusColumn`,
   `AppSize.amountColumn`).

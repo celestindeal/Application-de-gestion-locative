@@ -195,7 +195,7 @@ Future<void> openNewSimulation(
                   .firstOrNull ??
               all.firstOrNull)
           ?.inputs ??
-      const RentabilityInputs();
+      const RentabilityInputs(regime: TaxRegime.sciIs);
   final sim = Simulation(
     id: const Uuid().v4(),
     name: o == null && building == null
@@ -222,6 +222,8 @@ Future<void> openNewSimulation(
       appreciationPct: model.appreciationPct,
       holdYears: model.holdYears,
       landSharePct: model.landSharePct,
+      // En SCI à l'IS : revendre quand l'impôt commence.
+      resaleAtFirstTax: true,
       priceCents:
           o?.offerPriceCents ??
           o?.askingPriceCents ??

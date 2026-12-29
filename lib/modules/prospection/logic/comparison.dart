@@ -149,6 +149,11 @@ List<CompareRow> _simulationRows(List<Simulation?> sims) {
       (r) => moneyShort(r.netGainCents),
       higher: true,
     ),
+    row(
+      'Revente',
+      (r) => null,
+      (r) => '${moneyShort(r.resaleCents)}, année ${r.saleYear}',
+    ),
     row('Apport', (r) => null, (r) => moneyShort(r.inputs.downPaymentCents)),
     row(
       'Prêt',

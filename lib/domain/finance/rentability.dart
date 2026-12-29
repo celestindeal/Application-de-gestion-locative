@@ -52,6 +52,8 @@ class RentabilityInputs {
     this.appreciationPct = 1,
     this.holdYears = 20,
     this.landSharePct = 15,
+    this.resalePriceCents,
+    this.resaleAtFirstTax = false,
   });
 
   final int priceCents;
@@ -71,7 +73,8 @@ class RentabilityInputs {
   final int loanYears;
   final double loanInsurancePct;
 
-  /// Loyers mensuels hors charges, tous lots confondus.
+  /// Loyers encaissés par mois, tous lots confondus ; les dépenses du
+  /// propriétaire sont dans les charges annuelles.
   final int monthlyRentCents;
 
   /// Vacance locative et impayés, en % des loyers.
@@ -96,7 +99,7 @@ class RentabilityInputs {
   final double rentIndexPct;
   final double chargesIndexPct;
 
-  /// Revalorisation annuelle du bien (revente).
+  /// Revalorisation annuelle du bien, si [resalePriceCents] n'est pas donné.
   final double appreciationPct;
 
   /// Durée de détention pour la projection et le TRI.
@@ -104,6 +107,15 @@ class RentabilityInputs {
 
   /// Part du terrain (non amortissable), en % du prix.
   final double landSharePct;
+
+  /// Prix de revente choisi ; null = prix d'achat revalorisé chaque année.
+  final int? resalePriceCents;
+
+  /// Revente à la fin de la première année où la société paie de l'impôt
+  /// (SCI à l'IS seulement), au lieu de [holdYears].
+  final bool resaleAtFirstTax;
+
+  bool get sellsAtFirstTax => resaleAtFirstTax && regime == TaxRegime.sciIs;
 
   /// Prélèvements sociaux des revenus fonciers (location nue).
   static const socialTaxPct = 17.2;
@@ -160,6 +172,8 @@ class RentabilityInputs {
     double? appreciationPct,
     int? holdYears,
     double? landSharePct,
+    int? resalePriceCents,
+    bool? resaleAtFirstTax,
   }) => RentabilityInputs(
     priceCents: priceCents ?? this.priceCents,
     notaryFeesCents: clearNotaryFees
@@ -188,6 +202,8 @@ class RentabilityInputs {
     appreciationPct: appreciationPct ?? this.appreciationPct,
     holdYears: holdYears ?? this.holdYears,
     landSharePct: landSharePct ?? this.landSharePct,
+    resalePriceCents: resalePriceCents ?? this.resalePriceCents,
+    resaleAtFirstTax: resaleAtFirstTax ?? this.resaleAtFirstTax,
   );
 
   Map<String, Object?> toJson() => {
@@ -216,6 +232,8 @@ class RentabilityInputs {
     'appreciationPct': appreciationPct,
     'holdYears': holdYears,
     'landSharePct': landSharePct,
+    'resalePriceCents': resalePriceCents,
+    'resaleAtFirstTax': resaleAtFirstTax,
   };
 
   factory RentabilityInputs.fromJson(Map<String, Object?>? j) {
@@ -248,6 +266,8 @@ class RentabilityInputs {
       appreciationPct: f('appreciationPct', 1),
       holdYears: i('holdYears', 20),
       landSharePct: f('landSharePct', 15),
+      resalePriceCents: (j['resalePriceCents'] as num?)?.toInt(),
+      resaleAtFirstTax: j['resaleAtFirstTax'] as bool? ?? false,
     );
   }
 }
@@ -296,17 +316,42 @@ class RentabilityResult {
   final RentabilityInputs inputs;
   late final List<ProjectionYear> years;
 
-  /// Prix de revente estimé en fin de détention.
+  /// Prix de revente, choisi ou estimé.
   late final int resaleCents;
 
-  /// Enrichissement net en fin de détention : revente − capital restant dû
-  /// + cash-flows cumulés − apport.
+  /// Impôt sur les sociétés dû à cause de la revente (SCI à l'IS) : la
+  /// plus-value se calcule sur la valeur après amortissements. Toujours nul
+  /// dans les autres régimes, où elle n'est pas estimée.
+  late final int resaleTaxCents;
+
+  /// Première année où un impôt est dû ; null si aucune avant la revente.
+  late final int? firstTaxYear;
+
+  /// Enrichissement net à la revente : [saleNetCents] + cash-flows cumulés
+  /// − apport.
   late final int netGainCents;
 
   /// Taux de rendement interne sur l'apport (null si non calculable).
   late final double? irr;
 
   RentabilityInputs get i => inputs;
+
+  /// Année de la revente (à la fin de celle-ci).
+  int get saleYear => years.length;
+
+  /// La revente à la première année d'impôt est demandée, mais aucun impôt
+  /// n'est dû sur [_horizon] ans : la durée de détention s'applique.
+  bool get neverTaxed => i.sellsAtFirstTax && firstTaxYear == null;
+
+  /// Ce que rapporte la vente, prêt soldé et impôt payé.
+  int get saleNetCents =>
+      resaleCents - years.last.remainingLoan - resaleTaxCents;
+
+  int get cumulatedCashflowCents =>
+      years.fold(0, (s, y) => s + y.cashflowAfterTax);
+
+  /// Recherche de la première année d'impôt : au-delà, on renonce.
+  static const _horizon = 40;
 
   int get annualRentCents => i.monthlyRentCents * 12;
 
@@ -351,7 +396,9 @@ class RentabilityResult {
   }
 
   static int _firstYearCashflow(RentabilityInputs i) =>
-      RentabilityResult(i).firstYear.cashflowBeforeTax;
+      RentabilityResult(i.copyWith(holdYears: 1, resaleAtFirstTax: false))
+          .firstYear
+          .cashflowBeforeTax;
 
   int _annualCharges(int year, int rents) {
     final idx = math.pow(1 + i.chargesIndexPct / 100, year - 1);
@@ -380,7 +427,23 @@ class RentabilityResult {
     return a.round();
   }
 
-  int _tax(int rents, int charges, int interest, int insurance, int amort) {
+  /// Impôt sur les sociétés d'une base : 15 % jusqu'à 42 500 €, puis 25 %.
+  static int _corporateTax(int base) {
+    if (base <= 0) return 0;
+    const threshold = 4250000;
+    final low = math.min(base, threshold);
+    return (low * 0.15 + (base - low) * 0.25).round();
+  }
+
+  /// [deficit] : déficits des années précédentes, déduits à l'IS seulement.
+  int _tax(
+    int rents,
+    int charges,
+    int interest,
+    int insurance,
+    int amort,
+    int deficit,
+  ) {
     final irRate = (i.marginalTaxPct + RentabilityInputs.socialTaxPct) / 100;
     final furnishedRate =
         (i.marginalTaxPct + RentabilityInputs.furnishedSocialTaxPct) / 100;
@@ -396,16 +459,21 @@ class RentabilityResult {
         final base = rents - charges - interest - insurance - amort;
         return base <= 0 ? 0 : (base * furnishedRate).round();
       case TaxRegime.sciIs:
-        final base = rents - charges - interest - insurance - amort;
-        if (base <= 0) return 0;
-        const threshold = 4250000; // 42 500 € à 15 %
-        final low = math.min(base, threshold);
-        return (low * 0.15 + (base - low) * 0.25).round();
+        return _corporateTax(
+          rents - charges - interest - insurance - amort - deficit,
+        );
     }
   }
 
   /// Valeur de l'impôt dans un tableau « avant/après » : base imposable.
-  int _taxable(int rents, int charges, int interest, int insurance, int amort) {
+  int _taxable(
+    int rents,
+    int charges,
+    int interest,
+    int insurance,
+    int amort,
+    int deficit,
+  ) {
     switch (i.regime) {
       case TaxRegime.microFoncier:
         return (rents * 0.7).round();
@@ -414,16 +482,24 @@ class RentabilityResult {
       case TaxRegime.reelFoncier:
         return rents - charges - interest - insurance;
       case TaxRegime.lmnpReel:
-      case TaxRegime.sciIs:
         return math.max(0, rents - charges - interest - insurance - amort);
+      case TaxRegime.sciIs:
+        return math.max(
+          0,
+          rents - charges - interest - insurance - amort - deficit,
+        );
     }
   }
 
   void _compute() {
     final rows = i.loan.schedule();
-    final n = math.max(1, i.holdYears);
+    final hold = math.max(1, i.holdYears);
     final list = <ProjectionYear>[];
-    for (var y = 1; y <= n; y++) {
+    // Résultat fiscal de chaque année, déficits antérieurs déduits : négatif,
+    // il se reporte sur la suivante.
+    final bases = <int>[];
+    int? firstTax;
+    for (var y = 1; y <= (i.sellsAtFirstTax ? _horizon : hold); y++) {
       final rentIdx = math.pow(1 + i.rentIndexPct / 100, y - 1);
       final rents = (annualRentCents * rentIdx * (1 - i.vacancyPct / 100))
           .round();
@@ -439,7 +515,17 @@ class RentabilityResult {
           ? i.loanCents
           : (y * 12 >= rows.length ? 0 : rows[paid - 1].remainingCents);
       final amort = _amortization(y);
-      final tax = _tax(rents, charges, interest, insurance, amort);
+      final deficit = bases.isEmpty ? 0 : math.max(0, -bases.last);
+      bases.add(rents - charges - interest - insurance - amort - deficit);
+      final tax = _tax(rents, charges, interest, insurance, amort, deficit);
+      final taxable = _taxable(
+        rents,
+        charges,
+        interest,
+        insurance,
+        amort,
+        deficit,
+      );
       final before = rents - charges - payments;
       list.add(
         ProjectionYear(
@@ -449,26 +535,46 @@ class RentabilityResult {
           interest: interest,
           loanPayments: payments,
           amortization: amort,
-          taxableIncome: _taxable(rents, charges, interest, insurance, amort),
+          taxableIncome: taxable,
           tax: tax,
           cashflowBeforeTax: before,
           cashflowAfterTax: before - tax,
           remainingLoan: rows.isEmpty ? 0 : remaining,
         ),
       );
+      if (tax > 0) firstTax ??= y;
+      if (i.sellsAtFirstTax && firstTax != null) break;
+    }
+    // Jamais d'impôt : on s'en tient à la durée de détention.
+    if (firstTax == null && list.length > hold) {
+      list.removeRange(hold, list.length);
     }
     years = list;
-    resaleCents = (i.priceCents * math.pow(1 + i.appreciationPct / 100, n))
-        .round();
-    final cumulated = list.fold(0, (s, y) => s + y.cashflowAfterTax);
-    netGainCents =
-        resaleCents - list.last.remainingLoan + cumulated - i.downPaymentCents;
+    firstTaxYear = firstTax;
+    final n = list.length;
+    resaleCents =
+        i.resalePriceCents ??
+        (i.priceCents * math.pow(1 + i.appreciationPct / 100, n)).round();
+    if (i.regime == TaxRegime.sciIs) {
+      final bookValue =
+          i.priceCents +
+          i.effectiveNotaryFeesCents +
+          i.agencyFeesCents +
+          i.worksCents +
+          i.furnitureCents -
+          list.fold<int>(0, (s, y) => s + y.amortization);
+      final base = bases[n - 1];
+      resaleTaxCents =
+          _corporateTax(base + resaleCents - bookValue) - _corporateTax(base);
+    } else {
+      resaleTaxCents = 0;
+    }
+    netGainCents = saleNetCents + cumulatedCashflowCents - i.downPaymentCents;
     final flows = <double>[
       -i.downPaymentCents.toDouble(),
       for (final y in list) y.cashflowAfterTax.toDouble(),
     ];
-    flows[flows.length - 1] += (resaleCents - list.last.remainingLoan)
-        .toDouble();
+    flows[flows.length - 1] += saleNetCents;
     irr = i.downPaymentCents <= 0 ? null : internalRateOfReturn(flows);
   }
 }

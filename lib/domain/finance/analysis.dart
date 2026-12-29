@@ -14,8 +14,15 @@ int? maxPriceWhere(
 ) {
   if (i.priceCents <= 0) return null;
   const step = 10000;
-  bool fits(int steps) =>
-      ok(RentabilityResult(i.copyWith(priceCents: steps * step, holdYears: 1)));
+  bool fits(int steps) => ok(
+    RentabilityResult(
+      i.copyWith(
+        priceCents: steps * step,
+        holdYears: 1,
+        resaleAtFirstTax: false,
+      ),
+    ),
+  );
   if (!fits(1)) return null;
   var lo = 1, hi = i.priceCents * 3 ~/ step + 1;
   while (hi - lo > 1) {

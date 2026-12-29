@@ -12,7 +12,7 @@ class RentLine {
   /// Surface en m², pour le loyer au m².
   final double? surface;
 
-  /// Loyer mensuel hors charges.
+  /// Loyer mensuel encaissé.
   final int rentCents;
 
   Map<String, Object?> toJson() => {

@@ -100,6 +100,8 @@ INPUT_FIELDS: dict[str, tuple[str, bool]] = {
     "valorisation_pct": ("appreciationPct", False),
     "duree_detention_ans": ("holdYears", False),
     "part_terrain_pct": ("landSharePct", False),
+    "prix_revente": ("resalePriceCents", True),
+    "revente_premier_impot": ("resaleAtFirstTax", False),
 }
 
 # Repris du dernier scénario, comme dans l'app : des pistes comparées le sont
@@ -770,6 +772,8 @@ class Prospection:
             inputs |= {k: v for k, v in latest[0]["inputs"].items() if k in _SHARED_INPUTS}
         if lead.get("askingPriceCents"):
             inputs["priceCents"] = lead["askingPriceCents"]
+        # Comme dans l'app : en SCI à l'IS, revendre quand l'impôt commence.
+        inputs["resaleAtFirstTax"] = True
         inputs |= given
         if not inputs["priceCents"]:
             raise StoreError("Donner le prix : la piste n'a pas de prix affiché.")

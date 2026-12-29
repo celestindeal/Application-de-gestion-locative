@@ -230,6 +230,7 @@ def test_scenarios(tools, pb):
     # Le suivant part à conditions de prêt égales, pas du même loyer.
     tools.save_scenario(lead_id, "B", {"prix": 80000})
     b = next(s for s in pb.of("simulation") if s["name"] == "B")
+    assert b["inputs"]["resaleAtFirstTax"] is True and b["inputs"]["resalePriceCents"] is None
     assert b["inputs"]["loanRatePct"] == 3.1 and b["inputs"]["monthlyRentCents"] == 0
 
     sim = pb.records[remote_id("simulation", out["scenario_id"])]["data"]

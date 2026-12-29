@@ -311,7 +311,9 @@
         "chargesIndexPct": 2.0,
         "appreciationPct": 1.0,
         "holdYears": 20,
-        "landSharePct": 15.0
+        "landSharePct": 15.0,
+        "resalePriceCents": null,
+        "resaleAtFirstTax": true
       },
       "notes": "",
       "rentLines": [

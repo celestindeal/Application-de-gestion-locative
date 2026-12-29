@@ -201,11 +201,11 @@ class Hypotheses(_Input):
     taux_pret_pct: Percent | None = None
     duree_pret_ans: Annotated[int, Field(ge=1, le=40)] | None = None
     assurance_pret_pct: Percent | None = None
-    loyer_mensuel: Euros | None = Field(None, description="Total mensuel hors charges, tous lots.")
+    loyer_mensuel: Euros | None = Field(None, description="Total encaissé par mois, tous lots.")
     vacance_pct: Percent | None = None
     taxe_fonciere: Euros | None = Field(None, description="Par an.")
     assurance_annuelle: Euros | None = Field(None, description="Assurance du propriétaire, par an.")
-    charges_copro: Euros | None = Field(None, description="Non récupérables, par an.")
+    charges_copro: Euros | None = Field(None, description="À la charge du propriétaire, par an.")
     gestion_pct: Percent | None = None
     entretien_annuel: Euros | None = None
     autres_charges: Euros | None = Field(None, description="Par an.")
@@ -218,6 +218,16 @@ class Hypotheses(_Input):
     valorisation_pct: Annotated[float, Field(ge=-20, le=20)] | None = None
     duree_detention_ans: Annotated[int, Field(ge=1, le=50)] | None = None
     part_terrain_pct: Percent | None = None
+    prix_revente: Euros | None = Field(
+        None, description="Prix de revente choisi. Sans lui : prix d'achat revalorisé de valorisation_pct par an."
+    )
+    revente_premier_impot: bool | None = Field(
+        None,
+        description=(
+            "SCI à l'IS seulement. true (défaut) : revente la première année où la société paie de l'impôt ; "
+            "false : après duree_detention_ans."
+        ),
+    )
 
 
 class LoyerLogement(_Input):

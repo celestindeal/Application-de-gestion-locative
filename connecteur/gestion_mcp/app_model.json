@@ -289,7 +289,9 @@
         "chargesIndexPct": 2.0,
         "appreciationPct": 1.0,
         "holdYears": 20,
-        "landSharePct": 15.0
+        "landSharePct": 15.0,
+        "resalePriceCents": null,
+        "resaleAtFirstTax": false
       },
       "notes": "",
       "rentLines": [],
@@ -2082,6 +2084,15 @@
           "landSharePct": {
             "type": "nombre",
             "defaut": 15.0
+          },
+          "resalePriceCents": {
+            "type": "montant",
+            "vide": true,
+            "defaut": null
+          },
+          "resaleAtFirstTax": {
+            "type": "booleen",
+            "defaut": false
           }
         }
       },

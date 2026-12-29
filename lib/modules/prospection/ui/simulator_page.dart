@@ -66,12 +66,12 @@ const _sections = <(String, List<_F>)>[
   (
     'Loyers',
     [
-      _F('monthlyRentCents', 'Loyers mensuels HC (total)', _Kind.money),
+      _F('monthlyRentCents', 'Loyers par mois (total)', _Kind.money),
       _F('vacancyPct', 'Vacance et impayés (%)', _Kind.pct),
     ],
   ),
   (
-    'Charges annuelles non récupérables',
+    'Charges annuelles à votre charge',
     [
       _F('propertyTaxCents', 'Taxe foncière', _Kind.money),
       _F('insuranceCents', 'Assurance PNO', _Kind.money),
@@ -82,14 +82,19 @@ const _sections = <(String, List<_F>)>[
     ],
   ),
   (
-    'Fiscalité et projection',
+    'Fiscalité et évolution',
     [
       _F('marginalTaxPct', 'Tranche marginale (%)', _Kind.pct),
-      _F('holdYears', 'Durée de détention (ans)', _Kind.int),
+      _F('landSharePct', 'Part du terrain (%)', _Kind.pct),
       _F('rentIndexPct', 'Hausse des loyers (%/an)', _Kind.pct),
       _F('chargesIndexPct', 'Hausse des charges (%/an)', _Kind.pct),
-      _F('appreciationPct', 'Revalorisation du bien (%/an)', _Kind.pct),
-      _F('landSharePct', 'Part du terrain (%)', _Kind.pct),
+    ],
+  ),
+  (
+    'Revente',
+    [
+      _F('resalePriceCents', 'Prix de revente', _Kind.money),
+      _F('holdYears', 'Après combien d’années', _Kind.int),
     ],
   ),
 ];
@@ -100,6 +105,7 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
   Simulation? _sim;
   RentabilityInputs _inputs = const RentabilityInputs();
   TaxRegime _regime = TaxRegime.reelFoncier;
+  bool _atFirstTax = false;
   List<RentLine> _rentLines = const [];
 
   /// Chantiers dont le chiffrage a donné le montant des travaux.
@@ -125,6 +131,7 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
       _name.text = sim.name;
       _inputs = sim.inputs;
       _regime = sim.inputs.regime;
+      _atFirstTax = sim.inputs.resaleAtFirstTax;
       _rentLines = sim.rentLines;
       _workProjectIds = sim.workProjectIds;
       final json = sim.inputs.toJson();
@@ -157,7 +164,12 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
 
   /// Relit tous les champs et recalcule.
   void _recompute() {
-    final json = <String, Object?>{'regime': _regime.name};
+    // Une hypothèse sans champ à l'écran garde sa valeur.
+    final json = <String, Object?>{
+      ..._inputs.toJson(),
+      'regime': _regime.name,
+      'resaleAtFirstTax': _atFirstTax,
+    };
     for (final (_, fields) in _sections) {
       for (final f in fields) {
         final text = _c[f.key]!.text;
@@ -224,10 +236,64 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
     );
   }
 
+  /// Champs utiles au régime et au moment de revente choisis.
+  bool _shown(_F f) => switch (f.key) {
+    'marginalTaxPct' => _regime != TaxRegime.sciIs,
+    'landSharePct' => _regime.amortizes,
+    'holdYears' => !_inputs.sellsAtFirstTax || _result.neverTaxed,
+    _ => true,
+  };
+
+  /// Tout ce qui entre dans le coût total, pour le retrouver en additionnant.
+  Widget _costDetail() {
+    final i = _inputs;
+    return AppSum(
+      rows: [
+        ('Prix net vendeur', Money.format(i.priceCents)),
+        (
+          i.notaryFeesCents == null
+              ? 'Frais de notaire (8 % estimés)'
+              : 'Frais de notaire',
+          Money.format(i.effectiveNotaryFeesCents),
+        ),
+        for (final (label, cents) in [
+          ('Frais d’agence', i.agencyFeesCents),
+          ('Travaux', i.worksCents),
+          ('Mobilier', i.furnitureCents),
+          ('Frais bancaires', i.bankFeesCents),
+        ])
+          if (cents != 0) (label, Money.format(cents)),
+      ],
+      total: ('Coût total du projet', Money.format(i.totalCostCents)),
+    );
+  }
+
+  Widget _loanDetail() {
+    final i = _inputs;
+    final rest = i.totalCostCents - i.downPaymentCents;
+    return AppSum(
+      rows: [
+        ('Coût total du projet', Money.format(i.totalCostCents)),
+        ('Apport', _minus(i.downPaymentCents)),
+      ],
+      total: (
+        rest < 0 ? 'Apport en trop' : 'Reste à emprunter',
+        Money.format(rest.abs()),
+      ),
+    );
+  }
+
+  List<Widget> _fieldRows(List<_F> fields) => [
+    for (var k = 0; k < fields.length; k += 2)
+      FieldRow(children: [for (final f in fields.skip(k).take(2)) _field(f)]),
+  ];
+
   Widget _field(_F f) => AppTextField(
     controller: _c[f.key]!,
     label: f.label,
-    hint: f.hint,
+    hint: f.key == 'resalePriceCents'
+        ? 'Vide = achat ${Pct.toInput(_inputs.appreciationPct)} %/an'
+        : f.hint,
     suffixText: f.kind == _Kind.money ? '€' : null,
     keyboardType: const TextInputType.numberWithOptions(decimal: true),
     inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,. ]'))],
@@ -326,7 +392,7 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
     final total = _rentLines.fold<int>(0, (s, l) => s + l.rentCents);
     return AppNotice(
       _rentLines.isEmpty
-          ? 'Total saisi directement.'
+          ? 'Ce que vous encaissez, tous logements confondus.'
           : total == _inputs.monthlyRentCents
           ? 'Total de ${_rentLines.length} '
                 'logement${_rentLines.length > 1 ? 's' : ''}.'
@@ -383,19 +449,30 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
               _recompute();
             },
           ),
-        for (var k = 0; k < fields.length; k += 2)
-          FieldRow(
-            children: [
-              _field(fields[k]),
-              if (k + 1 < fields.length) _field(fields[k + 1]),
-            ],
+        if (title == 'Revente' && _regime == TaxRegime.sciIs)
+          AppDropdown<bool>(
+            label: 'Moment de la revente',
+            value: _atFirstTax,
+            items: const {
+              true: 'La première année d’impôt',
+              false: 'Après une durée choisie',
+            },
+            onChanged: (v) {
+              _atFirstTax = v ?? _atFirstTax;
+              _recompute();
+            },
           ),
+        ..._fieldRows(fields.where(_shown).toList()),
         if (title == 'Achat' && _sim!.buildingId != null)
           _worksSource(_sim!.buildingId!),
+        if (title == 'Achat') _costDetail(),
+        if (title == 'Financement') _loanDetail(),
         if (title == 'Loyers') _rentDetail(),
       ],
     ],
   );
+
+  RentabilityResult get _result => RentabilityResult(_inputs);
 
   @override
   Widget build(BuildContext context) {
@@ -412,7 +489,7 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
         ),
       );
     }
-    final result = RentabilityResult(_inputs);
+    final result = _result;
     final opp = _sim!.opportunityId == null
         ? null
         : ref.watch(opportunityProvider(_sim!.opportunityId!));
@@ -477,6 +554,10 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
   }
 }
 
+/// Montant retiré d'une addition. `0 - x`, car `-x` donne « -0,00 € » sur le
+/// web quand il est nul.
+String _minus(int cents) => Money.format(0 - cents);
+
 /// Résultats d'une simulation : chiffres clés et projection annuelle.
 class SimulationResultView extends StatelessWidget {
   const SimulationResultView({super.key, required this.result});
@@ -513,18 +594,20 @@ class SimulationResultView extends StatelessWidget {
             Pct.ratio(r.irr),
             caption: r.irr == null && i.downPaymentCents == 0
                 ? 'Sans apport : non calculable'
-                : 'Sur ${i.holdYears} ans, revente incluse',
+                : 'Revente fin de l’année ${r.saleYear} incluse',
           ),
           Metric(
             'Enrichissement',
             moneyShort(r.netGainCents),
             tone: alert(r.netGainCents),
-            caption: 'Revente estimée ${moneyShort(r.resaleCents)}',
+            caption: 'Revente à ${moneyShort(r.resaleCents)}',
           ),
           Metric(
             'Coût total',
             moneyShort(i.totalCostCents),
-            caption: 'Emprunt ${moneyShort(i.loanCents)}',
+            caption:
+                'Apport ${moneyShort(i.downPaymentCents)} · emprunt '
+                '${moneyShort(i.loanCents)}',
           ),
           Metric(
             'Mensualité',
@@ -532,11 +615,21 @@ class SimulationResultView extends StatelessWidget {
             caption:
                 '${i.loanYears} ans · coût du crédit ${moneyShort(i.loan.totalCostCents)}',
           ),
-          Metric(
-            'Impôt année 1',
-            Money.format(r.firstYear.tax),
-            caption: i.regime.label,
-          ),
+          if (i.regime == TaxRegime.sciIs)
+            Metric(
+              'Premier impôt',
+              r.firstTaxYear == null ? 'Aucun' : 'Année ${r.firstTaxYear}',
+              caption: r.firstTaxYear == null
+                  ? 'Jusqu’à la revente · ${i.regime.label}'
+                  : '${Money.format(r.years[r.firstTaxYear! - 1].tax)} · '
+                        '${i.regime.label}',
+            )
+          else
+            Metric(
+              'Impôt année 1',
+              Money.format(r.firstYear.tax),
+              caption: i.regime.label,
+            ),
           Metric(
             'Prix maximum',
             maxPrice == null ? '—' : moneyShort(maxPrice),
@@ -546,6 +639,60 @@ class SimulationResultView extends StatelessWidget {
                       '${moneyShort(beforeTax)}',
           ),
         ]),
+        AppSection(
+          title: 'Revente à la fin de l’année ${r.saleYear}',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (r.neverTaxed)
+                AppHint(
+                  'Aucun impôt à payer avant longtemps : la revente est '
+                  'simulée après la durée choisie (${r.saleYear} ans).',
+                )
+              else if (i.sellsAtFirstTax)
+                const AppHint(
+                  'Première année où la SCI paie de l’impôt sur ses loyers.',
+                ),
+              AppSum(
+                rows: [
+                  (
+                    i.resalePriceCents == null
+                        ? 'Prix de revente estimé (achat '
+                              '${Pct.toInput(i.appreciationPct)} %/an)'
+                        : 'Prix de revente',
+                    Money.format(r.resaleCents),
+                  ),
+                  (
+                    'Capital restant dû à la banque',
+                    _minus(r.years.last.remainingLoan),
+                  ),
+                  if (i.regime == TaxRegime.sciIs)
+                    ('Impôt sur la plus-value (IS)', _minus(r.resaleTaxCents)),
+                ],
+                total: ('Reste après la vente', Money.format(r.saleNetCents)),
+              ),
+              AppSum(
+                rows: [
+                  (
+                    'Cash-flows cumulés',
+                    Money.format(r.cumulatedCashflowCents),
+                  ),
+                  ('Apport', _minus(i.downPaymentCents)),
+                ],
+                total: ('Enrichissement', Money.format(r.netGainCents)),
+              ),
+              AppHint(
+                i.regime == TaxRegime.sciIs
+                    ? 'La plus-value est calculée sur la valeur du bien après '
+                          'amortissements. Hors frais de vente, indemnités de '
+                          'remboursement anticipé et impôt des associés s’ils '
+                          'se versent l’argent.'
+                    : 'Hors impôt sur la plus-value, frais de vente et '
+                          'indemnités de remboursement anticipé.',
+              ),
+            ],
+          ),
+        ),
         AppSection(
           title: 'Projection annuelle',
           child: Column(
@@ -583,7 +730,8 @@ class SimulationResultView extends StatelessWidget {
               ),
               const SizedBox(height: AppSpace.m),
               const AppHint(
-                'Estimation simplifiée : fiscalité sans report de déficit, '
+                'Estimation simplifiée : déficits reportés d’une année sur '
+                'l’autre en SCI à l’IS seulement, '
                 'prélèvements sociaux 17,2 % en location nue et 18,6 % en '
                 'meublé, IS 15 % jusqu\'à 42 500 € puis '
                 '25 %, amortissements bâti 30 ans, travaux 15 ans, mobilier '

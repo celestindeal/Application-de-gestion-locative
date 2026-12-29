@@ -85,7 +85,7 @@ class _RentLinesDialogState extends State<_RentLinesDialog> {
           children: [
             const AppHint(
               'Les logements tels que vous les loueriez dans ce scénario, '
-              'loyers mensuels hors charges.',
+              'loyers par mois.',
             ),
             for (final (i, l) in _lines.indexed)
               Row(
@@ -157,6 +157,6 @@ class _RentLinesDialogState extends State<_RentLinesDialog> {
 
   /// Libellé du loyer, avec son prix au m² dès qu'il est calculable.
   static String _perSqm(RentLine l) => l.rentCents == 0 || (l.surface ?? 0) <= 0
-      ? 'Loyer HC'
-      : 'Loyer HC (${Money.format((l.rentCents / l.surface!).round())}/m²)';
+      ? 'Loyer'
+      : 'Loyer (${Money.format((l.rentCents / l.surface!).round())}/m²)';
 }

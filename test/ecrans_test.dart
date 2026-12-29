@@ -62,6 +62,7 @@ const _routes = [
   '/prospection/recherches/recherche',
   '/prospection/simulations/simulation',
   '/prospection/simulations/simulation-meuble',
+  '/prospection/simulations/simulation-halles',
   '/location',
   '/location?onglet=locataires',
   '/location?onglet=quittances',
