@@ -112,6 +112,14 @@ List<CompareRow> _simulationRows(List<Simulation?> sims) {
     row('Prix étudié', (r) => null, (r) => moneyShort(r.inputs.priceCents)),
     row('Travaux', (r) => null, (r) => moneyShort(r.inputs.worksCents)),
     row(
+      'Chantier',
+      (r) => null,
+      (r) => r.inputs.hasConstruction
+          ? '${r.inputs.constructionMonths} mois, différé '
+                '${r.inputs.loanDeferral.label.toLowerCase()}'
+          : 'Aucun',
+    ),
+    row(
       'Coût total',
       (r) => r.inputs.totalCostCents,
       (r) => moneyShort(r.inputs.totalCostCents),
@@ -152,7 +160,10 @@ List<CompareRow> _simulationRows(List<Simulation?> sims) {
     row(
       'Revente',
       (r) => null,
-      (r) => '${moneyShort(r.resaleCents)}, année ${r.saleYear}',
+      (r) =>
+          '${moneyShort(r.resaleCents)}, année ${r.saleYear}'
+          '${r.inputs.hasConstruction ? ' de location '
+                    '(${durationText(r.monthsToSale)} après l’achat)' : ''}',
     ),
     row('Apport', (r) => null, (r) => moneyShort(r.inputs.downPaymentCents)),
     row(
@@ -160,6 +171,16 @@ List<CompareRow> _simulationRows(List<Simulation?> sims) {
       (r) => null,
       (r) =>
           '${r.inputs.loanYears} ans à ${Pct.toInput(r.inputs.loanRatePct)} %',
+    ),
+    row(
+      'Capital à rembourser',
+      (r) => null,
+      (r) => moneyShort(r.inputs.repaidCapitalCents),
+    ),
+    row(
+      'Mensualité',
+      (r) => null,
+      (r) => moneyShort(r.inputs.loan.monthlyTotalCents),
     ),
     row('Régime', (r) => null, (r) => r.inputs.regime.label),
   ];

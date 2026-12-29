@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gestion_locative/core/format.dart';
 import 'package:gestion_locative/domain/finance/analysis.dart';
 import 'package:gestion_locative/domain/finance/rentability.dart';
 import 'package:gestion_locative/modules/prospection/logic/comparison.dart';
@@ -69,6 +70,39 @@ void main() {
       whatIfs(_base.copyWith(worksCents: 0)).map((c) => c.label),
       isNot(contains('Travaux 20 % plus chers')),
     );
+  });
+
+  test('« et si » : chantier 6 mois plus long, seulement s’il y en a un', () {
+    WhatIf? longer(RentabilityInputs i) =>
+        whatIfs(i)
+            .where((c) => c.label == 'Chantier 6 mois plus long')
+            .firstOrNull;
+    expect(longer(_base), isNull);
+    final i = _base.copyWith(constructionMonths: 12);
+    final c = longer(i)!.result;
+    expect(c.inputs.constructionMonths, 18);
+    expect(
+      c.monthlyCashflowAfterTax,
+      lessThan(RentabilityResult(i).monthlyCashflowAfterTax),
+    );
+  });
+
+  test('comparaison : chantier, capital et mensualité réelle', () {
+    final site = _base.copyWith(constructionMonths: 18);
+    final rows = {
+      for (final r in compareScenarios([
+        Simulation(id: 'a', name: 'a', inputs: _base),
+        Simulation(id: 'b', name: 'b', inputs: site),
+      ]))
+        r.label: r.values,
+    };
+    expect(rows['Chantier'], ['Aucun', '18 mois, différé total']);
+    expect(rows['Capital à rembourser'], [
+      moneyShort(_base.loanCents),
+      moneyShort(site.repaidCapitalCents),
+    ]);
+    expect(rows['Mensualité']!.last, moneyShort(site.loan.monthlyTotalCents));
+    expect(rows['Revente']!.last, contains('21 ans et 6 mois après l’achat'));
   });
 
   test('meilleur d’une comparaison : égalités et valeurs manquantes', () {

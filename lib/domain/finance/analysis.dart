@@ -40,6 +40,33 @@ int? maxPriceForCashflow(RentabilityInputs i, int cents) =>
 int? maxPriceForYield(RentabilityInputs i, double pct) =>
     maxPriceWhere(i, (r) => r.grossYield * 100 >= pct);
 
+/// Prix maximal pour emprunter au plus le prêt maximum accordé, s'il est
+/// renseigné.
+int? maxPriceForLoan(RentabilityInputs i) => i.maxLoanCents == null
+    ? null
+    : maxPriceWhere(i, (r) => r.inputs.loanShortfallCents == 0);
+
+/// Un prix maximum ; [byLoan] : c'est le prêt maximum qui bloque, avant
+/// l'objectif. [cents] est null si aucun prix ne convient.
+typedef MaxPrice = ({int? cents, bool byLoan});
+
+/// Le plus bas entre [goal], prix maximal d'un objectif, et ce que permet le
+/// prêt maximum.
+MaxPrice withinMaxLoan(RentabilityInputs i, int? goal) {
+  if (goal == null || i.maxLoanCents == null) {
+    return (cents: goal, byLoan: false);
+  }
+  final loan = maxPriceForLoan(i);
+  return loan == null || loan < goal
+      ? (cents: loan, byLoan: true)
+      : (cents: goal, byLoan: false);
+}
+
+/// Prix à ne pas dépasser : cash-flow après impôt à l'équilibre, dans la
+/// limite du prêt maximum.
+MaxPrice maxPrice(RentabilityInputs i) =>
+    withinMaxLoan(i, maxPriceForCashflow(i, 0));
+
 /// Une variante d'une simulation, pour voir ce qui pèse vraiment.
 typedef WhatIf = ({String label, RentabilityResult result});
 
@@ -64,6 +91,11 @@ List<WhatIf> whatIfs(RentabilityInputs i) {
       when(
         'Travaux 20 % plus chers',
         i.copyWith(worksCents: scaled(i.worksCents, 1.2)),
+      ),
+    if (i.hasConstruction)
+      when(
+        'Chantier 6 mois plus long',
+        i.copyWith(constructionMonths: i.constructionMonths + 6),
       ),
     when(
       'Loyers 10 % plus bas',

@@ -246,6 +246,36 @@ def test_scenarios(tools, pb):
     assert sim["workProjectIds"] == [] and sim["rentLines"] == []
 
 
+def test_scenario_with_construction(tools, pb):
+    lead_id = tools.create_lead({"titre": "Grange"})["piste_id"]
+    given = {
+        "prix": 200000,
+        "chantier_mois": 18,
+        "chantier_frais_mensuels": 258,
+        "differe_pret": "partial",
+        "part_pret_debloquee_pct": 60,
+        "pret_maximum": 300000,
+    }
+    out = tools.save_scenario(lead_id, "A", given)
+    inputs = pb.of("simulation")[0]["inputs"]
+    assert inputs["constructionMonths"] == 18 and inputs["constructionMonthlyCents"] == 25800
+    assert inputs["loanDeferral"] == "partial" and inputs["maxLoanCents"] == 30000000
+    shown = tools.get_lead(lead_id)["scenarios"][0]["hypotheses"]
+    assert given.items() <= shown.items()
+    # Le différé fait partie des conditions du prêt ; la durée est propre au projet.
+    tools.save_scenario(lead_id, "B", {"prix": 1000})
+    b = next(s for s in pb.of("simulation") if s["name"] == "B")["inputs"]
+    assert b["loanDeferral"] == "partial" and b["drawnSharePct"] == 60
+    assert b["constructionMonths"] == 0 and b["maxLoanCents"] is None
+
+    # Un scénario d'avant ces champs se lit avec les valeurs par défaut.
+    sim = pb.records[remote_id("simulation", out["scenario_id"])]["data"]
+    for key in ("constructionMonths", "constructionMonthlyCents", "loanDeferral", "drawnSharePct", "maxLoanCents"):
+        del sim["inputs"][key]
+    old = next(s for s in tools.get_lead(lead_id)["scenarios"] if s["nom"] == "A")["hypotheses"]
+    assert old["chantier_mois"] == 0 and old["differe_pret"] == "total" and old["part_pret_debloquee_pct"] == 75
+
+
 def test_settings_and_files_are_out_of_reach(store, pb):
     for type_ in ("parametres", "fichier", "inconnu"):
         for call in (lambda: store.all(type_), lambda: store.get(type_, "x"), lambda: store.create(type_, {"id": "x"})):

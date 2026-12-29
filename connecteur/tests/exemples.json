@@ -313,7 +313,12 @@
         "holdYears": 20,
         "landSharePct": 15.0,
         "resalePriceCents": null,
-        "resaleAtFirstTax": true
+        "resaleAtFirstTax": true,
+        "constructionMonths": 0,
+        "constructionMonthlyCents": 0,
+        "loanDeferral": "total",
+        "drawnSharePct": 75.0,
+        "maxLoanCents": null
       },
       "notes": "",
       "rentLines": [

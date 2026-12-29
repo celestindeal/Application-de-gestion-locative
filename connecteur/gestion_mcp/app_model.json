@@ -291,7 +291,12 @@
         "holdYears": 20,
         "landSharePct": 15.0,
         "resalePriceCents": null,
-        "resaleAtFirstTax": false
+        "resaleAtFirstTax": false,
+        "constructionMonths": 0,
+        "constructionMonthlyCents": 0,
+        "loanDeferral": "total",
+        "drawnSharePct": 75.0,
+        "maxLoanCents": null
       },
       "notes": "",
       "rentLines": [],
@@ -695,6 +700,10 @@
     "lmnpMicro": "LMNP micro-BIC (meublé)",
     "lmnpReel": "LMNP réel (meublé)",
     "sciIs": "SCI à l'IS"
+  },
+  "differes": {
+    "total": "Total",
+    "partial": "Partiel"
   },
   "types_note": {
     "note": "Note",
@@ -2093,6 +2102,31 @@
           "resaleAtFirstTax": {
             "type": "booleen",
             "defaut": false
+          },
+          "constructionMonths": {
+            "type": "entier",
+            "defaut": 0
+          },
+          "constructionMonthlyCents": {
+            "type": "montant",
+            "defaut": 0
+          },
+          "loanDeferral": {
+            "type": "choix",
+            "choix": {
+              "total": "Total",
+              "partial": "Partiel"
+            },
+            "defaut": "total"
+          },
+          "drawnSharePct": {
+            "type": "nombre",
+            "defaut": 75.0
+          },
+          "maxLoanCents": {
+            "type": "montant",
+            "vide": true,
+            "defaut": null
           }
         }
       },

@@ -294,50 +294,53 @@ class _StudyCard extends ConsumerWidget {
   final List<Simulation> simulations;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => AppSection(
-    title: 'Étude de rentabilité',
-    action: TextButton.icon(
-      onPressed: () => openNewSimulation(
-        context,
-        ref,
-        opportunity: opportunity,
-        building: building,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final max = simulations.isEmpty ? null : maxPrice(simulations.first.inputs);
+    return AppSection(
+      title: 'Étude de rentabilité',
+      action: TextButton.icon(
+        onPressed: () => openNewSimulation(
+          context,
+          ref,
+          opportunity: opportunity,
+          building: building,
+        ),
+        icon: const Icon(AppIcons.add),
+        label: const Text('Simuler'),
       ),
-      icon: const Icon(AppIcons.add),
-      label: const Text('Simuler'),
-    ),
-    child: simulations.isEmpty
-        ? const AppHint(
-            'Simulez prix, travaux, emprunt et loyers pour obtenir '
-            'rendement, cash-flow et TRI. Le budget des travaux '
-            'envisagés est repris automatiquement.',
-          )
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (StaleWorksNotice.applies(ref, simulations.first)) ...[
-                StaleWorksNotice(simulation: simulations.first),
-                const SizedBox(height: AppSpace.s),
+      child: simulations.isEmpty
+          ? const AppHint(
+              'Simulez prix, travaux, emprunt et loyers pour obtenir '
+              'rendement, cash-flow et TRI. Le budget des travaux '
+              'envisagés est repris automatiquement.',
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (StaleWorksNotice.applies(ref, simulations.first)) ...[
+                  StaleWorksNotice(simulation: simulations.first),
+                  const SizedBox(height: AppSpace.s),
+                ],
+                ScenarioList(
+                  simulations: simulations,
+                  opportunity: opportunity,
+                ),
+                AppListRow(
+                  title: switch (max?.cents) {
+                    final max? => 'Prix à ne pas dépasser : ${moneyShort(max)}',
+                    null => 'Étude complète',
+                  },
+                  subtitle:
+                      '${max!.byLoan ? 'Bloqué par le prêt maximum' : 'Cash-flow à l’équilibre après impôt'}. Comparer les '
+                      'scénarios, tester les hypothèses',
+                  trailing: const Icon(AppIcons.chevron),
+                  onTap: () =>
+                      context.go(buildingPath(building, tab: 'rentabilité')),
+                ),
               ],
-              ScenarioList(simulations: simulations, opportunity: opportunity),
-              AppListRow(
-                title: switch (maxPriceForCashflow(
-                  simulations.first.inputs,
-                  0,
-                )) {
-                  final max? => 'Prix à ne pas dépasser : ${moneyShort(max)}',
-                  null => 'Étude complète',
-                },
-                subtitle:
-                    'Cash-flow à l’équilibre après impôt. Comparer les '
-                    'scénarios, tester les hypothèses',
-                trailing: const Icon(AppIcons.chevron),
-                onTap: () =>
-                    context.go(buildingPath(building, tab: 'rentabilité')),
-              ),
-            ],
-          ),
-  );
+            ),
+    );
+  }
 }
 
 class _InfoCard extends StatelessWidget {

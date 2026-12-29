@@ -300,6 +300,7 @@ final Map<String, Map<String, String>> _choices = {
   'piste.offer.agencyFeesPayer': _names(AgencyFeesPayer.values, (v) => v.label),
   'piste.offer.financing': _names(OfferFinancing.values, (v) => v.label),
   'simulation.inputs.regime': _names(TaxRegime.values, (v) => v.label),
+  'simulation.inputs.loanDeferral': _names(LoanDeferral.values, (v) => v.label),
   'note.kind': _names(NoteKind.values, (v) => v.label),
   'note.subjectType': _names(NoteSubject.values, (v) => v.label),
   'visite.answers.*.state': _names(CheckState.values, (v) => v.label),

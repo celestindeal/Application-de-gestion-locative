@@ -38,6 +38,7 @@ class LoanMath {
     required this.years,
     this.insuranceRatePct = 0,
     this.deferralMonths = 0,
+    this.insuredCents,
   });
 
   final int principalCents;
@@ -46,18 +47,22 @@ class LoanMath {
   final double annualRatePct;
   final int years;
 
-  /// Taux annuel d'assurance emprunteur, en % du capital initial.
+  /// Taux annuel d'assurance emprunteur, en % du capital assuré.
   final double insuranceRatePct;
 
   /// Mois de différé partiel (inclus dans la durée totale).
   final int deferralMonths;
 
+  /// Capital assuré, s'il diffère de [principalCents] : après un différé
+  /// total, l'assurance reste calculée sur l'emprunt initial.
+  final int? insuredCents;
+
   int get months => years * 12;
   double get _r => annualRatePct / 100 / 12;
 
-  /// Assurance mensuelle (sur capital initial).
+  /// Assurance mensuelle (sur le capital assuré).
   int get monthlyInsuranceCents =>
-      (principalCents * insuranceRatePct / 100 / 12).round();
+      ((insuredCents ?? principalCents) * insuranceRatePct / 100 / 12).round();
 
   /// Échéance mensuelle hors assurance, après le différé.
   int get monthlyPaymentCents {
@@ -133,13 +138,16 @@ class LoanMath {
   }
 }
 
-/// Taux de rendement interne de flux annuels (flux[0] = année 0, en
-/// général négatif : l'apport). Null si introuvable.
-double? internalRateOfReturn(List<double> flows) {
+/// Taux de rendement interne annuel de [flows] (le premier est en général
+/// négatif : l'apport). [dates] : date de chaque flux, en années depuis le
+/// départ ; sans elles, un flux par an à partir de l'année 0. Null si
+/// introuvable.
+double? internalRateOfReturn(List<double> flows, {List<double>? dates}) {
+  assert(dates == null || dates.length == flows.length);
   double npv(double rate) {
     var v = 0.0;
     for (var i = 0; i < flows.length; i++) {
-      v += flows[i] / math.pow(1 + rate, i);
+      v += flows[i] / math.pow(1 + rate, dates?[i] ?? i);
     }
     return v;
   }

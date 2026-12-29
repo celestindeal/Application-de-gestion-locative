@@ -582,6 +582,52 @@ void main() {
       expect(text, contains('Notaire : Me Notaire'));
     });
 
+    test('chantier et différé : emplois et ressources égaux', () {
+      for (final deferral in LoanDeferral.values) {
+        final i = _sims.first.inputs.copyWith(
+          constructionMonths: 18,
+          constructionMonthlyCents: 25800,
+          loanDeferral: deferral,
+        );
+        final text = _text(
+          projectReport(
+            BuildingReportData(
+              building: _project,
+              today: _today,
+              opportunity: _opportunity,
+              simulations: [
+                _sims.first.copyWith(inputs: i),
+                _sims.last,
+              ],
+            ),
+          ),
+        );
+        final total = Money.format(i.totalCostCents);
+        expect(text, contains('Total des emplois | $total'));
+        expect(text, contains('Total des ressources | $total'));
+        expect(
+          text,
+          contains(
+            'Frais fixes pendant le chantier (18 mois) | '
+            '${Money.format(464400)}',
+          ),
+        );
+        for (final line in [
+          'Capital à rembourser : ${Money.format(i.repaidCapitalCents)}',
+          'Mensualité après le chantier : '
+              '${Money.format(i.loan.monthlyTotalCents)}',
+          'À payer pendant le chantier : '
+              '${Money.format(i.constructionPaymentsCents)}',
+          'Coût total du crédit : ${Money.format(i.creditCostCents)}',
+          'Chantier | 18 mois | —',
+          'Chantier | — | — | ',
+        ]) {
+          expect(text, contains(line));
+        }
+      }
+      expect(text, isNot(contains('hantier sans loyer')));
+    });
+
     test('sans notes de visite ni notes de la piste', () {
       expect(text, isNot(contains('Vendeur pressé')));
       expect(text, isNot(contains('Toiture fatiguée')));

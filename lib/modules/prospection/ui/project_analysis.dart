@@ -56,23 +56,23 @@ class MaxPriceSection extends StatelessWidget {
     final i = simulation.inputs;
     final r = simulation.result;
     final cashflow = search?.minCashflowCents ?? 0;
-    final goals = <(String, String, int?)>[
+    final goals = <(String, String, MaxPrice)>[
       (
         'Cash-flow à l’équilibre',
         '${moneyShort(r.monthlyCashflowAfterTax)}/mois',
-        maxPriceForCashflow(i, 0),
+        maxPrice(i),
       ),
       if (cashflow > 0)
         (
           'Cash-flow de ${moneyShort(cashflow)}/mois',
           '${moneyShort(r.monthlyCashflowAfterTax)}/mois',
-          maxPriceForCashflow(i, cashflow),
+          withinMaxLoan(i, maxPriceForCashflow(i, cashflow)),
         ),
       if (search?.minYieldPct case final y? when y > 0)
         (
           'Rendement brut de ${Pct.toInput(y)} %',
           Pct.ratio(r.grossYield),
-          maxPriceForYield(i, y),
+          withinMaxLoan(i, maxPriceForYield(i, y)),
         ),
     ];
     String gap(int max) {
@@ -96,9 +96,9 @@ class MaxPriceSection extends StatelessWidget {
               'Aujourd’hui',
             ],
             rows: [
-              for (final (goal, now, max) in goals)
+              for (final (goal, now, (cents: max, :byLoan)) in goals)
                 [
-                  AppCell(goal),
+                  AppCell(byLoan ? '$goal, bloqué par le prêt' : goal),
                   AppCell(
                     max == null ? 'Hors d’atteinte' : moneyShort(max),
                     strong: true,
@@ -114,6 +114,11 @@ class MaxPriceSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpace.s),
+          if (goals.any((g) => g.$3.byLoan))
+            AppHint(
+              'Le prêt maximum de ${moneyShort(i.maxLoanCents!)} bloque avant '
+              'l’objectif.',
+            ),
           AppHint(
             search == null
                 ? 'Cash-flow après impôt. Même apport, même taux, mêmes '

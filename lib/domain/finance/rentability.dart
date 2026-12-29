@@ -22,6 +22,23 @@ enum TaxRegime {
   bool get amortizes => this == lmnpReel || this == sciIs;
 }
 
+/// Différé du prêt pendant le chantier : ce que deviennent les intérêts.
+enum LoanDeferral {
+  /// Ajoutés au capital à rembourser.
+  total('Total'),
+
+  /// Payés chaque mois ; le capital ne change pas.
+  partial('Partiel');
+
+  const LoanDeferral(this.label);
+  final String label;
+
+  static LoanDeferral fromName(Object? name) => LoanDeferral.values.firstWhere(
+    (d) => d.name == name,
+    orElse: () => LoanDeferral.total,
+  );
+}
+
 /// Hypothèses d'une simulation. Montants en centimes, taux en %.
 /// Sérialisées en JSON dans la simulation enregistrée : ajouter des champs
 /// avec valeur par défaut, ne jamais en renommer.
@@ -54,6 +71,11 @@ class RentabilityInputs {
     this.landSharePct = 15,
     this.resalePriceCents,
     this.resaleAtFirstTax = false,
+    this.constructionMonths = 0,
+    this.constructionMonthlyCents = 0,
+    this.loanDeferral = LoanDeferral.total,
+    this.drawnSharePct = 75,
+    this.maxLoanCents,
   });
 
   final int priceCents;
@@ -115,6 +137,25 @@ class RentabilityInputs {
   /// (SCI à l'IS seulement), au lieu de [holdYears].
   final bool resaleAtFirstTax;
 
+  /// Durée du chantier, sans loyer, avant la première année de location.
+  /// À 0, les autres hypothèses du chantier sont sans effet.
+  final int constructionMonths;
+
+  /// Frais fixes par mois de chantier (taxe foncière, assurance, eau,
+  /// électricité), compris dans le coût total.
+  final int constructionMonthlyCents;
+
+  /// Différé du prêt, aussi long que le chantier.
+  final LoanDeferral loanDeferral;
+
+  /// Part du prêt débloquée en moyenne pendant le chantier, en %.
+  final double drawnSharePct;
+
+  /// Prêt maximum accordé par la banque ; null = pas de limite.
+  final int? maxLoanCents;
+
+  bool get hasConstruction => constructionMonths > 0;
+
   bool get sellsAtFirstTax => resaleAtFirstTax && regime == TaxRegime.sciIs;
 
   /// Prélèvements sociaux des revenus fonciers (location nue).
@@ -127,19 +168,68 @@ class RentabilityInputs {
   int get effectiveNotaryFeesCents =>
       notaryFeesCents ?? (priceCents * 0.08).round();
 
-  /// Coût total de l'opération (prix + frais + travaux + mobilier).
+  /// Frais fixes de tout le chantier.
+  int get constructionFeesCents =>
+      constructionMonths * constructionMonthlyCents;
+
+  /// Coût total de l'opération (prix + frais + travaux + mobilier +
+  /// frais fixes du chantier).
   int get totalCostCents =>
       priceCents +
       effectiveNotaryFeesCents +
       agencyFeesCents +
       worksCents +
       furnitureCents +
-      bankFeesCents;
+      bankFeesCents +
+      constructionFeesCents;
 
+  /// Emprunt initial, versé par la banque.
   int get loanCents => math.max(0, totalCostCents - downPaymentCents);
 
+  /// Ce qui manque si l'emprunt dépasse le prêt maximum, sinon 0.
+  int get loanShortfallCents =>
+      maxLoanCents == null ? 0 : math.max(0, loanCents - maxLoanCents!);
+
+  /// Intérêts du chantier. Estimation simple : part débloquée moyenne, sans
+  /// intérêts sur les intérêts.
+  int get constructionInterestCents =>
+      (loanCents *
+              drawnSharePct /
+              100 *
+              loanRatePct /
+              100 /
+              12 *
+              constructionMonths)
+          .round();
+
+  /// Intérêts du chantier ajoutés au capital (différé total).
+  int get capitalizedInterestCents =>
+      loanDeferral == LoanDeferral.total ? constructionInterestCents : 0;
+
+  /// Capital à rembourser à partir de la première année de location.
+  int get repaidCapitalCents => loanCents + capitalizedInterestCents;
+
+  /// Assurance du prêt payée pendant le chantier.
+  int get constructionInsuranceCents =>
+      constructionMonths * loan.monthlyInsuranceCents;
+
+  /// À payer de sa poche pendant le chantier : assurance, et intérêts si le
+  /// différé est partiel. Les frais fixes sont dans le coût total.
+  int get constructionPaymentsCents =>
+      constructionInsuranceCents +
+      constructionInterestCents -
+      capitalizedInterestCents;
+
+  /// Coût du crédit, intérêts et assurance du chantier compris.
+  int get creditCostCents =>
+      loan.totalCostCents +
+      constructionInterestCents +
+      constructionInsuranceCents;
+
+  /// Remboursement du prêt, une fois le chantier fini.
   LoanMath get loan => LoanMath(
-    principalCents: loanCents,
+    principalCents: repaidCapitalCents,
+    insuredCents: loanCents,
     annualRatePct: loanRatePct,
     years: loanYears,
     insuranceRatePct: loanInsurancePct,
@@ -174,6 +264,11 @@ class RentabilityInputs {
     double? landSharePct,
     int? resalePriceCents,
     bool? resaleAtFirstTax,
+    int? constructionMonths,
+    int? constructionMonthlyCents,
+    LoanDeferral? loanDeferral,
+    double? drawnSharePct,
+    int? maxLoanCents,
   }) => RentabilityInputs(
     priceCents: priceCents ?? this.priceCents,
     notaryFeesCents: clearNotaryFees
@@ -204,6 +299,12 @@ class RentabilityInputs {
     landSharePct: landSharePct ?? this.landSharePct,
     resalePriceCents: resalePriceCents ?? this.resalePriceCents,
     resaleAtFirstTax: resaleAtFirstTax ?? this.resaleAtFirstTax,
+    constructionMonths: constructionMonths ?? this.constructionMonths,
+    constructionMonthlyCents:
+        constructionMonthlyCents ?? this.constructionMonthlyCents,
+    loanDeferral: loanDeferral ?? this.loanDeferral,
+    drawnSharePct: drawnSharePct ?? this.drawnSharePct,
+    maxLoanCents: maxLoanCents ?? this.maxLoanCents,
   );
 
   Map<String, Object?> toJson() => {
@@ -234,6 +335,11 @@ class RentabilityInputs {
     'landSharePct': landSharePct,
     'resalePriceCents': resalePriceCents,
     'resaleAtFirstTax': resaleAtFirstTax,
+    'constructionMonths': constructionMonths,
+    'constructionMonthlyCents': constructionMonthlyCents,
+    'loanDeferral': loanDeferral.name,
+    'drawnSharePct': drawnSharePct,
+    'maxLoanCents': maxLoanCents,
   };
 
   factory RentabilityInputs.fromJson(Map<String, Object?>? j) {
@@ -268,6 +374,11 @@ class RentabilityInputs {
       landSharePct: f('landSharePct', 15),
       resalePriceCents: (j['resalePriceCents'] as num?)?.toInt(),
       resaleAtFirstTax: j['resaleAtFirstTax'] as bool? ?? false,
+      constructionMonths: math.max(0, i('constructionMonths')),
+      constructionMonthlyCents: i('constructionMonthlyCents'),
+      loanDeferral: LoanDeferral.fromName(j['loanDeferral']),
+      drawnSharePct: f('drawnSharePct', 75),
+      maxLoanCents: (j['maxLoanCents'] as num?)?.toInt(),
     );
   }
 }
@@ -314,6 +425,8 @@ class RentabilityResult {
   }
 
   final RentabilityInputs inputs;
+
+  /// Années de location ; le chantier, avant la première, n'en est pas une.
   late final List<ProjectionYear> years;
 
   /// Prix de revente, choisi ou estimé.
@@ -328,7 +441,7 @@ class RentabilityResult {
   late final int? firstTaxYear;
 
   /// Enrichissement net à la revente : [saleNetCents] + cash-flows cumulés
-  /// − apport.
+  /// (chantier compris) − apport.
   late final int netGainCents;
 
   /// Taux de rendement interne sur l'apport (null si non calculable).
@@ -336,8 +449,11 @@ class RentabilityResult {
 
   RentabilityInputs get i => inputs;
 
-  /// Année de la revente (à la fin de celle-ci).
+  /// Année de location de la revente (à la fin de celle-ci).
   int get saleYear => years.length;
+
+  /// Mois écoulés entre l'achat et la revente, chantier compris.
+  int get monthsToSale => i.constructionMonths + saleYear * 12;
 
   /// La revente à la première année d'impôt est demandée, mais aucun impôt
   /// n'est dû sur [_horizon] ans : la durée de détention s'applique.
@@ -347,8 +463,12 @@ class RentabilityResult {
   int get saleNetCents =>
       resaleCents - years.last.remainingLoan - resaleTaxCents;
 
-  int get cumulatedCashflowCents =>
-      years.fold(0, (s, y) => s + y.cashflowAfterTax);
+  /// Cash-flows des années de location, moins ce qui est payé pendant le
+  /// chantier.
+  int get cumulatedCashflowCents => years.fold(
+    -i.constructionPaymentsCents,
+    (s, y) => s + y.cashflowAfterTax,
+  );
 
   /// Recherche de la première année d'impôt : au-delà, on renonce.
   static const _horizon = 40;
@@ -435,7 +555,8 @@ class RentabilityResult {
     return (low * 0.15 + (base - low) * 0.25).round();
   }
 
-  /// [deficit] : déficits des années précédentes, déduits à l'IS seulement.
+  /// [deficit] : déficits du chantier et des années précédentes, déduits à
+  /// l'IS seulement.
   int _tax(
     int rents,
     int charges,
@@ -496,8 +617,12 @@ class RentabilityResult {
     final hold = math.max(1, i.holdYears);
     final list = <ProjectionYear>[];
     // Résultat fiscal de chaque année, déficits antérieurs déduits : négatif,
-    // il se reporte sur la suivante.
-    final bases = <int>[];
+    // il se reporte sur la suivante. En tête, le déficit du chantier.
+    final bases = <int>[
+      -(i.constructionInterestCents +
+          i.constructionInsuranceCents +
+          i.constructionFeesCents),
+    ];
     int? firstTax;
     for (var y = 1; y <= (i.sellsAtFirstTax ? _horizon : hold); y++) {
       final rentIdx = math.pow(1 + i.rentIndexPct / 100, y - 1);
@@ -515,7 +640,7 @@ class RentabilityResult {
           ? i.loanCents
           : (y * 12 >= rows.length ? 0 : rows[paid - 1].remainingCents);
       final amort = _amortization(y);
-      final deficit = bases.isEmpty ? 0 : math.max(0, -bases.last);
+      final deficit = math.max(0, -bases.last);
       bases.add(rents - charges - interest - insurance - amort - deficit);
       final tax = _tax(rents, charges, interest, insurance, amort, deficit);
       final taxable = _taxable(
@@ -551,10 +676,13 @@ class RentabilityResult {
     }
     years = list;
     firstTaxYear = firstTax;
-    final n = list.length;
+    // Début de la location, en années depuis l'achat.
+    final start = i.constructionMonths / 12;
     resaleCents =
         i.resalePriceCents ??
-        (i.priceCents * math.pow(1 + i.appreciationPct / 100, n)).round();
+        (i.priceCents *
+                math.pow(1 + i.appreciationPct / 100, start + list.length))
+            .round();
     if (i.regime == TaxRegime.sciIs) {
       final bookValue =
           i.priceCents +
@@ -563,7 +691,8 @@ class RentabilityResult {
           i.worksCents +
           i.furnitureCents -
           list.fold<int>(0, (s, y) => s + y.amortization);
-      final base = bases[n - 1];
+      // Celui de l'année de vente, même si la projection a été raccourcie.
+      final base = bases[list.length];
       resaleTaxCents =
           _corporateTax(base + resaleCents - bookValue) - _corporateTax(base);
     } else {
@@ -572,9 +701,15 @@ class RentabilityResult {
     netGainCents = saleNetCents + cumulatedCashflowCents - i.downPaymentCents;
     final flows = <double>[
       -i.downPaymentCents.toDouble(),
+      -i.constructionPaymentsCents.toDouble(),
       for (final y in list) y.cashflowAfterTax.toDouble(),
     ];
     flows[flows.length - 1] += saleNetCents;
-    irr = i.downPaymentCents <= 0 ? null : internalRateOfReturn(flows);
+    irr = i.downPaymentCents <= 0
+        ? null
+        : internalRateOfReturn(
+            flows,
+            dates: [0, start, for (final y in list) start + y.year],
+          );
   }
 }

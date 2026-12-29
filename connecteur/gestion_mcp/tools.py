@@ -102,6 +102,11 @@ INPUT_FIELDS: dict[str, tuple[str, bool]] = {
     "part_terrain_pct": ("landSharePct", False),
     "prix_revente": ("resalePriceCents", True),
     "revente_premier_impot": ("resaleAtFirstTax", False),
+    "chantier_mois": ("constructionMonths", False),
+    "chantier_frais_mensuels": ("constructionMonthlyCents", True),
+    "differe_pret": ("loanDeferral", False),
+    "part_pret_debloquee_pct": ("drawnSharePct", False),
+    "pret_maximum": ("maxLoanCents", True),
 }
 
 # Repris du dernier scénario, comme dans l'app : des pistes comparées le sont
@@ -110,6 +115,8 @@ _SHARED_INPUTS = (
     "loanRatePct",
     "loanYears",
     "loanInsurancePct",
+    "loanDeferral",
+    "drawnSharePct",
     "vacancyPct",
     "managementPct",
     "regime",
@@ -318,7 +325,10 @@ class Prospection:
             "scenario_id": sim["id"],
             "nom": sim.get("name"),
             "retenu": main,
-            "hypotheses": _decode(INPUT_FIELDS, sim.get("inputs") or {}),
+            # Un ancien scénario n'a pas les champs récents : valeurs par défaut.
+            "hypotheses": _decode(
+                INPUT_FIELDS, model.blank("simulation")["inputs"] | (sim.get("inputs") or {})
+            ),
             "detail_loyers": [
                 {
                     "logement": r.get("label"),

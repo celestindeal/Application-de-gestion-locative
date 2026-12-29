@@ -98,6 +98,15 @@ abstract final class Pct {
   }
 }
 
+/// Durée en années et mois : 198 -> "16 ans et 6 mois".
+String durationText(int months) {
+  final (years, rest) = (months ~/ 12, months % 12);
+  return [
+    if (years > 0) '$years an${years > 1 ? 's' : ''}',
+    if (rest > 0 || years == 0) '$rest mois',
+  ].join(' et ');
+}
+
 /// Montant sans centimes : 1234567 -> "12 346 €".
 String moneyShort(int cents) => NumberFormat.currency(
   locale: 'fr_FR',

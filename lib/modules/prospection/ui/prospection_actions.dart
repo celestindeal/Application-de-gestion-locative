@@ -213,6 +213,8 @@ Future<void> openNewSimulation(
       loanRatePct: model.loanRatePct,
       loanYears: model.loanYears,
       loanInsurancePct: model.loanInsurancePct,
+      loanDeferral: model.loanDeferral,
+      drawnSharePct: model.drawnSharePct,
       vacancyPct: model.vacancyPct,
       managementPct: model.managementPct,
       regime: model.regime,

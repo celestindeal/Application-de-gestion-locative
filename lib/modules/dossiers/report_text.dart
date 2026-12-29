@@ -1029,7 +1029,7 @@ Report projectReport(BuildingReportData d) {
     RKpi(
       'TRI',
       r == null ? '—' : _pct(r.irr),
-      caption: r == null ? '' : 'sur ${_years(r.saleYear)}',
+      caption: r == null ? '' : 'sur ${durationText(r.monthsToSale)}',
     ),
   ];
 
@@ -1085,11 +1085,12 @@ RCallout _projectCallout(BuildingReportData d) {
     ' Coût total de ${_k(i.totalCostCents)} (prix, frais'
     '${i.worksCents > 0 ? ', ${_k(i.worksCents)} de travaux' : ''}), '
     'financé par ${_k(i.downPaymentCents)} d’apport et un emprunt de '
-    '${_k(i.loanCents)} sur ${_years(i.loanYears)} à ${_rate(i.loanRatePct)}.'
+    '${_k(i.loanCents)} sur ${_years(i.loanYears)} à ${_rate(i.loanRatePct)}'
+    '${i.hasConstruction ? ', à rembourser à partir de la fin du chantier (${i.constructionMonths} mois)' : ''}.'
     ' Les loyers attendus de ${_k(i.monthlyRentCents)} par mois donnent un '
     'rendement brut de ${_pct(r.grossYield)} et un cash-flow de '
     '${_k(r.monthlyCashflowAfterTax)} par mois après impôt'
-    '${r.irr == null ? '' : ', pour un TRI de ${_pct(r.irr)} sur ${_years(r.saleYear)}'}.',
+    '${r.irr == null ? '' : ', pour un TRI de ${_pct(r.irr)} sur ${durationText(r.monthsToSale)}'}.',
   );
   return RCallout(s.toString(), tone: _tone(r.monthlyCashflowAfterTax));
 }
@@ -1287,6 +1288,12 @@ List<ReportBlock> _financingPlan(BuildingReportData d) {
               _m(i.bankFeesCents),
               share(i.bankFeesCents),
             ],
+          if (i.constructionFeesCents > 0)
+            [
+              'Frais fixes pendant le chantier (${i.constructionMonths} mois)',
+              _m(i.constructionFeesCents),
+              share(i.constructionFeesCents),
+            ],
         ],
         total: ['Total des emplois', _m(total), total == 0 ? '' : '100 %'],
       ),
@@ -1313,12 +1320,32 @@ List<ReportBlock> _financingPlan(BuildingReportData d) {
         ],
       ),
       RFacts([
+        if (i.hasConstruction) ...[
+          (
+            'Chantier sans loyer',
+            '${i.constructionMonths} mois, différé '
+                '${i.loanDeferral.label.toLowerCase()} du prêt',
+          ),
+          (
+            'Intérêts pendant le chantier (estimation)',
+            '${_m(i.constructionInterestCents)}, '
+                '${i.loanDeferral == LoanDeferral.total ? 'ajoutés au capital' : 'payés chaque mois'}',
+          ),
+          (
+            'À payer pendant le chantier',
+            '${_m(i.constructionPaymentsCents)} (dont assurance '
+                '${_m(i.constructionInsuranceCents)})',
+          ),
+          ('Capital à rembourser', _m(i.repaidCapitalCents)),
+        ],
         (
-          'Mensualité de l’emprunt',
+          i.hasConstruction
+              ? 'Mensualité après le chantier'
+              : 'Mensualité de l’emprunt',
           '${_m(i.loan.monthlyTotalCents)} (dont assurance '
               '${_m(i.loan.monthlyInsuranceCents)})',
         ),
-        ('Coût total du crédit', _m(i.loan.totalCostCents)),
+        ('Coût total du crédit', _m(i.creditCostCents)),
         (
           'Mensualité / loyers prévus',
           i.monthlyRentCents == 0
@@ -1357,6 +1384,15 @@ List<ReportBlock> _simulationsSection(BuildingReportData d) {
           row('Coût total', (s) => _m(s.inputs.totalCostCents)),
           row('Apport', (s) => _m(s.inputs.downPaymentCents)),
           row('Emprunt', (s) => _m(s.inputs.loanCents)),
+          if (shown.any((s) => s.inputs.hasConstruction)) ...[
+            row(
+              'Chantier',
+              (s) => s.inputs.hasConstruction
+                  ? '${s.inputs.constructionMonths} mois'
+                  : '—',
+            ),
+            row('Capital à rembourser', (s) => _m(s.inputs.repaidCapitalCents)),
+          ],
           row('Loyers mensuels', (s) => _m(s.inputs.monthlyRentCents)),
           row('Rendement brut', (s) => _pct(s.result.grossYield)),
           row('Rendement net', (s) => _pct(s.result.netYield)),
@@ -1401,7 +1437,7 @@ List<ReportBlock> _simulationDetail(Simulation s) {
         caption: 'après impôt',
         tone: _tone(r.monthlyCashflowAfterTax),
       ),
-      RKpi('TRI', _pct(r.irr), caption: 'sur ${_years(r.saleYear)}'),
+      RKpi('TRI', _pct(r.irr), caption: 'sur ${durationText(r.monthsToSale)}'),
       RKpi(
         'Enrichissement net',
         _k(r.netGainCents),
@@ -1435,7 +1471,13 @@ List<ReportBlock> _simulationDetail(Simulation s) {
         ('Revalorisation du bien', '${_rate(i.appreciationPct)} / an')
       else
         ('Prix de revente', _m(i.resalePriceCents!)),
-      ('Durée de détention', _years(r.saleYear)),
+      if (i.hasConstruction)
+        ('Chantier, sans loyer', '${i.constructionMonths} mois'),
+      (
+        'Durée de détention',
+        '${durationText(r.monthsToSale)}'
+            '${i.hasConstruction ? ', chantier compris' : ''}',
+      ),
       (
         'Emprunt',
         '${_m(i.loanCents)} sur ${_years(i.loanYears)} à ${_rate(i.loanRatePct)}, assurance ${_rate(i.loanInsurancePct)}',
@@ -1460,6 +1502,16 @@ List<ReportBlock> _simulationDetail(Simulation s) {
       flex: const [2, 3, 3, 3, 3, 3, 3],
       numeric: const {0, 1, 2, 3, 4, 5, 6},
       rows: [
+        if (i.hasConstruction)
+          [
+            'Chantier',
+            '—',
+            '—',
+            _m(i.constructionPaymentsCents),
+            '—',
+            _m(0 - i.constructionPaymentsCents),
+            _m(i.repaidCapitalCents),
+          ],
         for (final y in shown)
           [
             '${y.year}',
@@ -1475,14 +1527,17 @@ List<ReportBlock> _simulationDetail(Simulation s) {
         'Total',
         _m(years.fold(0, (a, y) => a + y.rents)),
         _m(years.fold(0, (a, y) => a + y.charges)),
-        _m(years.fold(0, (a, y) => a + y.loanPayments)),
+        _m(
+          years.fold(i.constructionPaymentsCents, (a, y) => a + y.loanPayments),
+        ),
         _m(years.fold(0, (a, y) => a + y.tax)),
-        _m(years.fold(0, (a, y) => a + y.cashflowAfterTax)),
+        _m(r.cumulatedCashflowCents),
         '',
       ],
     ),
     RPara(
-      'Revente estimée au bout de ${_years(r.saleYear)} : '
+      'Revente estimée au bout de ${durationText(r.monthsToSale)}'
+      '${i.hasConstruction ? ' (chantier compris)' : ''} : '
       '${_m(r.resaleCents)}. Enrichissement net (revente − capital restant '
       'dû${i.regime == TaxRegime.sciIs ? ' − impôt sur la plus-value de '
                 '${_m(r.resaleTaxCents)}' : ''} + cash-flows cumulés − '

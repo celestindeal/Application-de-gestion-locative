@@ -55,12 +55,26 @@ const _sections = <(String, List<_F>)>[
     ],
   ),
   (
+    'Chantier',
+    [
+      _F('constructionMonths', 'Durée sans loyer (mois)', _Kind.int),
+      _F('constructionMonthlyCents', 'Frais fixes par mois', _Kind.money),
+      _F('drawnSharePct', 'Prêt débloqué en moyenne (%)', _Kind.pct),
+    ],
+  ),
+  (
     'Financement',
     [
       _F('downPaymentCents', 'Apport', _Kind.money),
       _F('loanRatePct', 'Taux du prêt (%)', _Kind.pct),
       _F('loanYears', 'Durée (ans)', _Kind.int),
       _F('loanInsurancePct', 'Assurance (%/an)', _Kind.pct),
+      _F(
+        'maxLoanCents',
+        'Prêt maximum accordé',
+        _Kind.money,
+        hint: 'Vide = pas de limite',
+      ),
     ],
   ),
   (
@@ -106,6 +120,7 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
   RentabilityInputs _inputs = const RentabilityInputs();
   TaxRegime _regime = TaxRegime.reelFoncier;
   bool _atFirstTax = false;
+  LoanDeferral _deferral = LoanDeferral.total;
   List<RentLine> _rentLines = const [];
 
   /// Chantiers dont le chiffrage a donné le montant des travaux.
@@ -132,6 +147,7 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
       _inputs = sim.inputs;
       _regime = sim.inputs.regime;
       _atFirstTax = sim.inputs.resaleAtFirstTax;
+      _deferral = sim.inputs.loanDeferral;
       _rentLines = sim.rentLines;
       _workProjectIds = sim.workProjectIds;
       final json = sim.inputs.toJson();
@@ -169,6 +185,7 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
       ..._inputs.toJson(),
       'regime': _regime.name,
       'resaleAtFirstTax': _atFirstTax,
+      'loanDeferral': _deferral.name,
     };
     for (final (_, fields) in _sections) {
       for (final f in fields) {
@@ -236,8 +253,9 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
     );
   }
 
-  /// Champs utiles au régime et au moment de revente choisis.
+  /// Champs utiles au chantier, au régime et au moment de revente choisis.
   bool _shown(_F f) => switch (f.key) {
+    'constructionMonthlyCents' || 'drawnSharePct' => _inputs.hasConstruction,
     'marginalTaxPct' => _regime != TaxRegime.sciIs,
     'landSharePct' => _regime.amortizes,
     'holdYears' => !_inputs.sellsAtFirstTax || _result.neverTaxed,
@@ -261,6 +279,10 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
           ('Travaux', i.worksCents),
           ('Mobilier', i.furnitureCents),
           ('Frais bancaires', i.bankFeesCents),
+          (
+            'Frais fixes du chantier (${i.constructionMonths} mois)',
+            i.constructionFeesCents,
+          ),
         ])
           if (cents != 0) (label, Money.format(cents)),
       ],
@@ -271,17 +293,71 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
   Widget _loanDetail() {
     final i = _inputs;
     final rest = i.totalCostCents - i.downPaymentCents;
-    return AppSum(
-      rows: [
-        ('Coût total du projet', Money.format(i.totalCostCents)),
-        ('Apport', _minus(i.downPaymentCents)),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppSum(
+          rows: [
+            ('Coût total du projet', Money.format(i.totalCostCents)),
+            ('Apport', _minus(i.downPaymentCents)),
+          ],
+          total: (
+            rest < 0 ? 'Apport en trop' : 'Reste à emprunter',
+            Money.format(rest.abs()),
+          ),
+        ),
+        if (i.capitalizedInterestCents > 0)
+          AppSum(
+            rows: [
+              ('Emprunt', Money.format(i.loanCents)),
+              ('Intérêts du différé', Money.format(i.capitalizedInterestCents)),
+            ],
+            total: ('Capital à rembourser', Money.format(i.repaidCapitalCents)),
+          ),
+        if (i.loanShortfallCents > 0)
+          AppNotice(
+            'L’emprunt dépasse le prêt maximum de '
+            '${moneyShort(i.maxLoanCents!)} : il manque '
+            '${moneyShort(i.loanShortfallCents)}.',
+            tone: AppTone.bad,
+          ),
       ],
-      total: (
-        rest < 0 ? 'Apport en trop' : 'Reste à emprunter',
-        Money.format(rest.abs()),
-      ),
     );
   }
+
+  /// Différé du prêt et ce qu'il coûte ; rien sans chantier.
+  List<Widget> _construction() {
+    final i = _inputs;
+    if (!i.hasConstruction) return const [];
+    return [
+      AppDropdown<LoanDeferral>(
+        label: 'Différé du prêt',
+        value: _deferral,
+        items: const {
+          LoanDeferral.total: 'Total : intérêts ajoutés au prêt',
+          LoanDeferral.partial: 'Partiel : intérêts payés chaque mois',
+        },
+        onChanged: (v) {
+          _deferral = v ?? _deferral;
+          _recompute();
+        },
+      ),
+      AppHint(
+        'Frais fixes : taxe foncière, assurance, eau, électricité. Le différé '
+        'dure autant que le chantier. Intérêts du chantier : '
+        '${Money.format(i.constructionInterestCents)}, estimation simple sur '
+        'la part débloquée, sans intérêts sur les intérêts.',
+      ),
+    ];
+  }
+
+  String _label(_F f) => !_inputs.hasConstruction
+      ? f.label
+      : switch (f.key) {
+          'loanYears' => 'Durée de remboursement après le chantier (ans)',
+          'holdYears' => 'Après combien d’années de location',
+          _ => f.label,
+        };
 
   List<Widget> _fieldRows(List<_F> fields) => [
     for (var k = 0; k < fields.length; k += 2)
@@ -290,7 +366,7 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
 
   Widget _field(_F f) => AppTextField(
     controller: _c[f.key]!,
-    label: f.label,
+    label: _label(f),
     hint: f.key == 'resalePriceCents'
         ? 'Vide = achat ${Pct.toInput(_inputs.appreciationPct)} %/an'
         : f.hint,
@@ -466,6 +542,7 @@ class _SimulatorPageState extends ConsumerState<SimulatorPage> {
         if (title == 'Achat' && _sim!.buildingId != null)
           _worksSource(_sim!.buildingId!),
         if (title == 'Achat') _costDetail(),
+        if (title == 'Chantier') ..._construction(),
         if (title == 'Financement') _loanDetail(),
         if (title == 'Loyers') _rentDetail(),
       ],
@@ -567,7 +644,7 @@ class SimulationResultView extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = result;
     final i = r.inputs;
-    final maxPrice = maxPriceForCashflow(i, 0);
+    final max = maxPrice(i);
     final beforeTax = r.breakEvenPriceCents;
     AppTone alert(int v) => v < 0 ? AppTone.bad : AppTone.neutral;
 
@@ -594,7 +671,8 @@ class SimulationResultView extends StatelessWidget {
             Pct.ratio(r.irr),
             caption: r.irr == null && i.downPaymentCents == 0
                 ? 'Sans apport : non calculable'
-                : 'Revente fin de l’année ${r.saleYear} incluse',
+                : 'Revente fin de l’année ${r.saleYear}'
+                      '${i.hasConstruction ? ' de location' : ''} incluse',
           ),
           Metric(
             'Enrichissement',
@@ -609,11 +687,20 @@ class SimulationResultView extends StatelessWidget {
                 'Apport ${moneyShort(i.downPaymentCents)} · emprunt '
                 '${moneyShort(i.loanCents)}',
           ),
+          if (i.hasConstruction)
+            Metric(
+              'À payer pendant le chantier',
+              Money.format(i.constructionPaymentsCents),
+              caption: i.loanDeferral == LoanDeferral.total
+                  ? 'Assurance du prêt, ${i.constructionMonths} mois'
+                  : 'Assurance ${moneyShort(i.constructionInsuranceCents)} · '
+                        'intérêts ${moneyShort(i.constructionInterestCents)}',
+            ),
           Metric(
             'Mensualité',
             Money.format(i.loan.monthlyTotalCents),
             caption:
-                '${i.loanYears} ans · coût du crédit ${moneyShort(i.loan.totalCostCents)}',
+                '${i.loanYears} ans · coût du crédit ${moneyShort(i.creditCostCents)}',
           ),
           if (i.regime == TaxRegime.sciIs)
             Metric(
@@ -632,18 +719,29 @@ class SimulationResultView extends StatelessWidget {
             ),
           Metric(
             'Prix maximum',
-            maxPrice == null ? '—' : moneyShort(maxPrice),
-            caption: beforeTax == null
+            max.cents == null ? '—' : moneyShort(max.cents!),
+            caption: max.byLoan
+                ? 'Bloqué par le prêt maximum de '
+                      '${moneyShort(i.maxLoanCents!)}'
+                : beforeTax == null
                 ? 'Pour un cash-flow à l’équilibre'
-                : 'Cash-flow à l’équilibre · avant impôt : '
+                : '${i.maxLoanCents == null ? 'Cash-flow' : 'Bloqué par le cash-flow'} '
+                      'à l’équilibre · avant impôt : '
                       '${moneyShort(beforeTax)}',
           ),
         ]),
         AppSection(
-          title: 'Revente à la fin de l’année ${r.saleYear}',
+          title:
+              'Revente à la fin de l’année ${r.saleYear}'
+              '${i.hasConstruction ? ' de location' : ''}',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (i.hasConstruction)
+                AppHint(
+                  'Soit ${durationText(r.monthsToSale)} après l’achat, chantier '
+                  'compris.',
+                ),
               if (r.neverTaxed)
                 AppHint(
                   'Aucun impôt à payer avant longtemps : la revente est '
@@ -675,8 +773,15 @@ class SimulationResultView extends StatelessWidget {
                 rows: [
                   (
                     'Cash-flows cumulés',
-                    Money.format(r.cumulatedCashflowCents),
+                    Money.format(
+                      r.cumulatedCashflowCents + i.constructionPaymentsCents,
+                    ),
                   ),
+                  if (i.hasConstruction)
+                    (
+                      'Payé pendant le chantier',
+                      _minus(i.constructionPaymentsCents),
+                    ),
                   ('Apport', _minus(i.downPaymentCents)),
                 ],
                 total: ('Enrichissement', Money.format(r.netGainCents)),
@@ -704,13 +809,35 @@ class SimulationResultView extends StatelessWidget {
                   'Loyers',
                   'Charges',
                   'Crédit',
-                  'Dont intérêts',
+                  'Intérêts',
                   'Amortiss.',
                   'Impôt',
                   'Cash-flow',
                   'Capital dû',
                 ],
                 rows: [
+                  if (i.hasConstruction)
+                    [
+                      const AppCell('Chantier'),
+                      const AppCell('—'),
+                      const AppCell('—'),
+                      AppCell(moneyShort(i.constructionPaymentsCents)),
+                      // Payés seulement : ceux d'un différé total sont dans
+                      // le capital dû.
+                      AppCell(
+                        moneyShort(
+                          i.constructionInterestCents -
+                              i.capitalizedInterestCents,
+                        ),
+                      ),
+                      const AppCell('—'),
+                      const AppCell('—'),
+                      AppCell(
+                        moneyShort(0 - i.constructionPaymentsCents),
+                        tone: alert(-i.constructionPaymentsCents),
+                      ),
+                      AppCell(moneyShort(i.repaidCapitalCents)),
+                    ],
                   for (final y in r.years)
                     [
                       AppCell('${y.year}'),
@@ -729,6 +856,15 @@ class SimulationResultView extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpace.m),
+              if (i.hasConstruction)
+                AppHint(
+                  'Chantier de ${i.constructionMonths} mois, avant l’année 1. '
+                  'Ses frais fixes '
+                  '(${moneyShort(i.constructionFeesCents)}) sont dans le coût '
+                  'total'
+                  '${i.loanDeferral == LoanDeferral.total ? ', ses intérêts '
+                            'dans le capital dû' : ''}.',
+                ),
               const AppHint(
                 'Estimation simplifiée : déficits reportés d’une année sur '
                 'l’autre en SCI à l’IS seulement, '

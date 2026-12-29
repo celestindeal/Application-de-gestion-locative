@@ -228,6 +228,27 @@ class Hypotheses(_Input):
             "false : après duree_detention_ans."
         ),
     )
+    chantier_mois: Annotated[int, Field(ge=0, le=120)] | None = Field(
+        None,
+        description=(
+            "Durée du chantier sans loyer, avant la première année de location. 0 (défaut) : pas de chantier, "
+            "les autres champs du chantier sont sans effet."
+        ),
+    )
+    chantier_frais_mensuels: Euros | None = Field(
+        None, description="Frais fixes par mois de chantier : taxe foncière, assurance, eau, électricité."
+    )
+    differe_pret: Literal[tuple(model.LOAN_DEFERRALS)] | None = Field(
+        None,
+        description=(
+            "Différé du prêt, aussi long que le chantier. total (défaut) : intérêts ajoutés au capital ; "
+            "partial : intérêts payés chaque mois. duree_pret_ans compte à partir de la fin du chantier."
+        ),
+    )
+    part_pret_debloquee_pct: Percent | None = Field(
+        None, description="Part du prêt débloquée en moyenne pendant le chantier. Défaut : 75."
+    )
+    pret_maximum: Euros | None = Field(None, description="Prêt maximum accordé par la banque, s'il est connu.")
 
 
 class LoyerLogement(_Input):

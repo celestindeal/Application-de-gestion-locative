@@ -61,6 +61,7 @@ Map<String, Object?> _model() {
     },
     'etapes': {for (final s in OpportunityStatus.values) s.name: s.label},
     'regimes': {for (final r in TaxRegime.values) r.name: r.label},
+    'differes': {for (final d in LoanDeferral.values) d.name: d.label},
     'types_note': {for (final k in NoteKind.values) k.name: k.label},
     'etats_point': {for (final s in CheckState.values) s.name: s.label},
     'etats_document': {for (final s in DocumentState.values) s.name: s.label},

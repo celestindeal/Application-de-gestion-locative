@@ -139,6 +139,12 @@ pour le parcours piste → projet → patrimoine et le modèle de données visé
   la première année d'impôt (déficits reportés) : l'année de vente est
   `RentabilityResult.saleYear`, jamais `holdYears`. L'IS de la plus-value est
   dans `resaleTaxCents`. Tout total affiché montre son addition (`AppSum`).
+- **Chantier d'une simulation** (`constructionMonths`, 0 = aucun) : phase sans
+  loyer avant l'année 1, jamais une entrée de `years`. `loanCents` = emprunt
+  initial (base de l'assurance), `repaidCapitalCents` = capital remboursé après
+  le chantier, intérêts du différé total compris ; `loanYears` compte après le
+  chantier. Prix à ne pas dépasser : `maxPrice` (cash-flow et prêt maximum), pas
+  `maxPriceForCashflow`.
 - **Chiffrage des travaux** : un `WorkTask` mesuré = quantité × prix unitaire
   (`measuredCents`), aléas = `WorkProject.contingencyPct`, total =
   `WorkProject.plannedCents`. `travaux/works_catalog.dart` donne des

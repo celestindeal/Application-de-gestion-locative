@@ -16,6 +16,7 @@ MODEL: dict[str, Any] = json.loads(
 PREFIXES: dict[str, str] = MODEL["prefixes"]
 STATUS: dict[str, str] = MODEL["etapes"]
 REGIMES: dict[str, str] = MODEL["regimes"]
+LOAN_DEFERRALS: dict[str, str] = MODEL["differes"]
 NOTE_KINDS: dict[str, str] = MODEL["types_note"]
 CHECK_STATES: dict[str, str] = MODEL["etats_point"]
 DOCUMENT_STATES: dict[str, str] = MODEL["etats_document"]
